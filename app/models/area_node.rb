@@ -19,11 +19,17 @@ class AreaNode < ApplicationRecord
   has_many :parents, through: :parent_links, source: :parent
   has_many :shop_area_memberships, dependent: :delete_all
 
+  def canonical
+    context["merged_into"] ? AreaNode.find(context["merged_into"]) : self
+  end
+
   def label
+    return canonical.label if context["merged_into"]
     [context["prefecture"], Array(context["municipalities"]).join("・"), name].reject(&:blank?).uniq.join(" / ")
   end
 
   def shop_scope(scope = Shop.public_listing)
+    return AreaNode.find(context["merged_into"]).shop_scope(scope) if context["merged_into"]
     descendants = AreaClosure.where(ancestor_id: id).select(:descendant_id)
     scope.where(id: ShopAreaMembership.where(area_node_id: descendants).select(:shop_id))
   end
