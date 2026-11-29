@@ -45,7 +45,8 @@ class PaperSmokingPagesTest < ActionDispatch::IntegrationTest
     Shop.where(name: '紙対応テスト2').update_all(on_hold: true)
     %w[/namba/smoking/paper /areas/osaka-chuo/smoking/paper].each do |path|
       get path
-      assert_select '.result-hit-text', text: '12件ヒット'
+      assert_select '.result-hit-text', text: '13件ヒット'
+      assert_select '.shop-card__titleLink', text: '紙対応テスト0'
     end
     Shop.where(smoking_type: 2).update_all(smoking_type: 1)
     get '/namba/smoking/paper'
@@ -57,8 +58,9 @@ class PaperSmokingPagesTest < ActionDispatch::IntegrationTest
     assert_not_includes GeographicFacets.smoking_keys(row), 'smoking/paper'
     advanced = row.merge(smoking_condition_schedules: { 'secondary' => { 'mode' => 'custom', 'hours_text' => '月〜金 17:00〜23:00' } })
     assert_includes GeographicFacets.smoking_keys(advanced), 'smoking/paper'
-    assert_not_includes GeographicFacets.smoking_keys(advanced.merge(smoking_unverified: true)), 'smoking/paper'
+    assert_includes GeographicFacets.smoking_keys(advanced.merge(smoking_unverified: true)), 'smoking/paper'
     assert_not_includes GeographicFacets.smoking_keys(advanced.merge(smoking_area_2: 'unknown')), 'smoking/paper'
+    assert_not_includes GeographicFacets.smoking_keys(advanced.merge(smoking_type_2: 'unknown')), 'smoking/paper'
     assert_not_includes GeographicFacets.smoking_keys(advanced.merge(smoking_condition_schedules: { 'secondary' => { 'mode' => 'business', 'situation_note' => '貸切時のみ' } })), 'smoking/paper'
   end
 end

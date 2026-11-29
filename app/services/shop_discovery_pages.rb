@@ -2,13 +2,13 @@
 
 class ShopDiscoveryPages
   FILTERS = {
-    "smoking/paper" => ["紙タバコが吸える店", "紙タバコのみ・紙と加熱式の両方に対応する登録条件のある店舗です。席や喫煙所、曜日・時間の制限は店舗詳細で確認してください。"],
+    "smoking/paper" => ["紙タバコが吸える店", "紙タバコのみ・紙と加熱式の両方に対応する登録条件のある店舗です。喫煙情報が未確認の店舗も含まれます。席や喫煙所、曜日・時間の制限は店舗詳細で確認してください。"],
     "equipment/private-room" => ["個室のある喫煙可能店舗", "半個室・完全個室の登録がある店舗です。個室内で吸えるとは限りません。対象の席を店舗詳細で確認してください。"],
     "equipment/private-room-izakaya" => ["個室のある喫煙可能な居酒屋", "半個室・完全個室のある居酒屋です。個室内の喫煙可否・人数・予約条件は各店舗で確認してください。"],
     "hours/late-night" => ["深夜営業の喫煙可能店舗", "登録された通常営業時間に午前0時〜5時の営業がある店舗です。深夜営業の曜日と、喫煙できる時間は各店舗で確認してください。"],
     "budget/under-3000" => ["予算3,000円以下の喫煙可能店舗", "登録された予算帯の上限が3,000円以下の店舗です。支払総額を保証するものではなく、注文内容や追加料金により変わります。"]
   }.freeze
-  CACHE_KEY = "shop-discovery-pages/v1"
+  CACHE_KEY = "shop-discovery-pages/v2"
 
   def initialize(directory = GeographicDirectory.new)
     @directory = directory

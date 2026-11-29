@@ -18,13 +18,13 @@ class GeographicPageGuideTest < ActiveSupport::TestCase
     assert_equal [{ label: "居酒屋", count: 12, path: "/areas/suita/genre/izakaya", destination_count: 12 }], seat.genre_links
   end
 
-  test "unverified conditions are not counted and no unpublished condition links are introduced" do
+  test "unverified shops retain paper registration but not confirmed place badges" do
     Shop.where(genre: "居酒屋").update_all(smoking_unverified: true)
     Rails.cache.clear
     guide = build_guide("region", "suita")
     assert_match(/20件/, guide.overview)
-    assert_equal [3, 5, 0, 8], guide.conditions.map { |r| r[:count] }
-    assert guide.conditions.all? { |r| r[:path].nil? }
+    assert_equal [3, 5, 0, 20], guide.conditions.map { |r| r[:count] }
+    assert guide.conditions.first(3).all? { |r| r[:path].nil? }
   end
 
   test "station links use the same municipality published pages and preserve eligible facets" do

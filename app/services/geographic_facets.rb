@@ -42,7 +42,6 @@ class GeographicFacets
   # Match the public badges: legacy secondary fields are not displayed unless
   # advanced schedules are active. Time restrictions remain on each shop card.
   def self.smoking_keys(row)
-    return [] unless row[:smoking_unverified] == false
     rules = row[:smoking_condition_schedules].to_h
     advanced = rules.values.any? { |rule| rule.to_h["mode"].present? || rule.to_h["situation_note"].present? }
     conditions = [[row[:smoking_area], row[:smoking_type], rules["primary"].to_h]]
@@ -51,11 +50,14 @@ class GeographicFacets
     end
     usable = conditions.reject { |_area, _type, rule| rule["situation_note"].present? }
     keys = []
-    keys << "smoking/seat-smoking" if usable.any? { |area, _type, _rule| [1, "all_smoking"].include?(area) }
-    keys << "smoking/smoking-room" if usable.any? { |area, _type, _rule| [0, "separated"].include?(area) }
-    if conditions.all? { |area, type, rule| [0, 1, "separated", "all_smoking"].include?(area) && [1, "electronic_only"].include?(type) && rule["situation_note"].blank? }
-      keys << "smoking/heated-only"
+    if row[:smoking_unverified] == false
+      keys << "smoking/seat-smoking" if usable.any? { |area, _type, _rule| [1, "all_smoking"].include?(area) }
+      keys << "smoking/smoking-room" if usable.any? { |area, _type, _rule| [0, "separated"].include?(area) }
+      if conditions.all? { |area, type, rule| [0, 1, "separated", "all_smoking"].include?(area) && [1, "electronic_only"].include?(type) && rule["situation_note"].blank? }
+        keys << "smoking/heated-only"
+      end
     end
+    # Registration and verification are separate: retain the public unverified badge.
     if usable.any? { |area, type, _rule| [0, 1, "separated", "all_smoking"].include?(area) && [0, 2, "both_ok", "paper_only"].include?(type) }
       keys << "smoking/paper"
     end
