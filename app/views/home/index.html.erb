@@ -6,8 +6,9 @@
 <%= render "shared/hero" %>
 
 <div class="home-page">
+  <%= render "geographies/discovery" if @discovery_page %>
   <%= render "geographies/context" if @geographic_page %>
-  <% unless @geographic_page %>
+  <% unless @geographic_page || @discovery_page %>
   <section class="home-section refine-popular-areas">
     <div class="section-head">
       <div>

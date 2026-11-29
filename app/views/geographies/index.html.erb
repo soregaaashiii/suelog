@@ -28,4 +28,13 @@
       <% end %>
     </div>
   </section>
+  <% discovery_links = @discovery_pages.published %>
+  <% if discovery_links.any? %>
+    <section class="home-section">
+      <h2>設備・営業時間・予算・チェーンから探す</h2>
+      <div class="geo-links">
+        <% discovery_links.each do |entry| %><%= link_to entry[:label], entry[:path], class: "geo-link" %><% end %>
+      </div>
+    </section>
+  <% end %>
 </div>

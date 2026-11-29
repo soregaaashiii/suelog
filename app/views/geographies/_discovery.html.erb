@@ -1,0 +1,16 @@
+<% entry = @discovery_page %>
+<% crumbs = [{ name: "吸えログ", item: "https://suelog.jp/" }, { name: "地域・駅から探す", item: "https://suelog.jp/areas" }, { name: entry[:label], item: "https://suelog.jp#{entry[:path]}" }] %>
+<script type="application/ld+json"><%= raw json_escape({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: crumbs.each_with_index.map { |crumb, i| { "@type": "ListItem", position: i + 1, name: crumb[:name], item: crumb[:item] } } }.to_json) %></script>
+<section class="home-section geo-context">
+  <nav class="geo-breadcrumb" aria-label="パンくず"><%= link_to "ホーム", root_path %> › <%= link_to "地域・駅から探す", geographic_directory_path %> › <%= entry[:label] %></nav>
+  <h1><%= entry[:label] %></h1>
+  <p><%= entry[:note] %></p>
+  <p>喫煙情報が未確認の店舗も含まれます。喫煙できる席・たばこの種類・曜日・時間は各店舗の詳細で確認してください。</p>
+  <% related = @discovery_pages.published.select { |item| item[:path] != entry[:path] && (item[:base] == entry[:base] || item[:filter] == entry[:filter]) }.first(12) %>
+  <% if related.any? %>
+    <h2>ほかの条件・地域から探す</h2>
+    <div class="geo-links">
+      <% related.each do |item| %><%= link_to "#{item[:label]}（#{@discovery_pages.ids(item).size}店舗）", item[:path], class: "geo-link" %><% end %>
+    </div>
+  <% end %>
+</section>

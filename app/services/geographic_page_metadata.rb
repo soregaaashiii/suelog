@@ -3,6 +3,8 @@
 # One generator for the public pages and their admin defaults.
 class GeographicPageMetadata
   def self.definition(path)
+    discovery = ShopDiscoveryPages.new.definition(path)
+    return { discovery: discovery } if discovery
     match = path.to_s.match(%r{\A/(areas|stations)/([a-z0-9-]+)(?:/(genre|smoking)/([a-z0-9-]+))?\z})
     return unless match
     directory = GeographicDirectory.new
@@ -13,7 +15,8 @@ class GeographicPageMetadata
     { entry: entry, facet: facet }
   end
 
-  def self.generated(entry:, facet:, count:)
+  def self.generated(entry: nil, facet: nil, discovery: nil, count:)
+    return ShopDiscoveryPages.new.metadata(discovery) if discovery
     context = entry.fetch("kind") == "station" ? "#{entry.fetch('label')}周辺" : entry.fetch("label")
     heading = if facet
       facet.fetch("kind") == "genre" ? "#{context}で喫煙できる#{facet.fetch('label')}" : "#{context}の#{facet.fetch('label')}の店"

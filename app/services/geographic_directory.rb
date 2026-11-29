@@ -21,6 +21,13 @@ class GeographicDirectory
     entry.fetch("kind") == "region" ? geographic_region_path(entry.fetch("slug")) : geographic_station_path(entry.fetch("slug"))
   end
 
+  # One scalar query is shared by geographic and discovery counts on a cache miss.
+  def source_rows
+    @source_rows ||= Shop.approved.reorder(nil).pluck(:id, *ShopDiscoveryConditions::COLUMNS).map do |id, *values|
+      ShopDiscoveryConditions::COLUMNS.zip(values).to_h.merge(id: id)
+    end
+  end
+
   def statistics
     @statistics ||= Rails.cache.fetch(CACHE_KEY, expires_in: 5.minutes) { build_statistics }
   end
@@ -102,12 +109,13 @@ class GeographicDirectory
       entries.each_key { |slug| result[kind][slug] = { "count" => 0, "genres" => {}, "ids" => [], "facets" => {} } }
     end
     # Scalar fields only; no shop objects, photos, reviews, or per-region database queries.
-    Shop.approved.pluck(:id, :address, :nearest_station, :genre, :genre_other, *GeographicFacets::SMOKING_COLUMNS).each do |id, address, raw_station, genre, genre_other, *smoking_values|
+    source_rows.each do |row|
+      id, address, raw_station, genre, genre_other = row.values_at(:id, :address, :nearest_station, :genre, :genre_other)
       region = region_key(address)
       next unless region
 
       station = station_key(raw_station, region)
-      facet_keys = GeographicFacets.keys_for(GeographicFacets::SMOKING_COLUMNS.zip(smoking_values).to_h.merge(genre: genre, genre_other: genre_other))
+      facet_keys = GeographicFacets.keys_for(row)
       [["region", region], ["station", station]].each do |kind, slug|
         next unless slug
         data = result[kind][slug]

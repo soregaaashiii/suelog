@@ -3,6 +3,7 @@
 class GeographiesController < HomeController
   def index
     @directory = GeographicDirectory.new
+    @discovery_pages = ShopDiscoveryPages.new(@directory)
     @regions = @directory.published("region")
     @stations = @directory.published("station")
     @seo_noindex = @regions.empty? && @stations.empty?
