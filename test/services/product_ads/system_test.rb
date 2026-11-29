@@ -104,6 +104,18 @@ class ProductAdsSystemTest < ActiveSupport::TestCase
     candidates.first.update!(delivery_weight: 1)
     5.times { assert_equal candidates.first.ad_product_id, serve[:product].id }
   end
+  test "maintenance records missing API setup and serializes updates across advertisements" do
+    previous_token = ENV.delete("LINKSHARE_API_TOKEN")
+    run = ProductAds::Maintenance.call(@ad)
+    assert_equal "completed", run.state
+    assert_includes run.details.fetch("catalog"), "API未設定"
+    running = @ad.ad_optimization_runs.create!(trigger: "test")
+    skipped = ProductAds::Maintenance.call(@ad)
+    assert_equal "skipped", skipped.state
+    assert running.reload.finished_at.nil?
+  ensure
+    previous_token.nil? ? ENV.delete("LINKSHARE_API_TOKEN") : ENV["LINKSHARE_API_TOKEN"] = previous_token
+  end
   test "bad settings and forbidden placements rejected; deleting ad keeps conversion ledger" do
     @ad.optimization_settings = { "ctr_weight" => -10, "cvr_weight" => 100, "rpm_weight" => 10 }
     assert_not @ad.valid?
