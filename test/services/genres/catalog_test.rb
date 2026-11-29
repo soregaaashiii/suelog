@@ -1,5 +1,4 @@
 require "test_helper"
-require "minitest/mock"
 require_relative "../../support/genre_catalog_fixture"
 class GenresCatalogTest < ActiveSupport::TestCase
   include GenreCatalogFixture
@@ -92,10 +91,12 @@ class GenresCatalogTest < ActiveSupport::TestCase
     assert_equal [category("cafe").id], Genres::Catalog.children(nil).map { |r| r[:id] }
   end
   test "symbol only original labels remain searchable rather than unclassified" do
-    shop = genre_shop("記号業態", genre: "その他", genre_other: "🚬")
-    node = genre_named("🚬")
-    assert_equal [shop.id], node.shop_scope.pluck(:id)
-    assert_equal [node.id], Genres::Catalog.search("🚬").map { |row| row[:id] }
+    ["🚬", "・", "／"].each do |label|
+      shop = genre_shop("記号業態", genre: "その他", genre_other: label)
+      node = genre_named(label)
+      assert_equal [shop.id], node.shop_scope.pluck(:id)
+      assert_equal [node.id], Genres::Catalog.search(label).map { |row| row[:id] }
+    end
   end
   test "published inventory snapshot plus all statuses has complete repeatable additive migration" do
     snapshot = JSON.parse(Rails.root.join("test/fixtures/files/genres-published-20261130.json").read)
@@ -143,7 +144,12 @@ class GenresCatalogTest < ActiveSupport::TestCase
       raise ActiveRecord::RecordNotUnique, "concurrent new alias" if attempts == 1
       original.call(*args, **kwargs)
     end
-    ShopGenreMembership.stub(:insert_all, replacement) { Genres::Indexer.sync(shop) }
+    begin
+      ShopGenreMembership.define_singleton_method(:insert_all, &replacement)
+      Genres::Indexer.sync(shop)
+    ensure
+      ShopGenreMembership.define_singleton_method(:insert_all, original)
+    end
     assert_equal 2, attempts
     assert_equal [genre_named("カフェ").id], shop.shop_genre_memberships.pluck(:genre_node_id)
   end
