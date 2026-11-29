@@ -9,7 +9,7 @@ module RefineDesignHelper
   def refine_verification_badge(shop)
     return if shop.confirmed_non_smoking?
 
-    state, icon, label = shop.smoking_unverified? ? [ "unverified", "?", "喫煙情報 未確認" ] : [ "verified", "✓", "喫煙情報 確認済み" ]
+    state, icon, label = shop.smoking_unverified? ? [ "unverified", "?", "公開情報確認済み" ] : [ "verified", "✓", "利用者確認済み" ]
     tag.span(class: "refine-verification refine-verification--#{state}") do
       safe_join([ tag.span(icon, aria: { hidden: true }), tag.span(label) ])
     end
