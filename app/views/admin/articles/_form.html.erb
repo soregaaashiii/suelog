@@ -11,7 +11,7 @@
   </div>
 <% end %>
 
-<%= form_with model: [:admin, article], local: true, html: { multipart: true } do |f| %>
+<%= form_with model: [:admin, article], local: true, html: { multipart: true }, data: { controller: "article-snippets", action: "click->article-snippets#insert" } do |f| %>
   <div style="margin-bottom:12px;">
     <div style="font-weight:700; margin-bottom:6px;">タイトル</div>
     <%= f.text_field :title, style: "width:100%; padding:10px; border:1px solid #ddd; border-radius:10px;" %>
@@ -33,7 +33,7 @@
 
     <% if article.respond_to?(:eyecatch) && article.eyecatch.attached? %>
       <div style="margin-top:10px;">
-        <%= image_tag article.eyecatch, style: "max-width:240px; height:auto; border-radius:12px;" %>
+        <%= image_tag(article.eyecatch.variable? ? article.eyecatch.variant(resize_to_limit: [480, 480]) : article.eyecatch, loading: "lazy", decoding: "async", style: "max-width:240px; height:auto; border-radius:12px;") %>
       </div>
     <% end %>
   </div>
@@ -236,30 +236,3 @@
   margin-top: 0;
 }
 </style>
-
-<script>
-(() => {
-  function setupArticleSnippetButtons() {
-    document.querySelectorAll("form").forEach((form) => {
-      if (form.dataset.articleSnippetBound === "true") return;
-      form.dataset.articleSnippetBound = "true";
-
-      form.addEventListener("click", (event) => {
-        const btn = event.target.closest(".article-snippet-btn[data-snippet]");
-        if (!btn) return;
-
-        const editor = form.querySelector("trix-editor");
-        if (!editor || !editor.editor) return;
-
-        event.preventDefault();
-        editor.editor.insertString((btn.dataset.snippet || "") + "\n");
-        editor.focus();
-      });
-    });
-  }
-
-  document.addEventListener("turbo:load", setupArticleSnippetButtons);
-  document.addEventListener("DOMContentLoaded", setupArticleSnippetButtons);
-  setupArticleSnippetButtons();
-})();
-</script>
