@@ -51,6 +51,11 @@
         </td>
 
         <td style="padding:8px; border:1px solid #ddd; white-space:nowrap;">
+          <%= button_to(ad.active? ? "非表示にする" : "表示する", admin_affiliate_ad_path(ad),
+              method: :patch,
+              params: { affiliate_ad: { active: !ad.active? } },
+              form: { style: "display:inline;" },
+              style: "padding:6px 10px; margin-right:10px; border:1px solid #777; border-radius:6px; background:#fff; color:#111; cursor:pointer;") %>
           <%= link_to "編集", edit_admin_affiliate_ad_path(ad) %>
           <span style="color:#ccc;">｜</span>
           <%= button_to "削除", admin_affiliate_ad_path(ad),
