@@ -11,8 +11,9 @@ export default class extends Controller {
   open() {
     this.activeCell = null
     this.range = this.editor.getSelectedRange()
-    this.attachment = this.editor.getDocument().getAttachments().find(attachment => {
-      const range = this.editor.getDocument().getRangeOfAttachment(attachment)
+    const document = this.editor.getDocument()
+    this.attachment = document.getAttachments().find(attachment => {
+      const range = document.getRangeOfAttachment(attachment)
       return attachment.getContent()?.includes('class="article-table"') && range && this.range[0] >= range[0] && this.range[0] <= range[1]
     })
     const content = this.attachment?.getContent()
@@ -73,7 +74,7 @@ export default class extends Controller {
     const columns = Math.max(1, ...values.map(row => row.length))
     if (values.length > 100 || columns > 20) throw new Error("表は100行・20列以内にしてください。")
     this.messageTarget.textContent = ""
-    this.gridTarget.replaceChildren()
+    const fragment = document.createDocumentFragment()
     values.forEach((row, rowIndex) => {
       const tr = document.createElement("tr")
       for (let column = 0; column < columns; column++) {
@@ -87,8 +88,9 @@ export default class extends Controller {
         td.append(input)
         tr.append(td)
       }
-      this.gridTarget.append(tr)
+      fragment.append(tr)
     })
+    this.gridTarget.replaceChildren(fragment)
     this.rowsTarget.value = values.length
     this.columnsTarget.value = columns
   }
