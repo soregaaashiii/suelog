@@ -233,17 +233,19 @@ article_body_html =
             <%= item[:html] %>
           </div>
         <% elsif item[:type] == :links %>
-          <div class="sidebar-box">
-            <div class="sidebar-title">大阪で喫煙できる店を探す</div>
-            <%= link_to "梅田で探す", umeda_path, class: "sidebar-link" %>
-            <%= link_to "難波で探す", namba_path, class: "sidebar-link" %>
-            <%= link_to "席で喫煙可の店", umeda_smoking_path("all_smoking"), class: "sidebar-link" %>
-            <%= link_to "喫煙所ありの店", umeda_smoking_path("separated"), class: "sidebar-link" %>
-          </div>
+          <div class="sidebar-links">
+            <div class="sidebar-box">
+              <div class="sidebar-title">大阪で喫煙できる店を探す</div>
+              <%= link_to "梅田で探す", umeda_path, class: "sidebar-link" %>
+              <%= link_to "難波で探す", namba_path, class: "sidebar-link" %>
+              <%= link_to "席で喫煙可の店", umeda_smoking_path("all_smoking"), class: "sidebar-link" %>
+              <%= link_to "喫煙所ありの店", umeda_smoking_path("separated"), class: "sidebar-link" %>
+            </div>
 
-          <div class="sidebar-box">
-            <div class="sidebar-title">おすすめ特集</div>
-            <%= link_to "特集記事一覧を見る", articles_path, class: "sidebar-link" %>
+            <div class="sidebar-box">
+              <div class="sidebar-title">おすすめ特集</div>
+              <%= link_to "特集記事一覧を見る", articles_path, class: "sidebar-link" %>
+            </div>
           </div>
         <% end %>
       <% end %>
@@ -278,14 +280,15 @@ article_body_html =
   display: none;
 }
 
-.article-sidebar {
+.article-sidebar,
+.sidebar-links {
   align-self: start;
   display: grid;
   gap: 16px;
 }
 
 @media (min-width: 901px) {
-  .sidebar-box--ad.is-floating-sidebar-ad {
+  .is-floating-sidebar-ad {
     position: fixed;
     left: var(--sidebar-floating-left);
     right: auto;
@@ -737,7 +740,8 @@ html {
     if (!sidebar) return;
 
     const ads = sidebar.querySelectorAll(".sidebar-box--ad");
-    const lastAd = ads[ads.length - 1];
+    // Ads retain priority; without ads, keep both link boxes together.
+    const lastAd = ads[ads.length - 1] || sidebar.querySelector(".sidebar-links");
     if (!lastAd) return;
 
     let placeholder = sidebar.querySelector(".sidebar-floating-placeholder");
