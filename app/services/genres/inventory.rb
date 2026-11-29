@@ -9,7 +9,8 @@ module Genres
       raw = value.to_s.strip
       return [] if raw.blank?
       return [raw] if known.include?(GenreNode.normalize(raw))
-      raw.split(/[、,，\/／｜|・\p{Space}]+/).map(&:strip).reject(&:blank?).uniq
+      names = raw.split(/[、,，\/／｜|・\p{Space}]+/).map(&:strip).reject(&:blank?).uniq
+      names.presence || [raw]
     end
     def self.known_names
       names = config.fetch("categories").flat_map { |r| [r.fetch("name"), *r.fetch("aliases", [])] }.concat(config.fetch("genres").flat_map { |r| [r.fetch("name"), *r.fetch("aliases", [])] }).map { |n| GenreNode.normalize(n) }.to_set
