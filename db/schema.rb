@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_010000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_020000) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -216,6 +216,39 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_010000) do
     t.index ["created_at"], name: "index_affiliate_click_events_on_created_at"
     t.index ["event_id"], name: "index_affiliate_click_events_on_event_id", unique: true
     t.index ["identity_hash", "created_at"], name: "index_affiliate_click_events_on_identity_hash_and_created_at"
+  end
+
+  create_table "area_closures", id: false, force: :cascade do |t|
+    t.bigint "ancestor_id", null: false
+    t.bigint "descendant_id", null: false
+    t.index ["ancestor_id", "descendant_id"], name: "index_area_closures_on_ancestor_id_and_descendant_id", unique: true
+    t.index ["descendant_id"], name: "index_area_closures_on_descendant_id"
+  end
+
+  create_table "area_links", force: :cascade do |t|
+    t.integer "child_id", null: false
+    t.boolean "navigation", default: true, null: false
+    t.integer "parent_id", null: false
+    t.index ["child_id"], name: "index_area_links_on_child_id"
+    t.index ["parent_id", "child_id"], name: "index_area_links_on_parent_id_and_child_id", unique: true
+    t.index ["parent_id"], name: "index_area_links_on_parent_id"
+  end
+
+  create_table "area_nodes", force: :cascade do |t|
+    t.boolean "active", default: true, null: false
+    t.text "aliases"
+    t.text "context"
+    t.datetime "created_at", null: false
+    t.string "key", null: false
+    t.string "kind", null: false
+    t.string "legacy_key"
+    t.string "name", null: false
+    t.integer "priority", default: 0, null: false
+    t.text "search_text"
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_area_nodes_on_key", unique: true
+    t.index ["kind", "active"], name: "index_area_nodes_on_kind_and_active"
+    t.index ["legacy_key"], name: "index_area_nodes_on_legacy_key", unique: true
   end
 
   create_table "articles", force: :cascade do |t|
@@ -593,6 +626,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_010000) do
     t.index ["path"], name: "index_seo_page_tasks_on_path", unique: true
   end
 
+  create_table "shop_area_memberships", force: :cascade do |t|
+    t.integer "area_node_id", null: false
+    t.integer "shop_id", null: false
+    t.string "source", default: "automatic", null: false
+    t.index ["area_node_id"], name: "index_shop_area_memberships_on_area_node_id"
+    t.index ["shop_id", "area_node_id"], name: "index_shop_area_memberships_on_shop_id_and_area_node_id", unique: true
+    t.index ["shop_id"], name: "index_shop_area_memberships_on_shop_id"
+  end
+
   create_table "shop_business_hour_windows", force: :cascade do |t|
     t.integer "closes_at_minute", null: false
     t.integer "opens_at_minute", null: false
@@ -801,6 +843,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_010000) do
   add_foreign_key "ad_exposures", "ad_products"
   add_foreign_key "ad_exposures", "affiliate_ads"
   add_foreign_key "ad_optimization_runs", "affiliate_ads"
+  add_foreign_key "area_links", "area_nodes", column: "child_id"
+  add_foreign_key "area_links", "area_nodes", column: "parent_id"
   add_foreign_key "gurunavi_csv_events", "gurunavi_csv_batches"
   add_foreign_key "gurunavi_csv_executions", "gurunavi_csv_batches"
   add_foreign_key "gurunavi_csv_matches", "gurunavi_csv_rows"
@@ -819,6 +863,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_010000) do
   add_foreign_key "reviews", "shops"
   add_foreign_key "search_console_page_metrics", "search_console_imports"
   add_foreign_key "seo_page_revisions", "seo_page_settings"
+  add_foreign_key "shop_area_memberships", "area_nodes"
+  add_foreign_key "shop_area_memberships", "shops"
   add_foreign_key "shop_business_hour_windows", "shops"
   add_foreign_key "shop_clicks", "articles"
   add_foreign_key "shop_clicks", "shops"

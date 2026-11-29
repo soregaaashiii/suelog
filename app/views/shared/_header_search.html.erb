@@ -1,7 +1,6 @@
 <%= form_with url: root_path, method: :get, local: true, class: "header-search" do %>
 <div class="hs-row">
-<%= text_field_tag :area, params[:area], class: "hs-input", placeholder: "エリア（例：梅田 / 難波）" %>
-<%= text_field_tag :station, params[:station], class: "hs-input", placeholder: "最寄駅（例：梅田駅）" %>
+<%= render "shared/area_picker", picker_id: "header" %>
 
 <%= select_tag :genre,
 options_for_select(
@@ -23,7 +22,7 @@ class: "hs-select"
 
 <%= button_tag "検索", type: "submit", class: "hs-btn" %>
 
-<% if params[:area].present? || params[:station].present? || params[:genre].present? || params[:smoking_area].present? || params[:smoking_type].present? %>
+<% if params[:area_id].present? || params[:area].present? || params[:station].present? || params[:genre].present? || params[:smoking_area].present? || params[:smoking_type].present? %>
 <%= link_to "クリア", root_path, class: "hs-clear" %>
 <% end %>
 </div>

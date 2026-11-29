@@ -1,0 +1,20 @@
+<% if @node.errors.any? %><p role="alert"><%= @node.errors.full_messages.join(" / ") %></p><% end %>
+<%= form_with model: [:admin, @node], local: true, data: { turbo: false } do |f| %>
+<p><%= f.label :name, "名称" %><br><%= f.text_field :name, required: true %></p>
+<p><%= f.label :kind, "種類" %> <%= f.select :kind, [["地方", "region"], ["都道府県", "prefecture"], ["市区町村・行政区", "municipality"], ["主要エリア", "major"], ["駅", "station"], ["詳細エリア", "detail"]] %></p>
+<p><%= f.check_box :active %><%= f.label :active, "検索の選択肢に表示する" %></p>
+<p><%= f.label :priority, "人気エリアの優先度" %> <%= f.number_field :priority, min: -1000, max: 1000 %></p>
+<div data-controller="area-parents" data-area-parents-endpoint-value="<%= admin_area_nodes_path(format: :json) %>" data-area-parents-selected-value="<%= (@node.persisted? ? @node.parents.map { |parent| { id: parent.id, label: parent.label } } : []).to_json %>">
+  <label>親エリア（複数追加可）<input type="search" placeholder="エリア名を検索して追加" data-area-parents-target="query" data-action="input->area-parents#search keydown.enter->area-parents#enter" autocomplete="off"></label>
+  <div data-area-parents-target="selected"></div><div data-area-parents-target="choices"></div>
+  <div data-area-parents-target="fields"><%= hidden_field_tag "area_node[parent_ids][]", "" %><% if @node.persisted? %><% @node.parents.each do |parent| %><%= hidden_field_tag "area_node[parent_ids][]", parent.id %><% end %><% end %></div>
+  <p><small>未指定の場合は全国直下です。別の行政区の親も追加できます。</small></p>
+</div>
+<p><label>別名・読み（1行1件）<br><%= text_area_tag "area_node[aliases_text]", Array(@node.aliases).join("\n"), rows: 4 %></label></p>
+<p><label>都道府県名（自動分類の照合用）<br><%= text_field_tag "area_node[prefecture]", @node.context&.fetch("prefecture", "") %></label></p>
+<p><label>市区町村名（1行1件・跨ぐエリアは複数可）<br><%= text_area_tag "area_node[municipalities_text]", Array(@node.context&.fetch("municipalities", [])).join("\n"), rows: 3 %></label></p>
+<p><label>対応する駅名（主要エリアの自動分類用・1行1件）<br><%= text_area_tag "area_node[station_aliases_text]", Array(@node.context&.fetch("station_aliases", [])).join("\n"), rows: 3 %></label></p>
+<p><label>このエリアに手動で所属させる店舗ID（空白・改行区切り）<br><%= text_area_tag "area_node[manual_shop_ids]", @node.persisted? ? @node.shop_area_memberships.where(source: "manual").pluck(:shop_id).join(" ") : "", rows: 4 %></label></p>
+<p>自動分類は住所と登録された駅・別名の一致だけを利用します。推測が必要な店舗はIDを指定してください。自動分類の所属は上書きしません。照合条件を変更すると、保存時に既存店舗も再分類します。</p>
+<%= f.submit "保存する" %>
+<% end %>

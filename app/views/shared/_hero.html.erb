@@ -115,14 +115,14 @@ end
         <%= form_with url: (@search_form_url || root_path), method: :get, local: true, class: "search-form" do %>
           <%= hidden_field_tag :per, (@per.presence || 30) %>
 
-          <%# ホームでは area を持たせない（404防止） %>
-          <% unless request.path == root_path %>
-            <%= hidden_field_tag :area, @current_area_key if @current_area_key.present? && !@forced_area_label.present? %>
+          <% hero_query.except("page", "commit", "per", "area", "area_id", "station", "q", "genre", "smoking_area", "smoking_type").each do |key, value| %>
+            <% Array(value).each do |item| %><%= hidden_field_tag key, item %><% end %>
           <% end %>
 
           <div class="search-grid search-grid--compact-hero">
             <div class="search-field">
               <% if request.path_parameters[:smoking_area].present? %>
+                <%= hidden_field_tag :smoking_area, current_smoking_area_value %>
                 <div class="search-input search-input--locked">
                   <%= smoking_area_label[current_smoking_area_value] || current_smoking_area_value %>
                 </div>
@@ -149,17 +149,12 @@ end
             </div>
 
             <div class="search-field">
-              <% if @forced_station_label.present? %>
-                <div class="search-input search-input--locked">
-                  <%= @forced_station_label %>
-                </div>
-              <% else %>
-                <%= text_field_tag :station, current_station_value, placeholder: "最寄駅", class: "search-input" %>
-              <% end %>
+              <%= render "shared/area_picker", station: current_station_value %>
             </div>
 
             <div class="search-field">
               <% if @forced_genre_label.present? && params[:genre].blank? %>
+                <%= hidden_field_tag :genre, @forced_genre_slug.presence || @forced_genre_label %>
                 <div class="search-input search-input--locked">
                   <%= @forced_genre_label %>
                 </div>

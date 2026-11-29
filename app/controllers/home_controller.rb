@@ -492,6 +492,10 @@ end
   base = (smoking_area.present? || smoking_type.present? || @open_now_only) ? Shop.approved : Shop.public_listing
 
   base = base.merge(@geographic_scope) if @geographic_scope
+  if params[:area_id].present?
+    @selected_search_area = AreaNode.active.find(params[:area_id])
+    base = @selected_search_area.shop_scope(base)
+  end
 
   if @forced_area_keyword.present?
     like = "%#{@forced_area_keyword}%"

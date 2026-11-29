@@ -1,0 +1,7 @@
+<h1>検索エリア管理</h1>
+<p>階層と別名、所属店舗を管理します。親エリアを複数指定でき、行政区をまたぐエリアにも対応します。非表示にしても既存のSEOページは削除しません。</p>
+<p><%= link_to "＋ エリアを追加", new_admin_area_node_path %></p>
+<%= form_with url: admin_area_nodes_path, method: :get do %><%= text_field_tag :q, params[:q], placeholder: "エリア名・駅名" %><%= submit_tag "検索" %><% end %>
+<table border="1" cellpadding="8"><thead><tr><th>名称</th><th>種類</th><th>表示</th><th>操作</th></tr></thead><tbody>
+<% @nodes.each do |node| %><tr><td><%= node.label %></td><td><%= node.kind %></td><td><%= node.active? ? "有効" : "非表示" %></td><td><%= link_to "編集", edit_admin_area_node_path(node) %></td></tr><% end %>
+</tbody></table><%= paginate @nodes %>
