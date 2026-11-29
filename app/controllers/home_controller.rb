@@ -551,6 +551,8 @@ end
       "COALESCE(CAST(REPLACE(REPLACE(REPLACE(SUBSTR(CAST(shops.created_at AS VARCHAR), 1, 19), '-', ''), ' ', ''), ':', '') AS BIGINT), 0) AS created_at_sort",
       "COALESCE(AVG(CASE WHEN reviews.approved THEN reviews.rating END), 0) AS avg_rating",
       "COALESCE(SUM(CASE WHEN reviews.approved THEN 1 ELSE 0 END), 0) AS reviews_count",
+      "COALESCE(SUM(CASE WHEN reviews.approved AND reviews.rating >= 4 THEN 1 ELSE 0 END), 0) AS high_rating_count",
+      "COALESCE(SUM(CASE WHEN reviews.approved AND TRIM(COALESCE(reviews.comment, '')) <> '' THEN 1 ELSE 0 END), 0) AS comment_count",
       "MAX(CASE WHEN reviews.approved THEN reviews.created_at END) AS latest_review_at"
     )
     .group("shops.id")
@@ -565,7 +567,8 @@ end
   end
 
   records.select! { |shop| open_now_map[shop.id] } if @open_now_only
-  records = sort_shop_records(records, @current_sort, open_now_map)
+  recommendation = ShopRecommendationScore.new(base.select(:id)) if @current_sort == "recommended" && records.any?
+  records = sort_shop_records(records, @current_sort, open_now_map, recommendation: recommendation)
 
   @total_shops_count = Shop.public_listing.count
   @shops_count = records.size
@@ -702,7 +705,7 @@ end
          .strip
   end
 
-  def sort_shop_records(records, sort_key, open_now_map = {})
+  def sort_shop_records(records, sort_key, open_now_map = {}, recommendation: nil)
   records.sort_by do |shop|
     avg_rating = shop[:avg_rating].to_f
     reviews_count = shop[:reviews_count].to_i
@@ -719,7 +722,7 @@ end
     when "newest"
       [ confirmed_penalty, -confirmed_on_i, -created_at_i, -avg_rating, -reviews_count, open_penalty ]
     else
-      [ confirmed_penalty, -confirmed_on_i, -avg_rating, -reviews_count, open_penalty, -created_at_i ]
+      [ -(recommendation&.for(shop) || 0), confirmed_penalty, -confirmed_on_i, -avg_rating, -reviews_count, open_penalty, -created_at_i, shop.id ]
     end
     [ shop[:non_smoking_priority].to_i, *sort_values ]
   end

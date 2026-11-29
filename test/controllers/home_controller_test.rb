@@ -54,7 +54,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     )
 
     {
-      "recommended" => %w[評価トップ 口コミトップ 新着トップ],
+      "recommended" => %w[口コミトップ 評価トップ 新着トップ],
       "rating" => %w[評価トップ 口コミトップ 新着トップ],
       "reviews_count" => %w[口コミトップ 評価トップ 新着トップ],
       "newest" => %w[新着トップ 口コミトップ 評価トップ]
@@ -64,6 +64,50 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
       assert_response :success
       assert_equal expected, rendered_shop_names, "unexpected #{sort} order"
     end
+  end
+
+  test "recommended points prioritize recent access and approved feedback over confirmation date" do
+    ids = insert_shops(
+      shop_attributes(name: "アクセス人気", last_confirmed_on: Date.new(2020, 1, 1)),
+      shop_attributes(name: "高評価コメント"),
+      shop_attributes(name: "高評価のみ"),
+      shop_attributes(name: "空コメント"),
+      shop_attributes(name: "除外アクセス")
+    )
+    insert_reviews(
+      review_attributes(shop_id: ids[1], rating: 5),
+      review_attributes(shop_id: ids[2], rating: 4).merge(comment: nil),
+      review_attributes(shop_id: ids[3], rating: 1).merge(comment: "   "),
+      review_attributes(shop_id: ids[4], rating: 5).merge(approved: false)
+    )
+    now = Time.current
+    views = Array.new(31) { |i| { shop_id: ids[0], path: "/shops/#{ids[0]}", ip_hash: "popular#{i}", is_bot: false, created_at: now, updated_at: now } }
+    views += Array.new(50) { |i| { shop_id: ids[4], path: "/shops/#{ids[4]}", ip_hash: "bot#{i}", is_bot: true, created_at: now, updated_at: now } }
+    views += Array.new(50) { |i| { shop_id: ids[4], path: "/shops/#{ids[4]}", ip_hash: "old#{i}", is_bot: false, created_at: 40.days.ago, updated_at: now } }
+    PageView.insert_all!(views)
+    get root_url(sort: "recommended"), headers: request_headers
+    assert_response :success
+    assert_equal ["アクセス人気", "高評価コメント", "高評価のみ"], rendered_shop_names.first(3)
+    get umeda_url(sort: "recommended"), headers: request_headers
+    assert_equal ["アクセス人気", "高評価コメント", "高評価のみ"], rendered_shop_names.first(3)
+    get root_url(sort: "newest"), headers: request_headers
+    assert_not_equal "アクセス人気", rendered_shop_names.first
+  end
+
+  test "recommendation access aggregation is a single query regardless of candidate count" do
+    insert_shops(*Array.new(60) { |i| shop_attributes(name: "人気集計#{i}") })
+    queries = []
+    subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") do |event|
+      sql = event.payload[:sql].to_s
+      queries << sql if sql.include?('FROM "page_views"') && sql.include?("COUNT") && sql.include?("GROUP BY")
+    end
+    get root_url(sort: "recommended"), headers: request_headers
+    assert_equal 1, queries.size
+    queries.clear
+    get root_url(sort: "rating"), headers: request_headers
+    assert_empty queries
+  ensure
+    ActiveSupport::Notifications.unsubscribe(subscriber) if subscriber
   end
 
   test "keeps the same page size and pagination order" do
