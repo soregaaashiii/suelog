@@ -1,0 +1,190 @@
+import { Controller } from "@hotwired/stimulus"
+
+export default class extends Controller {
+  static targets = ["value", "station", "legacy", "label", "trigger", "dialog", "query", "selectedLabel", "breadcrumbs", "status", "recent", "popular", "choices", "choicesTitle", "apply"]
+  static values = { endpoint: String, searchRoot: String, selected: Object, initial: Object, formAction: String }
+  connect() {
+    this.current = null
+    this.sequence = 0
+    this.restore = () => this.restoreFromForm()
+    document.addEventListener("turbo:load", this.restore)
+    window.addEventListener("pageshow", this.restore)
+    this.beforeCache = () => this.close()
+    document.addEventListener("turbo:before-cache", this.beforeCache)
+    this.restoreFromForm()
+  }
+  disconnect() {
+    this.abort?.abort(); clearTimeout(this.timer)
+    document.removeEventListener("turbo:load", this.restore)
+    window.removeEventListener("pageshow", this.restore)
+    document.removeEventListener("turbo:before-cache", this.beforeCache)
+  }
+  restoreFromForm() {
+    // Turbo caches the form after editing; restore the applied selection from the URL.
+    const params = new URLSearchParams(location.search)
+    const id = params.get("area_id") || ""
+    let item = id ? [this.selectedValue, this.initialValue].find(node => String(node.id) === id) : this.initialValue
+    this.valueTarget.value = id
+    this.stationTarget.value = params.get("station") || ""
+    this.legacyTarget.value = params.get("area") || ""
+    this.selectedValue = item || {}
+    this.labelTarget.textContent = item?.name || this.stationTarget.value || "エリア・駅を選ぶ"
+    this.triggerTarget.title = item?.label || ""
+    this.selectedLabelTarget.textContent = `現在：${item?.label || this.stationTarget.value || "指定なし"}`
+    const form = this.element.closest("form")
+    if (form) form.action = this.formActionValue || this.searchRootValue
+    if (id && !item) {
+      fetch(`${this.endpointValue}?ids=${encodeURIComponent(id)}`, { headers: { Accept: "application/json" } })
+        .then(response => response.json()).then(data => {
+          const node = data.results?.find(row => String(row.id) === id)
+          if (!node || !this.element.isConnected || this.valueTarget.value !== id) return
+          this.selectedValue = node; this.labelTarget.textContent = node.name; this.triggerTarget.title = node.label
+          this.selectedLabelTarget.textContent = `現在：${node.label}`
+        }).catch(() => {})
+    }
+  }
+
+  open() {
+    this.queryTarget.value = ""
+    this.dialogTarget.showModal()
+    this.triggerTarget.setAttribute("aria-expanded", "true")
+    this.load(this.selectedValue.id || null, false)
+    if (matchMedia("(min-width: 641px) and (pointer: fine)").matches) this.queryTarget.focus({ preventScroll: true })
+  }
+  escape(event) { event.preventDefault(); this.close() }
+  close() { if (this.dialogTarget.open) this.dialogTarget.close() }
+  closed() { this.triggerTarget.setAttribute("aria-expanded", "false"); ++this.sequence; this.abort?.abort(); clearTimeout(this.timer); this.triggerTarget.focus({ preventScroll: true }) }
+  backdrop(event) { if (event.target === this.dialogTarget && (event.clientY < this.dialogTarget.getBoundingClientRect().top || event.clientY > this.dialogTarget.getBoundingClientRect().bottom || event.clientX < this.dialogTarget.getBoundingClientRect().left || event.clientX > this.dialogTarget.getBoundingClientRect().right)) this.close() }
+  async fetchData(params) {
+    this.abort?.abort()
+    this.abort = new AbortController()
+    const url = new URL(this.endpointValue, location.origin)
+    Object.entries(params).forEach(([key, value]) => { if (value) url.searchParams.set(key, value) })
+    const response = await fetch(url, { signal: this.abort.signal, headers: { Accept: "application/json" } })
+    if (!response.ok) throw new Error("area unavailable")
+    return response.json()
+  }
+  async load(id, skip = true, chooseLeaf = false, trail = []) {
+    const seq = ++this.sequence
+    this.applyTarget.hidden = true
+    this.choicesTarget.replaceChildren(); this.popularTarget.replaceChildren(); this.recentTarget.replaceChildren()
+    this.statusTarget.textContent = "読み込み中…"
+    try {
+      const data = await this.fetchData({ parent: id, trail: trail.join(",") })
+      if (seq !== this.sequence) return
+      this.current = data.current
+      this.browsePath = data.breadcrumbs
+      if (chooseLeaf && !data.children.length && data.current) return this.choose(data.current)
+      // A one-choice administrative step is skipped, but remains reachable in breadcrumbs.
+      if (id && skip && data.children.length === 1 && ["region", "prefecture", "municipality"].includes(data.children[0].kind)) return this.load(data.children[0].id, true, chooseLeaf, data.breadcrumbs.map(item => item.id))
+      this.renderBreadcrumbs(data.breadcrumbs)
+      this.choicesTarget.replaceChildren(...data.children.map(item => this.choice(item, false)))
+      this.choicesTarget.classList.toggle("area-picker__choices--roots", !id)
+      this.choicesTitleTarget.textContent = id ? "さらに絞り込む" : "地域から探す"
+      this.popularTarget.replaceChildren()
+      this.recentTarget.replaceChildren()
+      if (!id) {
+        this.section(this.popularTarget, "人気エリア・主要駅", data.popular)
+        await this.loadRecent(seq).catch(() => {})
+      }
+      if (seq !== this.sequence) return
+      this.applyTarget.textContent = this.current ? `${this.current.name}全体を選ぶ` : "全エリアを選ぶ"
+      this.applyTarget.hidden = false
+      this.statusTarget.textContent = data.children.length ? "" : "このエリア全体を選べます"
+    } catch (error) {
+      if (error.name !== "AbortError") this.statusTarget.textContent = "読み込めませんでした。エリア欄を開き直してください。"
+    }
+  }
+  choice(item, direct) {
+    const button = document.createElement("button")
+    button.type = "button"
+    button.className = "area-picker__choice"
+    const text = document.createElement("span")
+    text.textContent = direct ? item.label : item.name
+    const count = document.createElement("small")
+    count.textContent = `${item.count || 0}件${direct ? "" : " ›"}`
+    button.append(text, count)
+    button.addEventListener("click", () => {
+      if (direct) this.choose(item)
+      else this.openChild(item)
+    })
+    return button
+  }
+  openChild(item) {
+    this.queryTarget.value = ""
+    this.load(item.id, true, true, (this.browsePath || []).map(node => node.id))
+  }
+  section(target, title, items) {
+    if (!items.length) return
+    const heading = document.createElement("h3"); heading.textContent = title
+    target.append(heading, ...items.map(item => this.choice(item, true)))
+  }
+  renderBreadcrumbs(items) {
+    const all = document.createElement("button"); all.type = "button"; all.textContent = "全国"; all.addEventListener("click", () => this.load(null, false))
+    this.breadcrumbsTarget.replaceChildren()
+    if (items.length) {
+      const back = document.createElement("button"); back.type = "button"; back.textContent = "‹ 戻る"
+      back.addEventListener("click", () => { this.queryTarget.value = ""; this.load(items.at(-2)?.id || null, false, false, items.slice(0, -2).map(item => item.id)) })
+      this.breadcrumbsTarget.append(back)
+    }
+    this.breadcrumbsTarget.append(all)
+    items.forEach((item, index) => {
+      const arrow = document.createElement("span"); arrow.textContent = "›"; arrow.setAttribute("aria-hidden", "true")
+      const button = document.createElement("button"); button.type = "button"; button.textContent = item.name
+      button.addEventListener("click", () => { this.queryTarget.value = ""; this.load(item.id, false, false, items.slice(0, index).map(node => node.id)) })
+      this.breadcrumbsTarget.append(arrow, button)
+    })
+  }
+  search() {
+    clearTimeout(this.timer)
+    const query = this.queryTarget.value.trim()
+    if (!query) return this.load(null)
+    ++this.sequence
+    this.abort?.abort()
+    this.applyTarget.hidden = true
+    this.choicesTarget.replaceChildren(); this.popularTarget.replaceChildren(); this.recentTarget.replaceChildren()
+    this.statusTarget.textContent = "検索中…"
+    this.timer = setTimeout(() => this.runSearch(query), 180)
+  }
+  async runSearch(query) {
+    const seq = ++this.sequence
+    this.statusTarget.textContent = "検索中…"
+    try {
+      const data = await this.fetchData({ q: query })
+      if (seq !== this.sequence || this.queryTarget.value.trim() !== query) return
+      this.current = null
+      this.choicesTitleTarget.textContent = "検索結果"
+      this.choicesTarget.classList.remove("area-picker__choices--roots")
+      this.breadcrumbsTarget.replaceChildren(); this.popularTarget.replaceChildren(); this.recentTarget.replaceChildren()
+      this.choicesTarget.replaceChildren(...data.results.map(item => this.choice(item, true)))
+      this.applyTarget.hidden = true
+      this.statusTarget.textContent = data.results.length ? "候補をタップして選択" : "候補がありません。別の表記でお試しください。"
+    } catch (error) { if (error.name !== "AbortError") this.statusTarget.textContent = "検索できませんでした。もう一度お試しください。" }
+  }
+  enter(event) { event.preventDefault(); clearTimeout(this.timer); if (this.queryTarget.value.trim()) this.runSearch(this.queryTarget.value.trim()) }
+  apply() { this.choose(this.current) }
+  choose(item) {
+    this.valueTarget.value = item?.id || ""
+    this.stationTarget.value = ""; this.legacyTarget.value = ""
+    this.selectedValue = item || {}
+    this.labelTarget.textContent = item?.name || "エリア・駅を選ぶ"
+    this.triggerTarget.title = item?.label || ""
+    this.selectedLabelTarget.textContent = `現在：${item?.label || "指定なし"}`
+    const form = this.element.closest("form")
+    if (form) form.action = this.searchRootValue
+    if (item) {
+      try { const ids = [item.id, ...this.recentIds().filter(id => id !== item.id)].slice(0, 6); localStorage.setItem("suelog-recent-areas-v1", JSON.stringify(ids)) } catch (_) { /* Private browsing can disable storage. */ }
+    }
+    this.close()
+  }
+  recentIds() { try { return JSON.parse(localStorage.getItem("suelog-recent-areas-v1") || "[]").filter(id => Number.isInteger(id)).slice(0, 6) } catch (_) { return [] } }
+  async loadRecent(seq) {
+    const ids = this.recentIds()
+    if (!ids.length) return
+    const response = await fetch(`${this.endpointValue}?ids=${ids.join(',')}`, { headers: { Accept: "application/json" } })
+    if (!response.ok || seq !== this.sequence) return
+    const data = await response.json()
+    if (seq !== this.sequence) return
+    this.section(this.recentTarget, "最近選んだエリア", ids.map(id => data.results.find(item => item.id === id)).filter(Boolean).slice(0, 3))
+  }
+}

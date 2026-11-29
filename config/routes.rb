@@ -1,5 +1,6 @@
 # /Users/kawamuratakuya/dev/suelog/config/routes.rb
 Rails.application.routes.draw do
+  get "area_choices", to: "area_choices#index"
   match "affiliate_clicks", to: "affiliate_clicks#create", via: [:get, :post], as: :affiliate_click
   post "product_ads/serve", to: "product_ads#show"
   post "product_ads/events", to: "product_ads#events"
@@ -131,6 +132,7 @@ Rails.application.routes.draw do
   end
 
   namespace :admin, path: "panel_8m4k" do
+    resources :area_nodes, except: [:show, :destroy]
     post "seo_pages/import", to: "seo_pages#import_csv", as: :import_seo_pages
     get "seo_pages/edit", to: "seo_pages#edit", as: :edit_seo_page
     patch "seo_pages/task", to: "seo_pages#update_task", as: :update_seo_page_task

@@ -5,6 +5,12 @@ class Shop < ApplicationRecord
   include SmokingConditionSchedules
   attr_accessor :defer_aicoo_activity_delivery, :skip_geocoding_for_url_update
 
+  has_many :shop_area_memberships, dependent: :delete_all
+  after_commit :sync_area_search_index, on: [:create, :update]
+  def sync_area_search_index
+    Areas::Indexer.sync(self) if previous_changes.keys.intersect?(%w[address area nearest_station approved on_hold hold_reason])
+  end
+
   # ===== Associations =====
   has_many :restaurant_url_search_runs, dependent: :destroy
   has_many :reviews, dependent: :destroy
