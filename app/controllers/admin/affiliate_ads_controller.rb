@@ -91,7 +91,7 @@ class Admin::AffiliateAdsController < Admin::BaseController
 
   def affiliate_ad_params
     attributes = params.require(:affiliate_ad).permit(
-      :key,
+      :key, :advertiser_name,
       :url,
       :image,
       :image_path,

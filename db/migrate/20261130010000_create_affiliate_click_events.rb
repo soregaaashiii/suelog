@@ -1,5 +1,6 @@
 class CreateAffiliateClickEvents < ActiveRecord::Migration[8.1]
   def change
+    add_column :affiliate_ads, :advertiser_name, :string
     create_table :affiliate_click_events do |t|
       t.string :advertiser, null: false
       t.bigint :shop_id

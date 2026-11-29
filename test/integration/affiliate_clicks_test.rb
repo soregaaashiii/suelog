@@ -73,7 +73,7 @@ class AffiliateClicksTest < ActionDispatch::IntegrationTest
     assert_equal "prefetch", AffiliateClickEvent.last.reasons.first
   end
   test "fixed ads and persisted inline article ads use server data" do
-    ad = AffiliateAd.create!(key: "measure-ad", active: true, url: "https://example.com/affiliate?a=1&b=%2F", image_path: "/favicon.png")
+    ad = AffiliateAd.create!(key: "measure-ad", advertiser_name: "テスト広告主", active: true, url: "https://example.com/affiliate?a=1&b=%2F", image_path: "/favicon.png")
     article_ad = Article.create!(title: "固定広告", slug: "click-fixed-ad", published: true, body: "[ad key=measure-ad]")
     get article_path(article_ad), headers: UA
     assert_select '[data-affiliate-click-url] a[rel*="sponsored"]' do |links|
@@ -83,6 +83,7 @@ class AffiliateClicksTest < ActionDispatch::IntegrationTest
     token = AffiliateClicks::Destination.token(source: "ad", id: ad.id, page: "/articles/example", placement: "article_ad")
     get affiliate_click_path(token: token), headers: UA
     assert_redirected_to ad.url
+    assert_equal "テスト広告主", AffiliateClickEvent.last.advertiser
     ad.update!(active: false)
     get affiliate_click_path(token: token), headers: UA
     assert_response :not_found

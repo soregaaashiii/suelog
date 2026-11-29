@@ -25,7 +25,7 @@ module AffiliateClicks
       uri = URI.parse(url)
       query = URI.decode_www_form(uri.query.to_s).to_h
       if ProductAds::Links::HOSTS.include?(uri.host)
-        "linkshare:#{query['mid'].presence || query['offerid'].to_s.split('.').first.presence || 'unknown'}"
+        query["mid"].present? ? "linkshare:mid:#{query['mid']}" : "linkshare:offer:#{query['offerid'].presence || 'unknown'}"
       else
         uri.host || "internal"
       end
@@ -45,14 +45,14 @@ module AffiliateClicks
         { destination: url, advertiser: data["provider"], shop_id: shop.id } if url
       when "ad"
         ad = AffiliateAd.active.find_by(id: data["id"])
-        { destination: ad.url, advertiser: advertiser(ad.url), affiliate_ad_id: ad.id } if ad && !ad.automated? && safe?(ad.url)
+        { destination: ad.url, advertiser: ad.advertiser_name.presence || "#{ad.key} / #{advertiser(ad.url)}", affiliate_ad_id: ad.id } if ad && !ad.automated? && safe?(ad.url)
       when "exposure"
         exposure = AdExposure.find_by(uid: data["id"])
         return unless exposure && exposure.affiliate_ad.active?
         product = exposure.ad_product
         return if product && !AdProduct.deliverable.where(id: product.id).exists?
         url = product ? ProductAds::Links.with_signature(product.affiliate_url, exposure.uid) : exposure.affiliate_ad.url
-        { destination: url, advertiser: product ? "rakuten" : advertiser(url), affiliate_ad_id: exposure.affiliate_ad_id,
+        { destination: url, advertiser: exposure.affiliate_ad.advertiser_name.presence || (product ? "rakuten" : "#{exposure.affiliate_ad.key} / #{advertiser(url)}"), affiliate_ad_id: exposure.affiliate_ad_id,
           ad_product_id: product&.id, exposure_uid: exposure.uid } if safe?(url)
       when "article"
         article = Article.published.find_by(id: data["id"])

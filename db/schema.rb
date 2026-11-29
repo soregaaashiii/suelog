@@ -179,6 +179,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_010000) do
   create_table "affiliate_ads", force: :cascade do |t|
     t.boolean "active", default: true, null: false
     t.string "ad_type", default: "fixed", null: false
+    t.string "advertiser_name"
     t.datetime "created_at", null: false
     t.json "devices", default: ["desktop", "mobile"], null: false
     t.text "display_keywords"
