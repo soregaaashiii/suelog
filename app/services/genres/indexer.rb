@@ -12,10 +12,19 @@ module Genres
       end
     end
     def self.sync(shop)
-      return unless GenreNode.table_exists? && GenreClosure.exists?
-      new.sync_batch([shop])
-    rescue StandardError => e
-      Rails.logger.error("[GenreIndex] shop=#{shop.id} #{e.class}; genres:refreshで再関連付けできます")
+      attempts = 0
+      begin
+        return unless GenreNode.table_exists? && GenreClosure.exists?
+        new.sync_batch([shop])
+      rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique => e
+        # Another registration may have created the same new alias meanwhile.
+        attempts += 1
+        clear_cache!
+        retry if attempts < 2
+        Rails.logger.error("[GenreIndex] shop=#{shop.id} #{e.class}; genres:refreshで再関連付けできます")
+      rescue StandardError => e
+        Rails.logger.error("[GenreIndex] shop=#{shop.id} #{e.class}; genres:refreshで再関連付けできます")
+      end
     end
     def self.refresh!
       indexer = new

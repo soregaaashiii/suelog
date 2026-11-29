@@ -1,4 +1,5 @@
 require "test_helper"
+require "minitest/mock"
 require_relative "../../support/genre_catalog_fixture"
 class GenresCatalogTest < ActiveSupport::TestCase
   include GenreCatalogFixture
@@ -131,6 +132,20 @@ class GenresCatalogTest < ActiveSupport::TestCase
     report = Genres::Indexer.audit
     assert_includes report[:missing], "孤立ジャンル"
     assert_operator report[:classification_rate], :<, 100.0
+  end
+
+  test "a uniqueness race is retried without duplicate or lost memberships" do
+    shop = genre_shop("並行登録", genre: "カフェ")
+    original = ShopGenreMembership.method(:insert_all)
+    attempts = 0
+    replacement = lambda do |*args, **kwargs|
+      attempts += 1
+      raise ActiveRecord::RecordNotUnique, "concurrent new alias" if attempts == 1
+      original.call(*args, **kwargs)
+    end
+    ShopGenreMembership.stub(:insert_all, replacement) { Genres::Indexer.sync(shop) }
+    assert_equal 2, attempts
+    assert_equal [genre_named("カフェ").id], shop.shop_genre_memberships.pluck(:genre_node_id)
   end
 
 end

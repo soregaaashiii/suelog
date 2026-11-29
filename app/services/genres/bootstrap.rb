@@ -1,7 +1,15 @@
 module Genres
   class Bootstrap
     def self.call(names: nil)
-      GenreNode.transaction { new.call(names: names) }
+      attempts = 0
+      begin
+        GenreNode.transaction { new.call(names: names) }
+      rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique
+        attempts += 1
+        Indexer.clear_cache!
+        retry if attempts < 2
+        raise
+      end
     end
     def call(names: nil)
       @config = Inventory.config
