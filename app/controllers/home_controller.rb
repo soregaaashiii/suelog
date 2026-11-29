@@ -511,7 +511,12 @@ end
     @selected_search_genre = GenreNode.active.find(params[:genre_id])
     base = @selected_search_genre.shop_scope(base)
   else
-    base = ShopGenreFilter.apply(base, genre_terms)
+    legacy_alias = GenreAlias.legacy_match(params[:genre]) unless AREA_GENRE_MAP.key?(params[:genre])
+    base = if legacy_alias
+      base.where(id: ShopGenreMembership.where(genre_node_id: legacy_alias.genre_node_id).select(:shop_id))
+    else
+      ShopGenreFilter.apply(base, genre_terms)
+    end
   end
 
   if station_q.present?

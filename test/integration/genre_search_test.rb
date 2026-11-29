@@ -103,4 +103,21 @@ class GenreSearchTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "legacy alias URLs have the same direct genre results in listing and map" do
+    @shop.update_columns(latitude: 34.705, longitude: 135.495)
+    %w[焼鳥 焼き鳥 やきとり].each do |label|
+      get root_path, params: { genre: label }, headers: UA
+      assert_response :success
+      assert_select '.shop-card', count: 1, text: /焼き鳥対象/
+      get map_path(format: :json), params: { genre: label, south: 34.70, west: 135.49, north: 34.71, east: 135.50 }, headers: UA
+      assert_equal [@shop.id], response.parsed_body['shops'].map { |r| r['id'] }
+    end
+    ramen = genre_shop("ラーメン対象", genre: "ラーメン")
+    chinese = genre_shop("中華対象", genre: "中華")
+    get root_path, params: { genre: "中華" }, headers: UA
+    assert_select '.shop-card', count: 1, text: /中華対象/
+    get root_path, params: { genre_id: category('chinese').id }, headers: UA
+    assert_select '.shop-card', count: 2
+  end
+
 end

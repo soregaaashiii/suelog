@@ -19,7 +19,12 @@ class MapsController < ApplicationController
       return render json: { error: "検索範囲を確認してください" }, status: :unprocessable_entity
     end
     scope = scope.where(latitude: south..north, longitude: west..east)
-    scope = GenreNode.active.find(params[:genre_id]).shop_scope(scope) if params[:genre_id].present?
+    if params[:genre_id].present?
+      scope = GenreNode.active.find(params[:genre_id]).shop_scope(scope)
+    elsif (legacy_alias = GenreAlias.legacy_match(params[:genre]))
+      scope = scope.where(id: ShopGenreMembership.where(genre_node_id: legacy_alias.genre_node_id).select(:shop_id))
+      @resolved_legacy_genre = true
+    end
     scope = AreaNode.active.find(params[:area_id]).shop_scope(scope) if params[:area_id].present?
     if params[:radius].present?
       begin
@@ -46,7 +51,7 @@ class MapsController < ApplicationController
       target = ShopKeywordSearch.document([shop.name, shop.address, genre_label_for(shop), shop.nearest_station])
       keywords.all? { |word| word.present? && target.include?(word) } &&
         (params[:station].blank? || stations.all? { |word| word.present? && ShopKeywordSearch.normalize(shop.nearest_station).include?(word) }) &&
-        (params[:genre_id].present? || params[:genre].blank? || genre_candidates_for(shop).include?(params[:genre]) || (params[:genre] == "その他" && shop.genre == "その他")) &&
+        (@resolved_legacy_genre || params[:genre_id].present? || params[:genre].blank? || genre_candidates_for(shop).include?(params[:genre]) || (params[:genre] == "その他" && shop.genre == "その他")) &&
         (params[:smoking_area].blank? || shop.smoking_area == params[:smoking_area]) &&
         (params[:smoking_type].blank? || shop.smoking_search_types.include?(params[:smoking_type])) &&
         (params[:open_now_only] != "1" || open_now_for(shop))
