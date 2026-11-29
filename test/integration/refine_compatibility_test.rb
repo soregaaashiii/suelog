@@ -33,7 +33,7 @@ class RefineCompatibilityTest < ActionDispatch::IntegrationTest
       assert @shop.open_now?
       get root_path, params: { q: @shop.name }
       assert_select ".shop-card .refine-business-status--open", text: /営業中/
-      assert_select ".shop-card .refine-verification--unverified", text: /喫煙情報 未確認/
+      assert_select ".shop-card .refine-verification--unverified", text: /公開情報確認済み/
       get shop_path(@shop)
       assert_select ".shop-show__badges .refine-business-status--open", text: /営業中/
       assert_select ".shop-show__badges .refine-verification--unverified"
@@ -43,7 +43,7 @@ class RefineCompatibilityTest < ActionDispatch::IntegrationTest
       assert_not @shop.open_now?
       get root_path, params: { q: @shop.name }
       assert_select ".shop-card .refine-business-status--outside", text: /営業時間外/
-      assert_select ".shop-card .refine-verification--verified", text: /喫煙情報 確認済み/
+      assert_select ".shop-card .refine-verification--verified", text: /利用者確認済み/
       assert_select ".badge--closed-inline", count: 0
       get shop_path(@shop)
       assert_select ".shop-show__badges .refine-business-status--outside", text: /営業時間外/
