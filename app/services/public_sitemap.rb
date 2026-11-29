@@ -39,6 +39,7 @@ class PublicSitemap
       %w[region station].each do |kind|
         paths.concat(directory.published(kind).map { |entry| directory.path(entry) })
       end
+      paths.concat(ShopDiscoveryPages.new.published.map { |entry| entry[:path] })
       urlset(paths.uniq.map { |path| [path, nil] })
     end
   end
@@ -68,7 +69,7 @@ class PublicSitemap
   private
 
   def cached(key, &block)
-    Rails.cache.fetch("public-sitemap/v3/#{key}", expires_in: CACHE_TTL, skip_nil: true, &block)
+    Rails.cache.fetch("public-sitemap/v4/#{key}", expires_in: CACHE_TTL, skip_nil: true, &block)
   end
 
   def urlset(entries)

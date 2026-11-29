@@ -9,6 +9,9 @@ Rails.application.routes.draw do
   end
 
   root "home#index"
+  get "chains/:chain", to: "shop_discovery#show"
+  get "areas/:slug/:discovery_kind/:filter", to: "shop_discovery#show", constraints: { discovery_kind: /equipment|hours|budget|chain/ }
+  get ":market/:discovery_kind/:filter", to: "shop_discovery#show", constraints: { market: /umeda|namba/, discovery_kind: /equipment|hours|budget|chain/ }
   get "areas", to: "geographies#index", as: :geographic_directory
   get "areas/:slug/:facet_kind/:facet", to: "geographies#show", constraints: { facet_kind: /genre|smoking/ }, defaults: { geographic_kind: "region" }
   get "stations/:slug/:facet_kind/:facet", to: "geographies#show", constraints: { facet_kind: /genre|smoking/ }, defaults: { geographic_kind: "station" }

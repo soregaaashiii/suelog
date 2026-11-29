@@ -4,7 +4,7 @@
 # as navigation and sitemaps; it never probes every URL or loads shop objects.
 class SeoPageCatalog
   HOST = PublicSitemap::HOST
-  KINDS = { "region" => "地域", "station" => "駅", "genre" => "ジャンル別", "smoking" => "喫煙条件別" }.freeze
+  KINDS = { "region" => "地域", "station" => "駅", "genre" => "ジャンル別", "smoking" => "喫煙条件別", "equipment" => "設備別", "hours" => "営業時間別", "budget" => "予算別", "chain" => "チェーン別" }.freeze
   STATUSES = { "index" => "index対象", "noindex" => "noindex", "not_found" => "404対象" }.freeze
   REASONS = {
     "eligible" => "掲載基準を満たす",
@@ -39,7 +39,7 @@ class SeoPageCatalog
           row(entry, facet, @facets.stats(entry, facet).fetch("count"), @facets.path(entry, facet), **@facets.decision(entry, facet))
         end
       end
-    end
+    end + ShopDiscoveryPages.new(@directory).rows
   end
 
   def counts
