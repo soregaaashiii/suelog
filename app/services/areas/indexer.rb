@@ -32,13 +32,17 @@ module Areas
       @civic_pairs = civic.group_by { |n| n.context["prefecture"] }.transform_values { |nodes| nodes.flat_map { |node| Array(node.context["municipalities"]).map { |name| [node, name] } } }
       @civic_by_initial = @civic_pairs.values.flatten(1).group_by { |_node, name| name[0] }
       @markets = catalog.select { |n| %w[major detail].include?(n.kind) }
+      @local_station_index = Hash.new { |h, k| h[k] = [] }
       @station_index = Hash.new { |h, k| h[k] = [] }
-      catalog.select { |n| n.kind == "station" }.each { |n| register_station(n) }
+      catalog.select { |n| n.kind == "station" && !n.context["merged_into"] }.each { |n| register_station(n) }
     end
 
     def compact(value) = value.to_s.unicode_normalize(:nfkc).delete(" 　")
     def station_key(value) = ShopKeywordSearch.normalize(value).delete_suffix("駅")
     def register_station(node)
+      Array(node.context["municipalities"]).each do |city|
+        @local_station_index[[node.context["prefecture"], StationName.locality(city)]] |= [node]
+      end
       ([node.name] + node.aliases).each { |name| @station_index[[node.context["prefecture"], station_key(name)]] |= [node] }
     end
 
@@ -53,16 +57,7 @@ module Areas
       finalists.one? ? finalists.first : nil
     end
 
-    def station_name(raw)
-      value = raw.to_s.unicode_normalize(:nfkc).strip
-      # Extract only an explicit final station-distance statement or a simple station field.
-      value = value.lines.last.to_s.strip
-      value = value.sub(/から[\d,.]+\s*m\z/i, "").strip
-      return if value.blank? || value.length > 60 || value.scan("駅").size > 1
-      return if value.match?(/[、。・\/／:：;；|]|徒歩|出口|より|約|\d+分|\A\d/)
-      return unless value.match?(/\A[\p{L}\p{M}\p{N}\s（）()ー‐-]+\z/)
-      value
-    end
+    def station_name(raw) = StationName.extract(raw)
 
     def memberships(shop)
       return [] unless (shop.approved? && !shop.on_hold?) || shop.confirmed_non_smoking?
@@ -74,6 +69,17 @@ module Areas
       end
       pref = civic.context["prefecture"]
       station = station_name(shop.nearest_station)
+      if !station && shop.nearest_station.present?
+        # Recover a known terminal station from noisy text, never create one from it.
+        ending = StationName.ending(shop.nearest_station)
+        candidates = @local_station_index[[pref, StationName.locality(municipality)]].select do |node|
+          node.context["prefecture"] == pref && Array(node.context["municipalities"]).any? { |city| StationName.locality(city) == StationName.locality(municipality) } &&
+            StationName.extract(node.name) && ending.end_with?(node.name)
+        end
+        longest = candidates.map { |node| node.name.length }.max
+        finalists = candidates.select { |node| node.name.length == longest }
+        station = finalists.first.name if finalists.one?
+      end
       markets = @markets.select do |node|
         node.context["prefecture"] == pref && Array(node.context["municipalities"]).include?(municipality) &&
           (([node.name] + node.aliases).any? { |name| compact(name) == compact(shop.area) && shop.area.present? } ||
@@ -81,9 +87,9 @@ module Areas
       end
       ids = [civic.id, *markets.map(&:id)]
       if station
-        matches = @station_index[[pref, station_key(station)]].select { |node| Array(node.context["municipalities"]).include?(municipality) }
+        matches = @station_index[[pref, station_key(station)]].select { |node| Array(node.context["municipalities"]).any? { |city| StationName.locality(city) == StationName.locality(municipality) } }
         if matches.empty?
-          key = "station:#{Digest::SHA256.hexdigest([pref, municipality, station_key(station)].join('/')).first(24)}"
+          key = "station:#{Digest::SHA256.hexdigest([pref, StationName.locality(municipality), station_key(station)].join('/')).first(24)}"
           node = AreaNode.find_by(key: key) || AreaNode.create_or_find_by!(key: key) do |row|
             row.name, row.kind, row.aliases = station, "station", [station]
             row.context = { "prefecture" => pref, "municipalities" => [municipality] }
@@ -91,9 +97,16 @@ module Areas
           Graph.attach(civic, node, navigation: markets.empty?)
           markets.each { |market| Graph.attach(market, node) }
           register_station(node)
+          self.class.clear_cache!
           ids << node.id
         elsif matches.one?
-          ids << matches.first.id
+          node = matches.first
+          unless Array(node.context["municipalities"]).include?(municipality)
+            node.update!(context: node.context.merge("municipalities" => (Array(node.context["municipalities"]) + [municipality]).uniq))
+            Graph.attach(civic, node, navigation: markets.empty?)
+            markets.each { |market| Graph.attach(market, node) }
+          end
+          ids << node.id
         end
       end
       ids.uniq

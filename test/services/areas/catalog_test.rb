@@ -119,4 +119,62 @@ class AreasCatalogTest < ActiveSupport::TestCase
     assert_equal 1, AreaNode.where(kind: "station", name: "東梅田駅").count
   end
 
+  test "station extraction rejects prose and removes only explicit field labels" do
+    parser = Areas::Indexer.new(catalog: [])
+    assert_equal "天王寺駅前駅", parser.station_name("天王寺駅前駅")
+    assert_equal "桜川駅", parser.station_name("交通手段\t 桜川駅")
+    assert_equal "心斎橋駅", parser.station_name("案内文\n心斎橋駅から1,000m")
+    assert_equal "なかもず駅(大阪メトロ)", parser.station_name("なかもず駅（大阪メトロ）")
+    ["お尋ねください難波駅", "お訪ね下さい大阪難波駅", "南海電車難波直結難波駅(南海)", "地下鉄御堂筋線なんばなんば駅(大阪メトロ)", "車JR難波駅", "閉店大阪難波駅", "心斎橋筋沿いクリスタ長堀出てすぐ心斎橋駅", "交通手段", "徒歩3分", "ご連絡ください", "東京駅から大阪駅"].each do |raw|
+      assert_nil parser.station_name(raw), raw
+    end
+  end
+
+  test "same station in neighbouring wards shares one identity and noisy names recover only known stations" do
+    ward = area_node("municipality:大阪府:大阪市中央区", "大阪市中央区", "municipality", prefecture: "大阪府", municipalities: ["大阪市中央区"])
+    Areas::Graph.attach(@osaka, ward)
+    Areas::Indexer.clear_cache!
+    a = area_shop("北区側", address: "大阪府大阪市北区梅田1-1", station: "心斎橋駅")
+    b = area_shop("中央区側", address: "大阪府大阪市中央区南船場1-1", station: "心斎橋駅")
+    c = area_shop("案内混入", address: "大阪府大阪市中央区南船場2-1", station: "心斎橋筋沿いクリスタ長堀出てすぐ心斎橋駅")
+    assert_equal 1, AreaNode.where(kind: "station", name: "心斎橋駅").count
+    node = AreaNode.find_by!(kind: "station", name: "心斎橋駅")
+    assert_equal [a.id, b.id, c.id].sort, node.shop_scope.pluck(:id).sort
+    refute AreaNode.exists?(name: c.nearest_station)
+  end
+
+  test "station cleanup preserves old searches and memberships while hiding duplicate choices" do
+    a = area_shop("旧所属", address: "大阪府大阪市北区梅田1-1", station: "桜川駅")
+    canonical = AreaNode.find_by!(kind: "station", name: "桜川駅")
+    duplicate = area_node("station:old-ward", "桜川駅", "station", prefecture: "大阪府", municipalities: ["大阪市中央区"])
+    noisy = area_node("station:noisy", "交通手段\t 桜川駅", "station", prefecture: "大阪府", municipalities: ["大阪市北区"])
+    invalid = area_node("station:invalid", "お問い合わせください", "station", prefecture: "大阪府", municipalities: ["大阪市北区"])
+    [duplicate, noisy].each do |node|
+      Areas::Graph.attach(@kita, node)
+      ShopAreaMembership.create!(shop: a, area_node: node, source: "manual")
+    end
+    assert Areas::StationCleanup.call(dry_run: true).any?
+    assert_nil duplicate.reload.context["merged_into"]
+    Areas::StationCleanup.call
+    assert_equal canonical.id, duplicate.reload.context["merged_into"]
+    assert_equal canonical.id, noisy.reload.context["merged_into"]
+    assert_equal [a.id], duplicate.shop_scope.pluck(:id)
+    assert_equal canonical.id, Areas::Catalog.visible([duplicate, noisy, canonical]).sole[:id]
+    assert_equal "桜川駅", Areas::Catalog.serialize(noisy)[:name]
+    assert_equal [canonical.id], Areas::Catalog.search("桜川").map { |row| row[:id] }
+    refute invalid.reload.active?
+    assert_equal "manual", a.shop_area_memberships.find_by!(area_node: duplicate).source
+    assert_empty Areas::StationCleanup.call
+  end
+
+  test "same named stations in different cities remain separate after cleanup" do
+    city = area_node("municipality:大阪府:茨木市", "茨木市", "municipality", prefecture: "大阪府", municipalities: ["茨木市"])
+    Areas::Graph.attach(@osaka, city)
+    Areas::Indexer.clear_cache!
+    area_shop("大阪市側", address: "大阪府大阪市北区梅田1-1", station: "中央駅")
+    area_shop("茨木市側", address: "大阪府茨木市駅前1-1", station: "中央駅")
+    Areas::StationCleanup.call
+    assert_equal 2, Areas::Catalog.search("中央駅").size
+  end
+
 end

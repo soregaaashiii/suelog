@@ -7,18 +7,21 @@ module Areas
         .where(area_closures: { ancestor_id: ids }).group("area_closures.ancestor_id").distinct.count(:shop_id)
     end
     def self.visible(nodes)
-      nodes = nodes.to_a
+      nodes = nodes.to_a.map(&:canonical).uniq(&:id)
       counts = counts(nodes.map(&:id))
       nodes.select { |node| counts.fetch(node.id, 0).positive? }.map { |node| serialize(node, count: counts[node.id]) }
     end
     def self.serialize(node, count: nil)
+      node = node.canonical
       { id: node.id, name: node.name, label: node.label, kind: node.kind, count: count, priority: node.priority }
     end
     def self.children(node)
+      node = node&.canonical
       ids = node ? AreaLink.where(parent_id: node.id, navigation: true).select(:child_id) : AreaNode.where.not(id: AreaLink.select(:child_id)).select(:id)
       visible(AreaNode.active.where(id: ids).order(priority: :desc, name: :asc))
     end
     def self.breadcrumbs(node)
+      node = node&.canonical
       path, visited = [], Set.new
       while node && !visited.include?(node.id)
         path.unshift(serialize(node))
@@ -38,7 +41,7 @@ module Areas
       else
         ""
       end
-      scope.joins("INNER JOIN area_closures ON area_closures.ancestor_id = area_nodes.id")
+      scope.where("COALESCE(area_nodes.context, '') NOT LIKE ?", '%"merged_into"%').joins("INNER JOIN area_closures ON area_closures.ancestor_id = area_nodes.id")
         .joins("INNER JOIN shop_area_memberships ON shop_area_memberships.area_node_id = area_closures.descendant_id")
         .joins("INNER JOIN shops ON shops.id = shop_area_memberships.shop_id").merge(Shop.public_listing)
         .select("area_nodes.*, COUNT(DISTINCT shops.id) AS available_count").group("area_nodes.id")
