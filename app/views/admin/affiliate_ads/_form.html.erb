@@ -1,7 +1,23 @@
 <%# /Users/kawamuratakuya/dev/suelog/app/views/admin/affiliate_ads/_form.html.erb %>
 
+<% if affiliate_ad.errors.any? %><p role="alert"><%= affiliate_ad.errors.full_messages.join("、") %></p><% end %>
 <%= form_with model: [:admin, affiliate_ad], local: true, html: { multipart: true } do |f| %>
 
+  <fieldset style="margin-bottom:16px;padding:16px">
+    <legend>広告タイプ・配信条件</legend>
+    <p><%= f.label :ad_type, "種類" %> <%= f.select :ad_type, [["通常広告", "fixed"], ["⟳ 楽天市場・自動最適化広告", "rakuten_auto"]] %></p>
+    <% { placements: { "manual" => "記事ショートコード", "footer" => "コンテンツ下部" }, page_types: { "shop" => "店舗詳細", "listing" => "店舗一覧", "article" => "記事" }, devices: { "desktop" => "PC", "mobile" => "モバイル" } }.each do |field, options| %>
+      <p><%= field %>: <%= f.collection_check_boxes(field, options.to_a, :first, :last) %></p>
+    <% end %>
+    <p><%= f.label :priority, "優先順位（-100〜100）" %> <%= f.number_field :priority, min: -100, max: 100 %></p>
+    <p><%= f.label :frequency, "表示頻度（%）" %> <%= f.number_field :frequency, min: 0, max: 100 %></p>
+    <p><%= f.label :display_keywords, "表示条件：ページ内キーワード（改行・カンマ区切り、空欄は全対象）" %><br><%= f.text_area :display_keywords %></p>
+    <p><%= f.check_box :optimization_enabled %> 自動評価・入れ替えを有効にする</p>
+    <details><summary>商品検索条件・評価基準・配信割合</summary>
+      <p>JSON形式。searchesは検索キーワード・カテゴリー、winner/collecting/new_shareは配信割合、ctr/cvr/rpm_weightは評価比率です。</p>
+      <%= text_area_tag "affiliate_ad[settings_json]", JSON.pretty_generate(affiliate_ad.settings), rows: 24, style: "width:100%;font-family:monospace", aria: { label: "自動最適化設定JSON" } %>
+    </details>
+  </fieldset>
   <div style="margin-bottom:12px;">
     <div>キー（記事で使う）</div>
     <%= f.text_field :key, placeholder: "bresmile",
@@ -9,7 +25,7 @@
   </div>
 
   <div style="margin-bottom:12px;">
-    <div>リンクURL（A8）</div>
+    <div>固定広告のリンクURL（自動最適化広告は空欄）</div>
     <%= f.text_field :url,
         style: "width:100%; padding:8px;" %>
   </div>

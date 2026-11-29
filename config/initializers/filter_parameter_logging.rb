@@ -7,3 +7,5 @@ Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc,
   :raw_text, :source_url, :name, :address, :phone
 ]
+
+Rails.application.config.filter_parameters += [:context, :csv, :settings_json]

@@ -247,6 +247,7 @@ def replace_shop_shortcodes(text)
       end
 
     return "" if ad.blank?
+    return product_ad_slot(placement: "manual", key: key) if ad.automated?
 
     image_path =
       if ad.respond_to?(:image) && ad.image.attached?
@@ -259,28 +260,7 @@ def replace_shop_shortcodes(text)
   end
 
   def replace_ad_key_shortcodes(text)
-    text.to_s.gsub(AD_KEY_SHORTCODE_REGEX) do
-      key = Regexp.last_match(1).to_s.strip
-
-      ad =
-        begin
-          AffiliateAd.find_by(key: key, active: true)
-        rescue StandardError => e
-          Rails.logger.error("[ArticlesHelper] affiliate ad lookup failed key=#{key}: #{e.class}: #{e.message}")
-          nil
-        end
-
-      next "" if ad.blank?
-
-      image_path =
-        if ad.respond_to?(:image) && ad.image.attached?
-          Rails.application.routes.url_helpers.rails_blob_path(ad.image, only_path: true)
-        else
-          ad.image_path.to_s
-        end
-
-      render_ad_link_html(image_path: image_path, url: ad.url.to_s)
-    end
+    text.to_s.gsub(AD_KEY_SHORTCODE_REGEX) { render_ad_key_shortcode(Regexp.last_match(1).to_s.strip) }
   end
 
   def replace_ad_link_shortcodes(text)
