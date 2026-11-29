@@ -9,6 +9,8 @@ Rails.application.routes.draw do
   end
 
   root "home#index"
+  get ":market/smoking/paper", to: "shop_discovery#show", constraints: { market: /umeda|namba/ }
+  get "areas/osaka/smoking/paper", to: "shop_discovery#show"
   get "chains/:chain", to: "shop_discovery#show"
   get "areas/:slug/:discovery_kind/:filter", to: "shop_discovery#show", constraints: { discovery_kind: /equipment|hours|budget|chain/ }
   get ":market/:discovery_kind/:filter", to: "shop_discovery#show", constraints: { market: /umeda|namba/, discovery_kind: /equipment|hours|budget|chain/ }

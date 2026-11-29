@@ -5,7 +5,7 @@
   <nav class="geo-breadcrumb" aria-label="パンくず"><%= link_to "ホーム", root_path %> › <%= link_to "地域・駅から探す", geographic_directory_path %> › <%= entry[:label] %></nav>
   <h1><%= entry[:label] %></h1>
   <p><%= entry[:note] %></p>
-  <p>喫煙情報が未確認の店舗も含まれます。喫煙できる席・たばこの種類・曜日・時間は各店舗の詳細で確認してください。</p>
+  <p><%= entry[:filter] == "smoking/paper" ? "登録された紙タバコの喫煙条件に基づく一覧です。終日・全席での喫煙を保証するものではありません。" : "喫煙情報が未確認の店舗も含まれます。" %>喫煙できる席・たばこの種類・曜日・時間は各店舗の詳細で確認してください。</p>
   <% related = @discovery_pages.published.select { |item| item[:path] != entry[:path] && (item[:base] == entry[:base] || item[:filter] == entry[:filter]) }.first(12) %>
   <% if related.any? %>
     <h2>ほかの条件・地域から探す</h2>

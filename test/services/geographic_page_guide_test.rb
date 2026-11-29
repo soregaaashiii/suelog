@@ -8,7 +8,7 @@ class GeographicPageGuideTest < ActiveSupport::TestCase
   test "condition counts are intersections with the selected page not the whole parent" do
     guide = build_guide("region", "suita", "genre", "izakaya")
     assert_match(/掲載20件のうち.*12件/, guide.overview)
-    assert_equal [12, 0, 0], guide.conditions.map { |r| r[:count] }
+    assert_equal [12, 0, 0, 12], guide.conditions.map { |r| r[:count] }
     assert_equal 15, guide.conditions.first[:destination_count]
     assert_equal "/areas/suita/smoking/seat-smoking", guide.conditions.first[:path]
     assert_empty guide.other_stations
@@ -23,7 +23,7 @@ class GeographicPageGuideTest < ActiveSupport::TestCase
     Rails.cache.clear
     guide = build_guide("region", "suita")
     assert_match(/20件/, guide.overview)
-    assert_equal [3, 5, 0], guide.conditions.map { |r| r[:count] }
+    assert_equal [3, 5, 0, 8], guide.conditions.map { |r| r[:count] }
     assert guide.conditions.all? { |r| r[:path].nil? }
   end
 

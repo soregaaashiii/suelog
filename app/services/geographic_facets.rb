@@ -14,7 +14,8 @@ class GeographicFacets
   SMOKING = {
     "seat-smoking" => { "label" => "席で喫煙可" },
     "smoking-room" => { "label" => "喫煙所あり" },
-    "heated-only" => { "label" => "加熱式のみ対応" }
+    "heated-only" => { "label" => "加熱式のみ対応" },
+    "paper" => { "label" => "紙タバコ対応" }
   }.freeze
   SMOKING_COLUMNS = %i[smoking_area smoking_type smoking_area_2 smoking_type_2 smoking_condition_schedules smoking_unverified].freeze
   MIN_DIFFERENCE = 3
@@ -54,6 +55,9 @@ class GeographicFacets
     keys << "smoking/smoking-room" if usable.any? { |area, _type, _rule| [0, "separated"].include?(area) }
     if conditions.all? { |area, type, rule| [0, 1, "separated", "all_smoking"].include?(area) && [1, "electronic_only"].include?(type) && rule["situation_note"].blank? }
       keys << "smoking/heated-only"
+    end
+    if usable.any? { |area, type, _rule| [0, 1, "separated", "all_smoking"].include?(area) && [0, 2, "both_ok", "paper_only"].include?(type) }
+      keys << "smoking/paper"
     end
     keys
   end

@@ -2,6 +2,7 @@
 
 class ShopDiscoveryPages
   FILTERS = {
+    "smoking/paper" => ["紙タバコが吸える店", "紙タバコのみ・紙と加熱式の両方に対応する登録条件のある店舗です。席や喫煙所、曜日・時間の制限は店舗詳細で確認してください。"],
     "equipment/private-room" => ["個室のある喫煙可能店舗", "半個室・完全個室の登録がある店舗です。個室内で吸えるとは限りません。対象の席を店舗詳細で確認してください。"],
     "equipment/private-room-izakaya" => ["個室のある喫煙可能な居酒屋", "半個室・完全個室のある居酒屋です。個室内の喫煙可否・人数・予約条件は各店舗で確認してください。"],
     "hours/late-night" => ["深夜営業の喫煙可能店舗", "登録された通常営業時間に午前0時〜5時の営業がある店舗です。深夜営業の曜日と、喫煙できる時間は各店舗で確認してください。"],
@@ -22,7 +23,8 @@ class ShopDiscoveryPages
 
   def definitions
     @definitions ||= contexts.flat_map do |base, context|
-      FILTERS.map do |filter, (label, note)|
+      FILTERS.filter_map do |filter, (label, note)|
+        next if filter == "smoking/paper" && !%w[/umeda /namba /areas/osaka].include?(base)
         { path: "#{base}/#{filter}", base: base, context: context, filter: filter, label: "#{context.fetch('label')}の#{label}", note: note }
       end + ShopDiscoveryConditions::CHAINS.map do |slug, chain|
         { path: "#{base}/chain/#{slug}", base: base, context: context, filter: "chain/#{slug}", label: "#{context.fetch('label')}の喫煙可能な#{chain[:label]}", note: "登録店名からチェーンを識別しています。喫煙できる場所・たばこの種類・曜日・時間は店舗ごとに異なります。" }
@@ -54,7 +56,7 @@ class ShopDiscoveryPages
         bases = context_paths(row)
         next if bases.empty?
         ShopDiscoveryConditions.keys(row).each do |key|
-          bases.each { |base| result.fetch("#{base}/#{key}") << id }
+          bases.each { |base| result["#{base}/#{key}"]&.push(id) }
           result.fetch("/chains/#{key.delete_prefix('chain/')}") << id if key.start_with?("chain/")
         end
       end
