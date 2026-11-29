@@ -62,12 +62,7 @@ map_shops = @shops.select { |s| s.latitude.present? && s.longitude.present? }
       <label for="map-genre" class="map-filter-label">
         ジャンル
       </label>
-      <select id="map-genre" class="map-filter-input">
-        <option value="">すべて</option>
-        <% @genres.each do |genre| %>
-          <option value="<%= genre %>"><%= genre %></option>
-        <% end %>
-      </select>
+      <%= render "shared/genre_picker", picker_id: "map", map_picker: true %>
     </div>
 
     <div class="map-filter-grid-fallback__full">
@@ -522,6 +517,7 @@ function getCurrentFilterValues() {
     keyword: normalizedText(keywordEl?.value),
     station: normalizedText(stationEl?.value),
     genre: genreEl?.value || "",
+    genreId: document.getElementById("map-genre-id")?.value || "",
     smokingArea: smokingAreaEl?.value || "",
     smokingType: smokingTypeEl?.value || "",
     openNowOnly: !!openNowOnlyEl?.checked
@@ -559,8 +555,8 @@ function renderActiveFilterChips() {
     });
   }
 
-  if (values.genre) {
-    const genreText = genreEl?.selectedOptions?.[0]?.text || values.genre;
+  if (values.genre || values.genreId) {
+    const genreText = document.querySelector('[data-genre-picker-target="label"]')?.textContent || values.genre;
     chips.push({
       key: "genre",
       text: `ジャンル：${genreText}`
@@ -662,7 +658,7 @@ function applyFilters({ preserveMarkers = false } = {}) {
     const ne = bounds.getNorthEast(), sw = bounds.getSouthWest();
     const filters = getCurrentFilterValues();
     const query = new URLSearchParams({south:sw.lat(),west:Math.max(-180,sw.lng()),north:ne.lat(),east:Math.min(180,ne.lng()),
-      q:filters.keyword,station:filters.station,genre:filters.genre,smoking_area:filters.smokingArea,smoking_type:filters.smokingType,open_now_only:filters.openNowOnly ? "1":"0"});
+      q:filters.keyword,station:filters.station,genre:filters.genre,genre_id:filters.genreId,smoking_area:filters.smokingArea,smoking_type:filters.smokingType,open_now_only:filters.openNowOnly ? "1":"0"});
     if (initialSearchCenter) {
       query.set("center_lat", initialSearchCenter.lat);
       query.set("center_lng", initialSearchCenter.lng);
@@ -693,6 +689,9 @@ function clearFilters() {
   if (keywordEl) keywordEl.value = "";
   if (stationEl) stationEl.value = "";
   if (genreEl) genreEl.value = "";
+  const genreId = document.getElementById("map-genre-id");
+  if (genreId) genreId.value = "";
+  document.querySelector('[data-controller~="genre-picker"]')?.dispatchEvent(new Event("genre-picker:sync"));
   if (smokingAreaEl) smokingAreaEl.value = "";
   if (smokingTypeEl) smokingTypeEl.value = "";
   if (openNowOnlyEl) openNowOnlyEl.checked = false;
@@ -703,7 +702,11 @@ function clearSingleFilter(key) {
 
   if (key === "keyword" && keywordEl) keywordEl.value = "";
   if (key === "station" && stationEl) stationEl.value = "";
-  if (key === "genre" && genreEl) genreEl.value = "";
+  if (key === "genre") {
+    if (genreEl) genreEl.value = "";
+    document.getElementById("map-genre-id").value = "";
+    document.querySelector('[data-controller~="genre-picker"]')?.dispatchEvent(new Event("genre-picker:sync"));
+  }
   if (key === "smoking_area" && smokingAreaEl) smokingAreaEl.value = "";
   if (key === "smoking_type" && smokingTypeEl) smokingTypeEl.value = "";
   if (key === "open_now" && openNowOnlyEl) openNowOnlyEl.checked = false;
@@ -758,6 +761,7 @@ function saveMapState() {
       keyword: keywordEl?.value || "",
       station: stationEl?.value || "",
       genre: genreEl?.value || "",
+      genreId: document.getElementById("map-genre-id")?.value || "",
       smokingArea: smokingAreaEl?.value || "",
       smokingType: smokingTypeEl?.value || "",
       openNowOnly: !!openNowOnlyEl?.checked
@@ -871,6 +875,8 @@ function restoreMapState() {
       if (keywordEl) keywordEl.value = state.filters.keyword || "";
       if (stationEl) stationEl.value = state.filters.station || "";
       if (genreEl) genreEl.value = state.filters.genre || "";
+      document.getElementById("map-genre-id").value = state.filters.genreId || "";
+      document.querySelector('[data-controller~="genre-picker"]')?.dispatchEvent(new Event("genre-picker:sync"));
       if (smokingAreaEl) smokingAreaEl.value = state.filters.smokingArea || "";
       if (smokingTypeEl) smokingTypeEl.value = state.filters.smokingType || "";
       if (openNowOnlyEl) openNowOnlyEl.checked = !!state.filters.openNowOnly;
@@ -900,14 +906,15 @@ function restoreMapState() {
 
 function readMapQuery() {
   const p = new URLSearchParams(location.search);
-  const keys = {q:"map-keyword", station:"map-station", genre:"map-genre", smoking_area:"map-smoking-area", smoking_type:"map-smoking-type"};
+  const keys = {q:"map-keyword", station:"map-station", genre:"map-genre", genre_id:"map-genre-id", smoking_area:"map-smoking-area", smoking_type:"map-smoking-type"};
   Object.entries(keys).forEach(([key,id]) => { document.getElementById(id).value = p.get(key) || ""; });
+  document.querySelector('[data-controller~="genre-picker"]')?.dispatchEvent(new Event("genre-picker:sync"));
   const open = document.getElementById("map-open-now-only");
   if (p.has("open_now_only") || p.has("open_now")) open.checked = p.get("open_now_only") !== "0" && p.get("open_now") !== "0";
 }
 function syncMapQuery() {
   const url = new URL(location.href);
-  const keys = {q:"map-keyword", station:"map-station", genre:"map-genre", smoking_area:"map-smoking-area", smoking_type:"map-smoking-type"};
+  const keys = {q:"map-keyword", station:"map-station", genre:"map-genre", genre_id:"map-genre-id", smoking_area:"map-smoking-area", smoking_type:"map-smoking-type"};
   Object.entries(keys).forEach(([key,id]) => { const value = document.getElementById(id).value; value ? url.searchParams.set(key,value) : url.searchParams.delete(key); });
   url.searchParams.delete("open_now");
   url.searchParams.set("open_now_only",document.getElementById("map-open-now-only").checked ? "1" : "0");

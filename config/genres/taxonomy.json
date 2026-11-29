@@ -1,0 +1,1909 @@
+{
+  "categories": [
+    {
+      "key": "drinks",
+      "name": "居酒屋・飲み屋",
+      "icon": "🍶"
+    },
+    {
+      "key": "japanese",
+      "name": "和食",
+      "icon": "🍣"
+    },
+    {
+      "key": "meat",
+      "name": "肉料理",
+      "icon": "🥩"
+    },
+    {
+      "key": "western",
+      "name": "洋食・西洋料理",
+      "icon": "🍽️"
+    },
+    {
+      "key": "chinese",
+      "name": "中華料理",
+      "icon": "🥟"
+    },
+    {
+      "key": "asian",
+      "name": "アジア・エスニック料理",
+      "icon": "🍛",
+      "aliases": [
+        "アジア"
+      ]
+    },
+    {
+      "key": "noodles",
+      "name": "麺料理",
+      "icon": "🍜",
+      "aliases": [
+        "麺類"
+      ]
+    },
+    {
+      "key": "hotpot",
+      "name": "鍋料理",
+      "icon": "🍲"
+    },
+    {
+      "key": "casual",
+      "name": "定食・軽食",
+      "icon": "🍚"
+    },
+    {
+      "key": "cafe",
+      "name": "カフェ・喫茶店",
+      "icon": "☕"
+    },
+    {
+      "key": "night",
+      "name": "バー・ナイトスポット",
+      "icon": "🍸"
+    },
+    {
+      "key": "other",
+      "name": "娯楽・その他",
+      "icon": "🎤"
+    }
+  ],
+  "genres": [
+    {
+      "name": "居酒屋",
+      "parents": [
+        "drinks"
+      ],
+      "aliases": [],
+      "popular": true
+    },
+    {
+      "name": "大衆酒場",
+      "parents": [
+        "drinks"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "立ち飲み",
+      "parents": [
+        "drinks"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "バル",
+      "parents": [
+        "drinks"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "焼き鳥",
+      "parents": [
+        "drinks",
+        "japanese",
+        "meat"
+      ],
+      "aliases": [
+        "焼鳥",
+        "やきとり"
+      ],
+      "popular": true
+    },
+    {
+      "name": "海鮮居酒屋",
+      "parents": [
+        "drinks"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ダイニングバー",
+      "parents": [
+        "drinks",
+        "night"
+      ],
+      "aliases": [
+        "居酒屋・ダイニングバー"
+      ],
+      "popular": false
+    },
+    {
+      "name": "肉バル",
+      "parents": [
+        "drinks",
+        "meat"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ビアガーデン",
+      "parents": [
+        "drinks"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "オイスターバー",
+      "parents": [
+        "drinks",
+        "night"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "日本料理",
+      "parents": [
+        "japanese"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "割烹",
+      "parents": [
+        "japanese"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "小料理",
+      "parents": [
+        "japanese"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "寿司",
+      "parents": [
+        "japanese"
+      ],
+      "aliases": [],
+      "popular": true
+    },
+    {
+      "name": "海鮮",
+      "parents": [
+        "japanese"
+      ],
+      "aliases": [
+        "シーフード"
+      ],
+      "popular": false
+    },
+    {
+      "name": "天ぷら",
+      "parents": [
+        "japanese"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "うなぎ",
+      "parents": [
+        "japanese"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "そば",
+      "parents": [
+        "japanese",
+        "noodles"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "うどん",
+      "parents": [
+        "japanese",
+        "noodles"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "串カツ",
+      "parents": [
+        "japanese"
+      ],
+      "aliases": [
+        "串かつ"
+      ],
+      "popular": false
+    },
+    {
+      "name": "串揚げ",
+      "parents": [
+        "japanese"
+      ],
+      "aliases": [
+        "串あげ"
+      ],
+      "popular": false
+    },
+    {
+      "name": "お好み焼き",
+      "parents": [
+        "japanese"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "たこ焼き",
+      "parents": [
+        "japanese"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "おでん",
+      "parents": [
+        "japanese",
+        "hotpot"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "とんかつ",
+      "parents": [
+        "japanese",
+        "meat"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "しゃぶしゃぶ",
+      "parents": [
+        "japanese",
+        "meat",
+        "hotpot"
+      ],
+      "aliases": [
+        "豚しゃぶ"
+      ],
+      "popular": false
+    },
+    {
+      "name": "すき焼き",
+      "parents": [
+        "japanese",
+        "meat",
+        "hotpot"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ろばた焼き",
+      "parents": [
+        "japanese"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "魚介料理",
+      "parents": [
+        "japanese"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "海鮮料理",
+      "parents": [
+        "japanese"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "焼肉",
+      "parents": [
+        "meat"
+      ],
+      "aliases": [],
+      "popular": true
+    },
+    {
+      "name": "ホルモン",
+      "parents": [
+        "meat"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ステーキ",
+      "parents": [
+        "meat"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "鉄板焼き",
+      "parents": [
+        "meat"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ハンバーグ",
+      "parents": [
+        "meat"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ジンギスカン",
+      "parents": [
+        "meat"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "牛肉料理",
+      "parents": [
+        "meat"
+      ],
+      "aliases": [
+        "牛肉",
+        "牛料理"
+      ],
+      "popular": false
+    },
+    {
+      "name": "豚肉料理",
+      "parents": [
+        "meat"
+      ],
+      "aliases": [
+        "豚肉",
+        "豚料理"
+      ],
+      "popular": false
+    },
+    {
+      "name": "鶏肉料理",
+      "parents": [
+        "meat"
+      ],
+      "aliases": [
+        "鶏料理",
+        "チキン料理",
+        "鶏肉",
+        "鳥料理"
+      ],
+      "popular": false
+    },
+    {
+      "name": "ジビエ",
+      "parents": [
+        "meat"
+      ],
+      "aliases": [
+        "ジビエ料理"
+      ],
+      "popular": false
+    },
+    {
+      "name": "洋食",
+      "parents": [
+        "western"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "イタリアン",
+      "parents": [
+        "western"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "フレンチ",
+      "parents": [
+        "western"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "スペイン料理",
+      "parents": [
+        "western"
+      ],
+      "aliases": [
+        "スパニッシュ"
+      ],
+      "popular": false
+    },
+    {
+      "name": "ドイツ料理",
+      "parents": [
+        "western"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "パスタ",
+      "parents": [
+        "western",
+        "noodles"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ピザ",
+      "parents": [
+        "western"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ハンバーガー",
+      "parents": [
+        "western",
+        "casual"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ビストロ",
+      "parents": [
+        "western"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "アメリカ料理",
+      "parents": [
+        "western"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "メキシコ料理",
+      "parents": [
+        "western"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "オムライス",
+      "parents": [
+        "western",
+        "casual"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ラーメン",
+      "parents": [
+        "chinese",
+        "asian",
+        "noodles"
+      ],
+      "aliases": [
+        "らーめん"
+      ],
+      "popular": true
+    },
+    {
+      "name": "つけ麺",
+      "parents": [
+        "chinese",
+        "noodles"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "餃子",
+      "parents": [
+        "chinese",
+        "asian"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "台湾料理",
+      "parents": [
+        "chinese",
+        "asian"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "四川料理",
+      "parents": [
+        "chinese"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "広東料理",
+      "parents": [
+        "chinese"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "飲茶",
+      "parents": [
+        "chinese"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "点心",
+      "parents": [
+        "chinese"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "中華そば",
+      "parents": [
+        "chinese",
+        "noodles"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "中華料理",
+      "parents": [
+        "asian"
+      ],
+      "aliases": [
+        "中華"
+      ],
+      "popular": false
+    },
+    {
+      "name": "韓国料理",
+      "parents": [
+        "asian"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "タイ料理",
+      "parents": [
+        "asian"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ベトナム料理",
+      "parents": [
+        "asian"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "インド料理",
+      "parents": [
+        "asian"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ネパール料理",
+      "parents": [
+        "asian"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "インドネシア料理",
+      "parents": [
+        "asian"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "トルコ料理",
+      "parents": [
+        "asian"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "カレー",
+      "parents": [
+        "asian",
+        "casual"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "エスニック料理",
+      "parents": [
+        "asian"
+      ],
+      "aliases": [
+        "エスニック"
+      ],
+      "popular": false
+    },
+    {
+      "name": "フォー",
+      "parents": [
+        "asian",
+        "noodles"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "インドカレー",
+      "parents": [
+        "asian"
+      ],
+      "aliases": [],
+      "detail_parent": "カレー",
+      "popular": false
+    },
+    {
+      "name": "油そば",
+      "parents": [
+        "noodles"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "まぜそば",
+      "parents": [
+        "noodles"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "焼きそば",
+      "parents": [
+        "noodles"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ちゃんぽん",
+      "parents": [
+        "noodles"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "もつ鍋",
+      "parents": [
+        "hotpot"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "水炊き",
+      "parents": [
+        "hotpot"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "火鍋",
+      "parents": [
+        "hotpot"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ちゃんこ鍋",
+      "parents": [
+        "hotpot"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "鍋",
+      "parents": [
+        "hotpot"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "食堂",
+      "parents": [
+        "casual"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "定食",
+      "parents": [
+        "casual"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "丼",
+      "parents": [
+        "casual"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "サンドイッチ",
+      "parents": [
+        "casual"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "おにぎり",
+      "parents": [
+        "casual"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ファミレス",
+      "parents": [
+        "casual"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "牛丼",
+      "parents": [
+        "casual"
+      ],
+      "aliases": [],
+      "detail_parent": "丼",
+      "popular": false
+    },
+    {
+      "name": "親子丼",
+      "parents": [
+        "casual"
+      ],
+      "aliases": [],
+      "detail_parent": "丼",
+      "popular": false
+    },
+    {
+      "name": "カツ丼",
+      "parents": [
+        "casual"
+      ],
+      "aliases": [
+        "かつ丼"
+      ],
+      "detail_parent": "丼",
+      "popular": false
+    },
+    {
+      "name": "カフェ",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [
+        "カフェ・喫茶",
+        "カフェバー",
+        "喫茶店 / カフェ"
+      ],
+      "popular": true
+    },
+    {
+      "name": "喫茶店",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [
+        "きっさてん"
+      ],
+      "popular": true
+    },
+    {
+      "name": "純喫茶",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "コーヒー専門店",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [
+        "珈琲専門店"
+      ],
+      "popular": false
+    },
+    {
+      "name": "紅茶専門店",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "スイーツ",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ケーキ",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [],
+      "popular": false,
+      "detail_parent": "スイーツ"
+    },
+    {
+      "name": "パンケーキ",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [],
+      "popular": false,
+      "detail_parent": "スイーツ"
+    },
+    {
+      "name": "ベーカリー",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [
+        "パン屋"
+      ],
+      "popular": false
+    },
+    {
+      "name": "パン",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "甘味処",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "アイスクリーム",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [],
+      "popular": false,
+      "detail_parent": "スイーツ"
+    },
+    {
+      "name": "ジェラート",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [],
+      "popular": false,
+      "detail_parent": "スイーツ"
+    },
+    {
+      "name": "和菓子",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [],
+      "popular": false,
+      "detail_parent": "スイーツ"
+    },
+    {
+      "name": "洋菓子",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [],
+      "popular": false,
+      "detail_parent": "スイーツ"
+    },
+    {
+      "name": "クレープ",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [],
+      "popular": false,
+      "detail_parent": "スイーツ"
+    },
+    {
+      "name": "チョコレート",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [],
+      "popular": false,
+      "detail_parent": "スイーツ"
+    },
+    {
+      "name": "バー",
+      "parents": [
+        "night"
+      ],
+      "aliases": [
+        "バー / パブ"
+      ],
+      "popular": true
+    },
+    {
+      "name": "ショットバー",
+      "parents": [
+        "night"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ワインバー",
+      "parents": [
+        "night"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "スポーツバー",
+      "parents": [
+        "night"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ダーツバー",
+      "parents": [
+        "night"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "スナック",
+      "parents": [
+        "night"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "パブ",
+      "parents": [
+        "night"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ラウンジ",
+      "parents": [
+        "night"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "シーシャ",
+      "parents": [
+        "night"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ビアバー",
+      "parents": [
+        "night"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "カラオケ",
+      "parents": [
+        "other"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ネットカフェ",
+      "parents": [
+        "other"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "漫画喫茶",
+      "parents": [
+        "other"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ビリヤード",
+      "parents": [
+        "other"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "アミューズメント施設",
+      "parents": [
+        "other"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "その他",
+      "parents": [
+        "other"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "創作料理",
+      "parents": [
+        "other"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "レストラン",
+      "parents": [
+        "other"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ハブ",
+      "parents": [
+        "other"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "あんこう",
+      "parents": [
+        "japanese"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "かに",
+      "parents": [
+        "japanese"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "くじら料理",
+      "parents": [
+        "japanese"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "すっぽん",
+      "parents": [
+        "japanese"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ふぐ",
+      "parents": [
+        "japanese"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "もんじゃ焼き",
+      "parents": [
+        "japanese"
+      ],
+      "aliases": [
+        "もんじゃ"
+      ],
+      "popular": false
+    },
+    {
+      "name": "串焼き",
+      "parents": [
+        "japanese"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "明石焼き",
+      "parents": [
+        "japanese"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "沖縄料理",
+      "parents": [
+        "japanese"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "郷土料理",
+      "parents": [
+        "japanese"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "豆腐料理",
+      "parents": [
+        "japanese"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "野菜料理",
+      "parents": [
+        "japanese"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "釜飯",
+      "parents": [
+        "japanese",
+        "casual"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "揚げ物",
+      "parents": [
+        "japanese",
+        "casual"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "からあげ",
+      "parents": [
+        "meat"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "もつ焼き",
+      "parents": [
+        "meat"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "バーベキュー",
+      "parents": [
+        "meat"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "手羽先",
+      "parents": [
+        "meat"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "牛カツ",
+      "parents": [
+        "meat"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "牛タン",
+      "parents": [
+        "meat"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "肉料理",
+      "parents": [
+        "meat"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "馬肉料理",
+      "parents": [
+        "meat"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ガレット",
+      "parents": [
+        "western"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "チーズ料理",
+      "parents": [
+        "western"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ハワイ料理",
+      "parents": [
+        "western"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ペルー料理",
+      "parents": [
+        "western"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ヨーロッパ料理",
+      "parents": [
+        "western"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "中南米料理",
+      "parents": [
+        "western"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "アメリカンハンバーガー",
+      "parents": [
+        "western",
+        "casual"
+      ],
+      "aliases": [
+        "アメリカン　ハンバーガー"
+      ],
+      "popular": false
+    },
+    {
+      "name": "中華粥",
+      "parents": [
+        "chinese"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "刀削麺",
+      "parents": [
+        "chinese",
+        "noodles"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "担々麺",
+      "parents": [
+        "chinese",
+        "noodles"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "汁なし担々麺",
+      "parents": [
+        "chinese",
+        "noodles"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "肉まん",
+      "parents": [
+        "chinese"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "スリランカ料理",
+      "parents": [
+        "asian"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "タコス",
+      "parents": [
+        "asian"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "中東料理",
+      "parents": [
+        "asian"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "東南アジア料理",
+      "parents": [
+        "asian"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ケバブ",
+      "parents": [
+        "asian"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "バインミー",
+      "parents": [
+        "asian"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "カレーうどん",
+      "parents": [
+        "noodles"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "沖縄そば",
+      "parents": [
+        "noodles"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "コロッケ",
+      "parents": [
+        "casual"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "デリ",
+      "parents": [
+        "casual"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ホットドッグ",
+      "parents": [
+        "casual"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ビュッフェ",
+      "parents": [
+        "casual"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "学生食堂",
+      "parents": [
+        "casual"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "弁当",
+      "parents": [
+        "casual"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "惣菜",
+      "parents": [
+        "casual"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "社員食堂",
+      "parents": [
+        "casual"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "かき氷",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [],
+      "popular": false,
+      "detail_parent": "スイーツ"
+    },
+    {
+      "name": "たい焼き",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [],
+      "popular": false,
+      "detail_parent": "スイーツ"
+    },
+    {
+      "name": "カステラ",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [],
+      "popular": false,
+      "detail_parent": "スイーツ"
+    },
+    {
+      "name": "コーヒースタンド",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ジューススタンド",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ソフトクリーム",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [],
+      "popular": false,
+      "detail_parent": "スイーツ"
+    },
+    {
+      "name": "タピオカ",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ドーナツ",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [],
+      "popular": false,
+      "detail_parent": "スイーツ"
+    },
+    {
+      "name": "フルーツパーラー",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "プリン",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [],
+      "popular": false,
+      "detail_parent": "スイーツ"
+    },
+    {
+      "name": "マカロン",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [],
+      "popular": false,
+      "detail_parent": "スイーツ"
+    },
+    {
+      "name": "大判焼き",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [],
+      "popular": false,
+      "detail_parent": "スイーツ"
+    },
+    {
+      "name": "大福",
+      "parents": [
+        "cafe"
+      ],
+      "aliases": [],
+      "popular": false,
+      "detail_parent": "スイーツ"
+    },
+    {
+      "name": "イタリアンバル",
+      "parents": [
+        "drinks"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ビアホール",
+      "parents": [
+        "drinks"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "日本酒バー",
+      "parents": [
+        "drinks",
+        "night"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "焼酎バー",
+      "parents": [
+        "drinks",
+        "night"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "カラオケバー",
+      "parents": [
+        "night"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ガールズバー",
+      "parents": [
+        "night"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "キャバクラ",
+      "parents": [
+        "night"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ニューハーフラウンジ",
+      "parents": [
+        "night"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "相席屋",
+      "parents": [
+        "night"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "イノベーティブ",
+      "parents": [
+        "other"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "オーベルジュ",
+      "parents": [
+        "other"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "クルージング",
+      "parents": [
+        "other"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "コンビニ",
+      "parents": [
+        "other"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "スーパー",
+      "parents": [
+        "other"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ダーツ",
+      "parents": [
+        "other"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "ホテル",
+      "parents": [
+        "other"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "売店",
+      "parents": [
+        "other"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "屋形船",
+      "parents": [
+        "other"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "料理旅館",
+      "parents": [
+        "other"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "旅館",
+      "parents": [
+        "other"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "民宿",
+      "parents": [
+        "other"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "結婚式場",
+      "parents": [
+        "other"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "薬膳",
+      "parents": [
+        "other"
+      ],
+      "aliases": [],
+      "popular": false
+    },
+    {
+      "name": "天丼",
+      "parents": [
+        "casual"
+      ],
+      "aliases": [],
+      "popular": false,
+      "detail_parent": "丼"
+    },
+    {
+      "name": "回転寿司",
+      "parents": [
+        "japanese"
+      ],
+      "aliases": [],
+      "popular": false,
+      "detail_parent": "寿司"
+    },
+    {
+      "name": "シーシャバー",
+      "parents": [
+        "night"
+      ],
+      "aliases": [],
+      "popular": false,
+      "detail_parent": "シーシャ"
+    }
+  ],
+  "fallback_category": "other"
+}

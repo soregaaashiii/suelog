@@ -3804,3 +3804,12 @@ trix-editor figure:has(.article-table), .article-body figure:has(.article-table)
 
 .area-picker__choices--roots { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
 .area-picker__choices--roots .area-picker__choice { margin:0; }
+
+/* Both selectors occupy a single existing form cell. */
+.genre-picker { position:relative; }
+.genre-picker > .area-picker__trigger { padding-right:44px; }
+.genre-picker__clear { position:absolute;right:0;top:0;width:44px;height:100%;max-height:48px;border:0;background:transparent;color:inherit;font-size:22px;cursor:pointer; }
+.genre-picker__clear[hidden] { display:none; }
+.genre-picker [data-genre-picker-target="popular"], .genre-picker [data-genre-picker-target="recent"] { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
+.genre-picker [data-genre-picker-target="popular"] h3, .genre-picker [data-genre-picker-target="recent"] h3 { grid-column:1/-1; }
+.genre-picker [data-genre-picker-target="popular"] .area-picker__choice, .genre-picker [data-genre-picker-target="recent"] .area-picker__choice { margin:0;padding:10px; }

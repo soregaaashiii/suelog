@@ -1,0 +1,25 @@
+<% selected = current_genre_choice %>
+<% legacy_genre = params[:genre_id].present? ? "" : (params[:genre].presence || @forced_genre_slug.presence || @forced_genre_label).to_s %>
+<div class="area-picker genre-picker" data-legacy-initial="<%= legacy_genre %>" data-controller="genre-picker" data-genre-picker-endpoint-value="<%= genre_choices_path %>" data-genre-picker-search-root-value="<%= root_path %>" data-genre-picker-form-action-value="<%= @search_form_url || root_path %>" data-genre-picker-initial-value="<%= selected ? Genres::Catalog.serialize(selected).to_json : '{}' %>" data-genre-picker-selected-value="<%= selected ? Genres::Catalog.serialize(selected).to_json : '{}'%>">
+  <%= hidden_field_tag :genre_id, params[:genre_id], id: (local_assigns[:map_picker] ? "map-genre-id" : "genre_id"), data: { genre_picker_target: "value" } %>
+  <%= hidden_field_tag :genre, legacy_genre, id: (local_assigns[:map_picker] ? "map-genre" : "genre"), data: { genre_picker_target: "legacy" } %>
+  <button type="button" class="search-input area-picker__trigger" data-genre-picker-target="trigger" data-action="genre-picker#open" aria-haspopup="dialog" aria-expanded="false" title="<%= selected&.name %>">
+    <span data-genre-picker-target="label"><%= selected&.name || legacy_genre.presence || "ジャンルを選ぶ" %></span><span aria-hidden="true">⌄</span>
+  </button>
+  <button type="button" class="genre-picker__clear" data-genre-clear data-action="genre-picker#clear" aria-label="ジャンルの選択を解除" <%= "hidden" unless selected || legacy_genre.present? %>>×</button>
+  <dialog aria-labelledby="genre-picker-title-<%= local_assigns[:picker_id] || 'main' %>" class="area-picker__dialog" data-genre-picker-target="dialog" data-action="close->genre-picker#closed click->genre-picker#backdrop keydown.esc->genre-picker#escape">
+    <div class="area-picker__head"><h2 id="genre-picker-title-<%= local_assigns[:picker_id] || 'main' %>">ジャンルを選ぶ</h2><button type="button" class="area-picker__close" data-action="genre-picker#close" aria-label="ジャンル選択を閉じる">×</button></div>
+    <div class="area-picker__search"><label class="sr-only" for="genre-picker-query-<%= local_assigns[:picker_id] || 'main' %>">ジャンル名・別名</label><input id="genre-picker-query-<%= local_assigns[:picker_id] || 'main' %>" type="search" autocomplete="off" placeholder="ジャンル名・別名を入力" data-genre-picker-target="query" data-action="input->genre-picker#search keydown.enter->genre-picker#enter"></div>
+    <p class="area-picker__selected" data-genre-picker-target="selectedLabel">現在：<%= selected&.name || legacy_genre.presence || "指定なし" %></p>
+    <div class="area-picker__body">
+      <nav class="area-picker__breadcrumbs" aria-label="ジャンル階層" data-genre-picker-target="breadcrumbs"></nav>
+      <div role="status" aria-live="polite" data-genre-picker-target="status"></div>
+      <div data-genre-picker-target="recent"></div>
+      <div data-genre-picker-target="popular"></div>
+      <h3 data-genre-picker-target="choicesTitle">大分類から探す</h3>
+      <div class="area-picker__choices" data-genre-picker-target="choices"></div>
+    </div>
+    <div class="area-picker__footer"><button type="button" class="area-picker__apply" data-genre-picker-target="apply" data-action="genre-picker#apply">指定なし・すべてのジャンル</button></div>
+  </dialog>
+  <noscript><label>ジャンル名 <input type="text" name="genre" value="<%= legacy_genre %>"></label></noscript>
+</div>

@@ -507,7 +507,12 @@ end
     base = base.where(area_sql, like: like)
   end
 
-  base = ShopGenreFilter.apply(base, genre_terms)
+  if params[:genre_id].present?
+    @selected_search_genre = GenreNode.active.find(params[:genre_id])
+    base = @selected_search_genre.shop_scope(base)
+  else
+    base = ShopGenreFilter.apply(base, genre_terms)
+  end
 
   if station_q.present?
     base = ShopKeywordSearch.apply(base, station_q, station: true)

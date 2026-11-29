@@ -1,0 +1,8 @@
+<h1>検索ジャンル管理</h1>
+<p>名称・別名・所属カテゴリを管理します。元の店舗のジャンル文字列は変更しません。新しい未対応ジャンルは「娯楽・その他」に入り、要確認として表示されます。</p>
+<p><%= link_to "＋ ジャンルを追加", new_admin_genre_node_path %> ／ <%= link_to "要確認", admin_genre_nodes_path(review: 1) %> ／ <%= link_to "その他の分類", admin_genre_nodes_path(other: 1) %> ／ <%= link_to "全ジャンル", admin_genre_nodes_path %></p>
+<p><%= link_to "移行ドライラン（書き込みなし）", audit_admin_genre_nodes_path(dry_run: 1), target: "_blank" %> ／ <%= link_to "分類率・全分類一覧・移行結果（JSON）", audit_admin_genre_nodes_path, target: "_blank" %></p>
+<%= form_with url: admin_genre_nodes_path, method: :get do %><%= text_field_tag :q, params[:q], placeholder: "ジャンル名・別名" %><%= submit_tag "検索" %><% end %>
+<table border="1" cellpadding="8"><thead><tr><th>名称</th><th>分類</th><th>店舗数（公開／全件）</th><th>状態</th><th>操作</th></tr></thead><tbody>
+<% @nodes.each do |node| %><tr><td><%= node.icon %> <%= node.name %></td><td><%= node.category? ? "大分類" : "ジャンル" %></td><td><%= @counts.fetch(node.id, 0) %>／<%= @total_counts.fetch(node.id, 0) %></td><td><%= node.active? ? "有効" : "非表示" %> <%= "要確認" if node.needs_review? %> <%= "人気" if node.popular? %></td><td><%= link_to "編集", edit_admin_genre_node_path(node) %></td></tr><% end %>
+</tbody></table><%= paginate @nodes %>

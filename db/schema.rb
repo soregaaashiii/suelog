@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_020000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_030000) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -283,6 +283,45 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_020000) do
     t.string "name", null: false
     t.string "subject", null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "genre_aliases", force: :cascade do |t|
+    t.integer "genre_node_id", null: false
+    t.string "name", null: false
+    t.string "normalized", null: false
+    t.index ["genre_node_id"], name: "index_genre_aliases_on_genre_node_id"
+    t.index ["normalized"], name: "index_genre_aliases_on_normalized", unique: true
+  end
+
+  create_table "genre_closures", id: false, force: :cascade do |t|
+    t.bigint "ancestor_id", null: false
+    t.bigint "descendant_id", null: false
+    t.index ["ancestor_id", "descendant_id"], name: "index_genre_closures_on_ancestor_id_and_descendant_id", unique: true
+    t.index ["descendant_id"], name: "index_genre_closures_on_descendant_id"
+  end
+
+  create_table "genre_links", force: :cascade do |t|
+    t.integer "child_id", null: false
+    t.integer "parent_id", null: false
+    t.index ["child_id"], name: "index_genre_links_on_child_id"
+    t.index ["parent_id", "child_id"], name: "index_genre_links_on_parent_id_and_child_id", unique: true
+    t.index ["parent_id"], name: "index_genre_links_on_parent_id"
+  end
+
+  create_table "genre_nodes", force: :cascade do |t|
+    t.boolean "active", default: true, null: false
+    t.boolean "category", default: false, null: false
+    t.datetime "created_at", null: false
+    t.string "icon"
+    t.string "key", null: false
+    t.string "name", null: false
+    t.boolean "needs_review", default: false, null: false
+    t.boolean "popular", default: false, null: false
+    t.integer "priority", default: 0, null: false
+    t.text "search_text"
+    t.datetime "updated_at", null: false
+    t.index ["active", "category"], name: "index_genre_nodes_on_active_and_category"
+    t.index ["key"], name: "index_genre_nodes_on_key", unique: true
   end
 
   create_table "gurunavi_csv_batches", force: :cascade do |t|
@@ -694,6 +733,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_020000) do
     t.index ["status_report_type"], name: "index_shop_edit_requests_on_status_report_type"
   end
 
+  create_table "shop_genre_memberships", force: :cascade do |t|
+    t.integer "genre_node_id", null: false
+    t.integer "shop_id", null: false
+    t.string "source", default: "automatic", null: false
+    t.index ["genre_node_id"], name: "index_shop_genre_memberships_on_genre_node_id"
+    t.index ["shop_id", "genre_node_id"], name: "index_shop_genre_memberships_on_shop_id_and_genre_node_id", unique: true
+    t.index ["shop_id"], name: "index_shop_genre_memberships_on_shop_id"
+  end
+
   create_table "shop_reports", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.text "detail"
@@ -845,6 +893,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_020000) do
   add_foreign_key "ad_optimization_runs", "affiliate_ads"
   add_foreign_key "area_links", "area_nodes", column: "child_id"
   add_foreign_key "area_links", "area_nodes", column: "parent_id"
+  add_foreign_key "genre_aliases", "genre_nodes"
+  add_foreign_key "genre_links", "genre_nodes", column: "child_id"
+  add_foreign_key "genre_links", "genre_nodes", column: "parent_id"
   add_foreign_key "gurunavi_csv_events", "gurunavi_csv_batches"
   add_foreign_key "gurunavi_csv_executions", "gurunavi_csv_batches"
   add_foreign_key "gurunavi_csv_matches", "gurunavi_csv_rows"
@@ -869,6 +920,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_020000) do
   add_foreign_key "shop_clicks", "articles"
   add_foreign_key "shop_clicks", "shops"
   add_foreign_key "shop_edit_requests", "shops"
+  add_foreign_key "shop_genre_memberships", "genre_nodes"
+  add_foreign_key "shop_genre_memberships", "shops"
   add_foreign_key "shop_reports", "shops"
   add_foreign_key "shop_verification_submissions", "shops"
   add_foreign_key "shop_verification_submissions", "sub_admin_users"

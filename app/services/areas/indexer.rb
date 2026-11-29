@@ -84,7 +84,7 @@ module Areas
         matches = @station_index[[pref, station_key(station)]].select { |node| Array(node.context["municipalities"]).include?(municipality) }
         if matches.empty?
           key = "station:#{Digest::SHA256.hexdigest([pref, municipality, station_key(station)].join('/')).first(24)}"
-          node = AreaNode.create_or_find_by!(key: key) do |row|
+          node = AreaNode.find_by(key: key) || AreaNode.create_or_find_by!(key: key) do |row|
             row.name, row.kind, row.aliases = station, "station", [station]
             row.context = { "prefecture" => pref, "municipalities" => [municipality] }
           end

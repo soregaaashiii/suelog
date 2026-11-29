@@ -31,7 +31,7 @@ class AreaPickerBrowserTest < ApplicationSystemTestCase
     search_station("小岩")
     assert_equal before, page.current_url
     assert_field "q", with: "小岩"
-    assert_select("genre", selected: "カフェ")
+    assert_equal "カフェ", find('.genre-picker input[name="genre"]', visible: :all).value
     assert_select("smoking_area", selected: "席で喫煙可")
     assert_select("smoking_type", selected: "紙・加熱式OK")
     assert_selector '[data-area-picker-target="trigger"]', text: "小岩駅"

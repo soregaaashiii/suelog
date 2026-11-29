@@ -1,0 +1,16 @@
+<% if @node.errors.any? %><p role="alert"><%= @node.errors.full_messages.join(" / ") %></p><% end %>
+<%= form_with model: [:admin, @node], local: true, data: { turbo: false } do |f| %>
+<p><%= f.label :name, "名称" %> <%= f.text_field :name, required: true %></p>
+<p><%= f.check_box :category %><%= f.label :category, "大分類として最初の画面に表示" %></p>
+<p><%= f.label :icon, "アイコン（絵文字など）" %> <%= f.text_field :icon %></p>
+<p><%= f.check_box :active %><%= f.label :active, "有効" %> <%= f.check_box :popular %><%= f.label :popular, "人気ジャンルに表示" %> <%= f.check_box :needs_review %><%= f.label :needs_review, "要確認" %></p>
+<p><%= f.label :priority, "表示優先度（大きい順）" %> <%= f.number_field :priority, min: -1000, max: 1000 %></p>
+<div data-controller="area-parents" data-area-parents-endpoint-value="<%= admin_genre_nodes_path(format: :json) %>" data-area-parents-field-name-value="genre_node[parent_ids][]" data-area-parents-selected-value="<%= (@node.persisted? ? @node.parents.map { |parent| { id: parent.id, label: parent.name } } : []).to_json %>">
+<label>所属カテゴリ（複数可）<input type="search" placeholder="カテゴリ名を入力して追加" data-area-parents-target="query" data-action="input->area-parents#search keydown.enter->area-parents#enter" autocomplete="off"></label>
+<div data-area-parents-target="selected"></div><div data-area-parents-target="choices"></div><div data-area-parents-target="fields"><%= hidden_field_tag "genre_node[parent_ids][]", "" %><% if @node.persisted? %><% @node.parents.each do |parent| %><%= hidden_field_tag "genre_node[parent_ids][]", parent.id %><% end %><% end %></div>
+<p><small>最大3階層。ジャンル名を複製せず親を複数指定できます。通常のジャンルには親カテゴリが必要です。</small></p>
+</div>
+<p><label>別名・表記揺れ（1行1件）<br><%= text_area_tag "genre_node[aliases_text]", @node.persisted? ? @node.genre_aliases.pluck(:name).join("\n") : "", rows: 5 %></label></p>
+<p>旧名称と使用中の別名は保持します。分類を直したら「要確認」を外してください。保存時に検索用の店舗所属を再確認するため、件数によって時間がかかります。</p>
+<%= f.submit "保存する" %>
+<% end %>

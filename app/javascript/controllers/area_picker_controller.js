@@ -3,6 +3,8 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static targets = ["value", "station", "legacy", "label", "trigger", "dialog", "query", "selectedLabel", "breadcrumbs", "status", "recent", "popular", "choices", "choicesTitle", "apply"]
   static values = { endpoint: String, searchRoot: String, selected: Object, initial: Object, formAction: String }
+  get entityName() { return "エリア" }
+  get recentStorageKey() { return "suelog-recent-areas-v1" }
   connect() {
     this.current = null
     this.sequence = 0
@@ -84,15 +86,15 @@ export default class extends Controller {
       this.popularTarget.replaceChildren()
       this.recentTarget.replaceChildren()
       if (!id) {
-        this.section(this.popularTarget, "人気エリア・主要駅", data.popular)
+        this.section(this.popularTarget, this.entityName === "ジャンル" ? "人気ジャンル" : "人気エリア・主要駅", data.popular)
         await this.loadRecent(seq).catch(() => {})
       }
       if (seq !== this.sequence) return
       this.applyTarget.textContent = this.current ? `${this.current.name}全体を選ぶ` : "全エリアを選ぶ"
       this.applyTarget.hidden = false
-      this.statusTarget.textContent = data.children.length ? "" : "このエリア全体を選べます"
+      this.statusTarget.textContent = data.children.length ? "" : `この${this.entityName}全体を選べます`
     } catch (error) {
-      if (error.name !== "AbortError") this.statusTarget.textContent = "読み込めませんでした。エリア欄を開き直してください。"
+      if (error.name !== "AbortError") this.statusTarget.textContent = `読み込めませんでした。${this.entityName}欄を開き直してください。`
     }
   }
   choice(item, direct) {
@@ -173,11 +175,11 @@ export default class extends Controller {
     const form = this.element.closest("form")
     if (form) form.action = this.searchRootValue
     if (item) {
-      try { const ids = [item.id, ...this.recentIds().filter(id => id !== item.id)].slice(0, 6); localStorage.setItem("suelog-recent-areas-v1", JSON.stringify(ids)) } catch (_) { /* Private browsing can disable storage. */ }
+      try { const ids = [item.id, ...this.recentIds().filter(id => id !== item.id)].slice(0, 6); localStorage.setItem(this.recentStorageKey, JSON.stringify(ids)) } catch (_) { /* Private browsing can disable storage. */ }
     }
     this.close()
   }
-  recentIds() { try { return JSON.parse(localStorage.getItem("suelog-recent-areas-v1") || "[]").filter(id => Number.isInteger(id)).slice(0, 6) } catch (_) { return [] } }
+  recentIds() { try { return JSON.parse(localStorage.getItem(this.recentStorageKey) || "[]").filter(id => Number.isInteger(id)).slice(0, 6) } catch (_) { return [] } }
   async loadRecent(seq) {
     const ids = this.recentIds()
     if (!ids.length) return
@@ -185,6 +187,6 @@ export default class extends Controller {
     if (!response.ok || seq !== this.sequence) return
     const data = await response.json()
     if (seq !== this.sequence) return
-    this.section(this.recentTarget, "最近選んだエリア", ids.map(id => data.results.find(item => item.id === id)).filter(Boolean).slice(0, 3))
+    this.section(this.recentTarget, `最近選んだ${this.entityName}`, ids.map(id => data.results.find(item => item.id === id)).filter(Boolean).slice(0, 3))
   }
 }

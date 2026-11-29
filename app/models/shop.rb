@@ -5,6 +5,12 @@ class Shop < ApplicationRecord
   include SmokingConditionSchedules
   attr_accessor :defer_aicoo_activity_delivery, :skip_geocoding_for_url_update
 
+  has_many :shop_genre_memberships, dependent: :delete_all
+  after_commit :sync_genre_search_index, on: [:create, :update]
+  def sync_genre_search_index
+    Genres::Indexer.sync(self) if previous_changes.keys.intersect?(%w[genre genre_other])
+  end
+
   has_many :shop_area_memberships, dependent: :delete_all
   after_commit :sync_area_search_index, on: [:create, :update]
   def sync_area_search_index
