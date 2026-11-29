@@ -21,34 +21,6 @@ end
   "paper_only" => "紙のみ"
 } %>
 
-<% genre_label = {} %>
-<% Shop.selectable_genre_options.each { |g| genre_label[g] = g } %>
-<% genre_label["izakaya"] = "居酒屋" %>
-<% genre_label["bar"] = "バー・パブ" %>
-<% genre_label["cafe"] = "カフェ" %>
-<% genre_label["yakiniku"] = "焼肉" %>
-
-<% genre_select_options = [["ジャンル", ""]] %>
-<% genre_select_options.concat(Shop.selectable_genre_options.map { |g| [genre_label[g] || g, g] }) %>
-
-<% legacy_genre_labels = {
-  "izakaya" => "居酒屋",
-  "bar" => "バー・パブ",
-  "cafe" => "カフェ",
-  "yakiniku" => "焼肉"
-} %>
-
-<% if params[:genre].present? && genre_select_options.none? { |_label, value| value.to_s == params[:genre].to_s } %>
-  <% genre_select_options << [legacy_genre_labels[params[:genre].to_s] || params[:genre].to_s, params[:genre].to_s] %>
-<% end %>
-
-<% current_genre_value =
-  if params[:genre].present?
-    params[:genre]
-  elsif @forced_genre_slug.present?
-    @forced_genre_slug
-  end %>
-
 <% current_smoking_area_value =
   if request.path_parameters[:smoking_area].present?
     request.path_parameters[:smoking_area]
@@ -84,14 +56,16 @@ end
 <% end %>
 
 <% genre_chip_label =
-  if params[:genre].present?
-    genre_label[params[:genre]] || params[:genre]
+  if params[:genre_id].present?
+    current_genre_choice&.name
+  elsif params[:genre].present?
+    current_genre_choice&.name || params[:genre]
   elsif @forced_genre_label.present?
     @forced_genre_label
   end %>
 
 <% if genre_chip_label.present? %>
-  <% hero_chips << ["ジャンル：#{genre_chip_label}", :genre] %>
+  <% hero_chips << ["ジャンル：#{genre_chip_label}", params[:genre_id].present? ? :genre_id : :genre] %>
 <% end %>
 
 <% hero_chips << ["キーワード：#{params[:q]}", :q] if params[:q].present? %>
@@ -115,7 +89,7 @@ end
         <%= form_with url: (@search_form_url || root_path), method: :get, local: true, class: "search-form" do %>
           <%= hidden_field_tag :per, (@per.presence || 30) %>
 
-          <% hero_query.except("page", "commit", "per", "area", "area_id", "station", "q", "genre", "smoking_area", "smoking_type").each do |key, value| %>
+          <% hero_query.except("page", "commit", "per", "area", "area_id", "genre_id", "station", "q", "genre", "smoking_area", "smoking_type").each do |key, value| %>
             <% Array(value).each do |item| %><%= hidden_field_tag key, item %><% end %>
           <% end %>
 
@@ -153,16 +127,7 @@ end
             </div>
 
             <div class="search-field">
-              <% if @forced_genre_label.present? && params[:genre].blank? %>
-                <%= hidden_field_tag :genre, @forced_genre_slug.presence || @forced_genre_label %>
-                <div class="search-input search-input--locked">
-                  <%= @forced_genre_label %>
-                </div>
-              <% else %>
-                <%= select_tag :genre,
-                    options_for_select(genre_select_options, current_genre_value),
-                    class: "search-select" %>
-              <% end %>
+              <%= render "shared/genre_picker" %>
             </div>
 
             <div class="search-field search-field--with-button">

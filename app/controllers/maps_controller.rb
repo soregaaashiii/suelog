@@ -6,7 +6,6 @@ class MapsController < ApplicationController
     scope = Shop.approved.where.not(latitude: nil, longitude: nil)
     @shops = []
     unless request.format.json?
-      @genres = Shop.selectable_genre_options
       @shops_count = scope.count
       @map_smoking_badges_payload = {}
       @map_shops_payload = []
@@ -20,6 +19,8 @@ class MapsController < ApplicationController
       return render json: { error: "検索範囲を確認してください" }, status: :unprocessable_entity
     end
     scope = scope.where(latitude: south..north, longitude: west..east)
+    scope = GenreNode.active.find(params[:genre_id]).shop_scope(scope) if params[:genre_id].present?
+    scope = AreaNode.active.find(params[:area_id]).shop_scope(scope) if params[:area_id].present?
     if params[:radius].present?
       begin
         center_lat, center_lng = %i[center_lat center_lng].map { |key| Float(params.require(key)) }
@@ -45,7 +46,7 @@ class MapsController < ApplicationController
       target = ShopKeywordSearch.document([shop.name, shop.address, genre_label_for(shop), shop.nearest_station])
       keywords.all? { |word| word.present? && target.include?(word) } &&
         (params[:station].blank? || stations.all? { |word| word.present? && ShopKeywordSearch.normalize(shop.nearest_station).include?(word) }) &&
-        (params[:genre].blank? || genre_candidates_for(shop).include?(params[:genre]) || (params[:genre] == "その他" && shop.genre == "その他")) &&
+        (params[:genre_id].present? || params[:genre].blank? || genre_candidates_for(shop).include?(params[:genre]) || (params[:genre] == "その他" && shop.genre == "その他")) &&
         (params[:smoking_area].blank? || shop.smoking_area == params[:smoking_area]) &&
         (params[:smoking_type].blank? || shop.smoking_search_types.include?(params[:smoking_type])) &&
         (params[:open_now_only] != "1" || open_now_for(shop))

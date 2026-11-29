@@ -1,17 +1,17 @@
 import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static targets = ["query", "selected", "choices", "fields"]
-  static values = { endpoint: String, selected: Array }
+  static values = { endpoint: String, selected: Array, fieldName: { type: String, default: "area_node[parent_ids][]" } }
   connect() { this.render() }
   disconnect() { clearTimeout(this.timer); this.abort?.abort() }
   render() {
     this.selectedTarget.replaceChildren(); this.fieldsTarget.replaceChildren()
-    const empty = document.createElement("input"); empty.type = "hidden"; empty.name = "area_node[parent_ids][]"; this.fieldsTarget.append(empty)
+    const empty = document.createElement("input"); empty.type = "hidden"; empty.name = this.fieldNameValue; this.fieldsTarget.append(empty)
     this.selectedValue.forEach(item => {
       const button = document.createElement("button"); button.type = "button"; button.textContent = `${item.label} ×`; button.style.margin = "6px"
       button.addEventListener("click", () => { this.selectedValue = this.selectedValue.filter(node => node.id !== item.id); this.render() })
       this.selectedTarget.append(button)
-      const hidden = document.createElement("input"); hidden.type = "hidden"; hidden.name = "area_node[parent_ids][]"; hidden.value = item.id; this.fieldsTarget.append(hidden)
+      const hidden = document.createElement("input"); hidden.type = "hidden"; hidden.name = this.fieldNameValue; hidden.value = item.id; this.fieldsTarget.append(hidden)
     })
   }
   enter(event) { event.preventDefault(); this.search() }

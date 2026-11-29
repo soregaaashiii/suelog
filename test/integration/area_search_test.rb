@@ -39,7 +39,7 @@ class AreaSearchTest < ActionDispatch::IntegrationTest
       assert_select 'meta[name="robots"][content="noindex,follow"]'
       assert_select "input[name='area_id'][value='#{node.id}']"
       assert_select 'input[name="sort"][value="newest"]'
-      assert_select 'select[name="genre"] option[selected]', text: "カフェ"
+      assert_select 'input[name="genre"][value="カフェ"]'
     end
     get root_path, params: { area_id: @tokyo.id }, headers: UA
     assert_select ".shop-card", count: 1

@@ -112,4 +112,11 @@ class AreasCatalogTest < ActiveSupport::TestCase
     assert_equal [@osaka.id], ward.parents.ids
   end
 
+  test "successive shops at the same newly discovered station are all indexed" do
+    first = area_shop("同駅一店目", address: "大阪府大阪市北区梅田1-1", station: "東梅田駅")
+    second = area_shop("同駅二店目", address: "大阪府大阪市北区梅田2-1", station: "東梅田駅")
+    assert_equal [first.id, second.id].sort, @kita.shop_scope.pluck(:id).sort
+    assert_equal 1, AreaNode.where(kind: "station", name: "東梅田駅").count
+  end
+
 end

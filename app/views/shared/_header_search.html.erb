@@ -1,14 +1,9 @@
 <%= form_with url: root_path, method: :get, local: true, class: "header-search" do %>
+<% request.query_parameters.except("area_id", "station", "area", "genre_id", "genre", "smoking_area", "smoking_type", "page", "commit").each do |key, value| %><% Array(value).each do |item| %><%= hidden_field_tag key, item %><% end %><% end %>
 <div class="hs-row">
 <%= render "shared/area_picker", picker_id: "header" %>
 
-<%= select_tag :genre,
-options_for_select(
-[["ジャンル",""]] + ["居酒屋","バー / パブ","喫茶店 / カフェ","焼肉","ラーメン","中華","和食","洋食","立ち飲み","スナック","その他"],
-params[:genre]
-),
-class: "hs-select"
-%>
+<%= render "shared/genre_picker", picker_id: "header" %>
 
 <%= select_tag :smoking_area,
 options_for_select([["喫煙エリア",""],["喫煙所あり","separated"],["席で喫煙可","all_smoking"]], params[:smoking_area]),
@@ -22,7 +17,7 @@ class: "hs-select"
 
 <%= button_tag "検索", type: "submit", class: "hs-btn" %>
 
-<% if params[:area_id].present? || params[:area].present? || params[:station].present? || params[:genre].present? || params[:smoking_area].present? || params[:smoking_type].present? %>
+<% if params[:genre_id].present? || params[:area_id].present? || params[:area].present? || params[:station].present? || params[:genre].present? || params[:smoking_area].present? || params[:smoking_type].present? %>
 <%= link_to "クリア", root_path, class: "hs-clear" %>
 <% end %>
 </div>
