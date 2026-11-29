@@ -33,7 +33,7 @@ module ShopImagesHelper
 
   def shop_card_image(shop, **options)
     photo = shop.thumbnail_attachment
-    source = photo.present? ? (photo.variable? ? photo.variant(resize_to_limit: [240, 240]) : photo) : shop_fallback_image_path(shop)
+    source = photo.present? ? (photo.variable? ? photo.variant(resize_to_limit: [240, 240]) : photo) : shop_fallback_image_path(shop).sub("fallbacks/", "fallbacks/article_cards/").sub(/\.jpg\z/, ".webp")
     image_tag(source, **{ alt: shop.name, loading: "lazy", decoding: "async" }.merge(options))
   end
 end
