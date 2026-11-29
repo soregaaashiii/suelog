@@ -121,6 +121,7 @@ class AreasCatalogTest < ActiveSupport::TestCase
 
   test "station extraction rejects prose and removes only explicit field labels" do
     parser = Areas::Indexer.new(catalog: [])
+    assert_equal "難波駅(南海本線)", parser.station_name("難波駅（南海本線）")
     assert_equal "天王寺駅前駅", parser.station_name("天王寺駅前駅")
     assert_equal "桜川駅", parser.station_name("交通手段\t 桜川駅")
     assert_equal "心斎橋駅", parser.station_name("案内文\n心斎橋駅から1,000m")

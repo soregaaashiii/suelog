@@ -10,7 +10,9 @@ module Areas
     def self.extract(raw)
       value = ending(raw).sub(/\A交通手段\s*[:：]?\s*/, "")
       return if value.blank? || value.length > 45
-      return if value.match?(/から|まで|ください|下さい|お尋ね|お問い合わせ|すぐ|沿い|出て|徒歩|出口|より|約|方面|交差点|アクセス|地下鉄|線|電車|直結|閉店|\A車(?=JR)|不明|最寄り|\d+分/)
+      core = value.sub(/\s*\([^()]*\)\z/, "")
+      return if core.include?("線")
+      return if value.match?(/から|まで|ください|下さい|お尋ね|お問い合わせ|すぐ|沿い|出て|徒歩|出口|より|約|方面|交差点|アクセス|地下鉄|電車|直結|閉店|\A車(?=JR)|不明|最寄り|\d+分/)
       return unless value.match?(/\A[\p{L}\p{M}\p{N}ー‐ヶケ・-]+駅(?:\s*[（(][\p{L}\p{M}\p{N}ー・\s]+[）)])?\z/)
       value.gsub(/\s+/, "")
     end
