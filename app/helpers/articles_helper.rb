@@ -31,6 +31,7 @@ module ArticlesHelper
     return "".html_safe if body.blank?
 
     raw_body = body.to_s
+    preload_article_shop_cards(raw_body.scan(SHOP_SHORTCODE_REGEX).flatten.map(&:to_i))
     @sidebar_enabled = raw_body.match?(SIDEBAR_SHORTCODE_REGEX)
     article_cta_already_inserted = raw_body.match?(ARTICLE_CTA_SHORTCODE_REGEX)
 
@@ -143,6 +144,7 @@ end
 
 def popular_shops_for_article(limit: 3)
   Shop.approved
+      .preload(food_photos_attachments: :blob, interior_photos_attachments: :blob, exterior_photos_attachments: :blob, menu_photos_attachments: :blob)
       .left_joins(:shop_clicks)
       .select("shops.*, COUNT(shop_clicks.id) AS clicks_count")
       .group("shops.id")
@@ -161,7 +163,7 @@ def render_related_articles_shortcode(attrs_text)
   target_slugs = (slugs + url_slugs).uniq
   return "" if target_slugs.blank?
 
-  articles = Article.published.where(slug: target_slugs).index_by(&:slug)
+  articles = Article.published.with_attached_eyecatch.where(slug: target_slugs).index_by(&:slug)
   ordered_articles = target_slugs.filter_map { |slug| articles[slug] }
   return "" if ordered_articles.blank?
 
@@ -172,7 +174,11 @@ def render_related_articles_shortcode(attrs_text)
 
     image_html =
       if article.respond_to?(:eyecatch) && article.eyecatch.attached?
-        image_path = Rails.application.routes.url_helpers.rails_blob_path(article.eyecatch, only_path: true)
+        image_path = if article.eyecatch.variable?
+          Rails.application.routes.url_helpers.rails_representation_path(article.eyecatch.variant(resize_to_limit: [320, 240]), only_path: true)
+        else
+          Rails.application.routes.url_helpers.rails_blob_path(article.eyecatch, only_path: true)
+        end
 
         %(
           <div style="flex:0 0 92px; width:92px; height:68px; border-radius:10px; overflow:hidden; background:#f3f3f3;">
@@ -345,8 +351,22 @@ def replace_shop_shortcodes(text)
     )
   end
 
+  # Request-local records: no cross-request cache of opening or smoking state.
+  def preload_article_shop_cards(ids)
+    @article_shop_records ||= {}
+    missing = ids.uniq.reject { |id| @article_shop_records.key?(id) }
+    return if missing.empty?
+
+    missing.each { |id| @article_shop_records[id] = nil }
+    Shop.where(id: missing).preload(food_photos_attachments: :blob, interior_photos_attachments: :blob,
+      exterior_photos_attachments: :blob, menu_photos_attachments: :blob).each do |shop|
+      @article_shop_records[shop.id] = shop
+    end
+  end
+
   def render_shop_card_shortcode(shop_id)
-    shop = Shop.find_by(id: shop_id)
+    preload_article_shop_cards([shop_id])
+    shop = @article_shop_records[shop_id]
 
     return missing_shop_card_html(shop_id) if shop.blank?
 

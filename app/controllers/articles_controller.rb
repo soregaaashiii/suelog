@@ -2,10 +2,10 @@ class ArticlesController < ApplicationController
   def index
     @q = params[:q].to_s.strip
 
-    @articles = Article.published.with_attached_eyecatch.left_joins(:rich_text_body)
+    @articles = Article.published.with_attached_eyecatch
 
     if @q.present?
-      @articles = @articles.where(
+      @articles = @articles.left_joins(:rich_text_body).where(
         "articles.title LIKE :q OR articles.summary LIKE :q OR action_text_rich_texts.body LIKE :q",
         q: "%#{@q}%"
       )
