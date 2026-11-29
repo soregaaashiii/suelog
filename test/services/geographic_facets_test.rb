@@ -47,7 +47,7 @@ class GeographicFacetsTest < ActiveSupport::TestCase
       smoking_condition_schedules: { "primary" => { "mode" => "custom", "hours_text" => "月〜金 15:00〜21:00" }, "secondary" => { "mode" => "business" } } }
     assert_equal %w[smoking/seat-smoking smoking/smoking-room smoking/paper], GeographicFacets.smoking_keys(row)
     assert_equal %w[smoking/seat-smoking smoking/heated-only], GeographicFacets.smoking_keys(row.merge(smoking_condition_schedules: {}))
-    assert_empty GeographicFacets.smoking_keys(row.merge(smoking_unverified: true))
+    assert_equal ["smoking/paper"], GeographicFacets.smoking_keys(row.merge(smoking_unverified: true))
     assert_equal ["smoking/smoking-room", "smoking/paper"], GeographicFacets.smoking_keys(row.merge(smoking_condition_schedules: { "primary" => { "situation_note" => "貸切時のみ" }, "secondary" => { "mode" => "business" } }))
     assert_not_includes GeographicFacets.smoking_keys(row.merge(smoking_type_2: "unknown")), "smoking/heated-only"
   end

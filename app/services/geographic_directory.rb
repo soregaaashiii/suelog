@@ -6,7 +6,7 @@ class GeographicDirectory
   CONFIG_TEXT = Rails.root.join("config/seo/geographies.json").read.freeze
   CONFIG = JSON.parse(CONFIG_TEXT).freeze
   MIN_SHOPS = 10 # Editorial publication threshold, not a search-engine requirement.
-  CACHE_KEY = "geographic-directory/v4/#{Digest::SHA256.hexdigest(CONFIG_TEXT)}"
+  CACHE_KEY = "geographic-directory/v5/#{Digest::SHA256.hexdigest(CONFIG_TEXT)}"
   ADDRESS_SQL = "REPLACE(REPLACE(COALESCE(shops.address, ''), ' ', ''), '　', '')".freeze
 
   def regions = CONFIG.fetch("regions")
