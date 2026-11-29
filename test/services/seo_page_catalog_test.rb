@@ -14,7 +14,7 @@ class SeoPageCatalogTest < ActiveSupport::TestCase
     directory = GeographicDirectory.new
     facets = GeographicFacets.new(directory)
     assert_equal (directory.regions.size + directory.stations.size) * (facets.definitions.size + 1) + ShopDiscoveryPages.new.definitions.size, @catalog.rows.size
-    facet_rows = @catalog.rows.select { |row| %w[genre smoking].include?(row[:kind]) }
+    facet_rows = @catalog.rows.select { |row| %w[genre smoking].include?(row[:kind]) && row[:geography_kind] != "discovery" }
     assert_equal facets.all_published.map { |entry, facet| facets.path(entry, facet) }.sort,
       facet_rows.select { |row| row[:status] == "index" }.map { |row| row[:path] }.sort
     row = find_row("/areas/suita/genre/izakaya")

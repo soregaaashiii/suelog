@@ -18,7 +18,9 @@ class GeographicPageMetadata
   def self.generated(entry: nil, facet: nil, discovery: nil, count:)
     return ShopDiscoveryPages.new.metadata(discovery) if discovery
     context = entry.fetch("kind") == "station" ? "#{entry.fetch('label')}周辺" : entry.fetch("label")
-    heading = if facet
+    heading = if facet && facet.fetch("slug") == "paper"
+      "#{context}の紙タバコが吸える店"
+    elsif facet
       facet.fetch("kind") == "genre" ? "#{context}で喫煙できる#{facet.fetch('label')}" : "#{context}の#{facet.fetch('label')}の店"
     else
       "#{context}で喫煙できる店"

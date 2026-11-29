@@ -32,6 +32,7 @@ class ShopDiscoveryConditions
   def self.keys(row)
     return [] unless smoking?(row)
     keys = []
+    keys << "smoking/paper" if GeographicFacets.smoking_keys(row).include?("smoking/paper")
     if [2, 3, "semi_private_room", "full_private_room"].include?(row[:private_room_type])
       keys << "equipment/private-room"
       keys << "equipment/private-room-izakaya" if ShopGenreFilter.tokens(row[:genre], row[:genre_other]).include?("居酒屋")

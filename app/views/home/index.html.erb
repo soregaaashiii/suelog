@@ -8,6 +8,12 @@
 <div class="home-page">
   <%= render "geographies/discovery" if @discovery_page %>
   <%= render "geographies/context" if @geographic_page %>
+  <% if !@discovery_page && %w[umeda namba].include?(@current_area_key) %>
+    <% paper_pages = ShopDiscoveryPages.new; paper_page = paper_pages.definition("/#{@current_area_key}/smoking/paper") %>
+    <% if paper_pages.decision(paper_page)[:published] %>
+      <section class="home-section geo-context"><%= link_to paper_page[:label], paper_page[:path], class: "geo-link" %></section>
+    <% end %>
+  <% end %>
   <% unless @geographic_page || @discovery_page %>
   <section class="home-section refine-popular-areas">
     <div class="section-head">
