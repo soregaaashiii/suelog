@@ -106,35 +106,25 @@ class MapsController < ApplicationController
     track_click_shop_path(shop, kind: "map_click", target_url: target_url)
   end
 
-  def booking_track_url_for(shop)
-    target_url = booking_target_url_for(shop)
-    return if target_url.blank?
+  def booking_provider_for(shop)
+    AffiliateClicks::Destination::PROVIDERS.find { |provider| AffiliateClicks::Destination.booking_url(shop, provider).present? }
+  end
 
-    track_click_shop_path(shop, kind: "affiliate_click", target_url: target_url)
+  def booking_track_url_for(shop)
+    provider = booking_provider_for(shop)
+    return unless provider
+    affiliate_click_path(token: AffiliateClicks::Destination.token(source: "shop", id: shop.id, provider: provider, page: "/map", placement: "map_popup"))
   end
 
   def booking_target_url_for(shop)
-    custom_url = shop.try(:custom_affiliate_url).to_s.strip
-    return custom_url if custom_url.present?
-
-    hotpepper_url = shop.try(:hotpepper_url).to_s.strip
-    return hotpepper_url if hotpepper_url.present?
-
-    tabelog_affiliate_url = shop.try(:tabelog_affiliate_url).to_s.strip
-    return tabelog_affiliate_url if tabelog_affiliate_url.present?
-
-    tabelog_url = shop.try(:tabelog_url).to_s.strip
-    return tabelog_url if tabelog_url.start_with?("http") && !tabelog_url.include?("not-found.local")
-
-    nil
+    provider = booking_provider_for(shop)
+    AffiliateClicks::Destination.booking_url(shop, provider) if provider
   end
 
   def booking_label_for(shop)
-    return shop.custom_affiliate_label.to_s.strip.presence || "空席を確認" if shop.try(:custom_affiliate_url).present?
-    return "ホットペッパーで見る" if shop.try(:hotpepper_url).present?
-    return "食べログで見る" if shop.try(:tabelog_affiliate_url).present? || shop.try(:tabelog_url).to_s.start_with?("http")
-
-    nil
+    provider = booking_provider_for(shop)
+    return shop.custom_affiliate_label.presence || "空席を確認" if provider == "custom"
+    { "hotpepper" => "ホットペッパーで見る", "tabelog" => "食べログで見る", "gurunavi" => "ぐるなびで見る" }[provider]
   end
 
   def genre_label_for(shop)

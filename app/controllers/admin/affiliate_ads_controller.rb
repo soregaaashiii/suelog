@@ -3,6 +3,16 @@ class Admin::AffiliateAdsController < Admin::BaseController
 
   def index
     @affiliate_ads = AffiliateAd.order(created_at: :desc)
+    since = 30.days.ago
+    clicks = AffiliateClickEvent.where(created_at: since..)
+    @recent_affiliate_clicks = clicks.order(id: :desc).limit(50)
+    @click_counts = clicks.group(:advertiser, :classification).count
+    @click_reasons = Hash.new(0)
+    clicks.where.not(classification: "estimated_valid").group(:reasons).count.each do |reasons, count|
+      Array(reasons).each { |reason| @click_reasons[reason] += count }
+    end
+    @legacy_unknown_clicks = ShopClick.where(kind: "affiliate_click").where(created_at: since..)
+      .where("created_at < ?", AffiliateClickEvent.minimum(:created_at) || Time.current).count
   end
 
   def new

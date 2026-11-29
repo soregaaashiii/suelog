@@ -1,5 +1,6 @@
 # /Users/kawamuratakuya/dev/suelog/config/routes.rb
 Rails.application.routes.draw do
+  match "affiliate_clicks", to: "affiliate_clicks#create", via: [:get, :post], as: :affiliate_click
   post "product_ads/serve", to: "product_ads#show"
   post "product_ads/events", to: "product_ads#events"
   constraints(host: /(?:.+\.)?onrender\.com\z/) do

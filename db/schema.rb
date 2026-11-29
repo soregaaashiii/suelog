@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_000100) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_010000) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -194,6 +194,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_000100) do
     t.string "url", null: false
     t.index ["active", "ad_type", "priority"], name: "index_affiliate_ads_on_active_and_ad_type_and_priority"
     t.index ["key"], name: "index_affiliate_ads_on_key", unique: true
+  end
+
+  create_table "affiliate_click_events", force: :cascade do |t|
+    t.bigint "ad_product_id"
+    t.string "advertiser", null: false
+    t.bigint "affiliate_ad_id"
+    t.string "classification", null: false
+    t.datetime "created_at", null: false
+    t.text "destination"
+    t.string "event_id", null: false
+    t.string "exposure_uid"
+    t.boolean "forwarded", default: false, null: false
+    t.string "identity_hash", null: false
+    t.string "page_path", limit: 500
+    t.string "placement"
+    t.text "reasons"
+    t.bigint "shop_id"
+    t.index ["advertiser", "created_at"], name: "index_affiliate_click_events_on_advertiser_and_created_at"
+    t.index ["created_at"], name: "index_affiliate_click_events_on_created_at"
+    t.index ["event_id"], name: "index_affiliate_click_events_on_event_id", unique: true
+    t.index ["identity_hash", "created_at"], name: "index_affiliate_click_events_on_identity_hash_and_created_at"
   end
 
   create_table "articles", force: :cascade do |t|

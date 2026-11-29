@@ -4,3 +4,4 @@ import "controllers"
 import "hero_fit"
 
 console.log("[app] application.js loaded")
+import "affiliate_clicks"

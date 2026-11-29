@@ -1,7 +1,8 @@
 module ProductAds
   class Events
     KINDS = { "display" => [:displayed_at, :impressions], "view" => [:viewed_at, :viewed], "click" => [:clicked_at, :clicks] }.freeze
-    def self.record(token:, kind:, request:, cookies:)
+    def self.record(token:, kind:, request:, cookies:, trusted_click: false)
+      return false if kind == "click" && !trusted_click
       return false unless Settings.enabled? && KINDS.key?(kind)
       uid = Rails.application.message_verifier("product-ad-event").verified(token, purpose: "event")
       exposure = AdExposure.find_by(uid: uid)

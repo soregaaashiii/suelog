@@ -99,6 +99,19 @@ module ArticlesHelper
     style_article_figures!(fragment)
     remove_image_marker_nodes!(fragment)
     rewrite_article_shop_links!(fragment)
+    fragment.css("a[href]").each do |link|
+      next if link.ancestors.any? { |node| node["data-affiliate-click-url"] }
+      next unless link["rel"].to_s.split.include?("sponsored") || AffiliateClicks::Destination.tracking_link?(link["href"])
+      next unless link["href"].to_s.start_with?("https://", "http://")
+      tracked = affiliate_ad_click_url(link["href"])
+      next unless tracked
+      wrapper = Nokogiri::XML::Node.new("span", fragment.document)
+      wrapper["data-affiliate-click-url"] = tracked
+      wrapper["data-turbo"] = "false"
+      wrapper["data-turbo-prefetch"] = "false"
+      link.add_previous_sibling(wrapper)
+      wrapper.add_child(link)
+    end
 
     if include_article_footer && !article_cta_already_inserted
       cta_fragment = Nokogiri::HTML::DocumentFragment.parse(render_article_cta_shortcode)
@@ -256,7 +269,7 @@ def replace_shop_shortcodes(text)
         ad.image_path.to_s
       end
 
-    render_ad_link_html(image_path: image_path, url: ad.url.to_s)
+    render_ad_link_html(image_path: image_path, url: ad.url.to_s, ad: ad)
   end
 
   def replace_ad_key_shortcodes(text)
@@ -272,7 +285,7 @@ def replace_shop_shortcodes(text)
     end
   end
 
-  def render_ad_link_html(image_path:, url:)
+  def render_ad_link_html(image_path:, url:, ad: nil, exposure: nil)
     return "" if image_path.blank? || url.blank?
 
     img_src =
@@ -288,9 +301,11 @@ def replace_shop_shortcodes(text)
       end
 
     return "" if img_src.blank?
+    tracked_url = affiliate_ad_click_url(url, ad: ad, exposure: exposure)
+    return "" unless tracked_url
 
-    %(<div style="margin:20px 0; text-align:center;"><span class="refine-ad-label">広告 / PR</span>
-        <a href="#{url}" target="_blank" rel="nofollow sponsored noopener" style="display:inline-block; max-width:100%;">
+    %(<div data-affiliate-click-url="#{ERB::Util.html_escape(tracked_url)}" data-turbo="false" data-turbo-prefetch="false" style="margin:20px 0; text-align:center;"><span class="refine-ad-label">広告 / PR</span>
+        <a href="#{ERB::Util.html_escape(CGI.unescapeHTML(url.to_s))}" target="_blank" rel="nofollow sponsored noopener" style="display:inline-block; max-width:100%;">
              <img src="#{ERB::Util.html_escape(img_src)}" alt="広告" style="max-width:100%; height:auto; display:block; margin:0 auto;">
         </a>
       </div>)
