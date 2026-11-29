@@ -181,22 +181,22 @@
 
   custom_affiliate_track_url =
     if @shop.respond_to?(:custom_affiliate_url) && @shop.custom_affiliate_url.present?
-      track_click_shop_path(@shop, kind: "affiliate_click", target_url: @shop.custom_affiliate_url)
+      affiliate_click_url_for(source: "shop", id: @shop.id, provider: "custom", placement: "shop_booking")
     end
 
   tabelog_track_url =
     if @shop.respond_to?(:tabelog_affiliate_url) && @shop.tabelog_affiliate_url.present?
-      track_click_shop_path(@shop, kind: "affiliate_click", target_url: @shop.tabelog_affiliate_url)
+      affiliate_click_url_for(source: "shop", id: @shop.id, provider: "tabelog", placement: "shop_booking")
 
     elsif @shop.respond_to?(:tabelog_url) &&
           @shop.tabelog_url.to_s.start_with?("http") &&
           !@shop.tabelog_url.to_s.include?("not-found.local")
-      track_click_shop_path(@shop, kind: "affiliate_click", target_url: @shop.tabelog_url)
+      affiliate_click_url_for(source: "shop", id: @shop.id, provider: "tabelog", placement: "shop_booking")
     end
 
   hotpepper_track_url =
     if @shop.hotpepper_affiliate_url.present? || (@shop.hotpepper_url.present? && !@shop.hotpepper_url.start_with?("https://not-found.local/"))
-      track_click_shop_path(@shop, kind: "affiliate_click", target_url: @shop.hotpepper_affiliate_url.presence || @shop.hotpepper_url)
+      affiliate_click_url_for(source: "shop", id: @shop.id, provider: "hotpepper", placement: "shop_booking")
     end
 
   booking_links = []
@@ -230,7 +230,7 @@
 
   if @shop.gurunavi_affiliate_url.present? && !@shop.hide_gurunavi_booking_button?
     booking_links << {
-      url: track_click_shop_path(@shop, kind: "affiliate_click", target_url: @shop.gurunavi_affiliate_url),
+      url: affiliate_click_url_for(source: "shop", id: @shop.id, provider: "gurunavi", placement: "shop_booking"),
       provider: "gurunavi",
       provider_label: "ぐるなび",
       label: "空席を確認"
@@ -446,7 +446,8 @@
     <% if booking_links.present? || (@shop.phone.present? && tel_target_url.present?) || @shop.address.present? %>
       <div class="shop-show__heroActions shop-show__heroActions--fv">
         <% booking_links.each do |booking_link| %>
-          <%= link_to booking_link[:url],
+          <%= link_to affiliate_click_url_for(source: "shop", id: @shop.id, provider: booking_link[:provider], placement: "shop_top"),
+                      data: { affiliate_click: true, turbo: false, turbo_prefetch: false },
                       target: "_blank",
                       rel: "sponsored nofollow noopener",
                       class: "ss-btn shop-show__cvPrimary shop-show__cvPrimary--#{booking_link[:provider]} shop-show__fvPrimary" do %>
@@ -756,7 +757,8 @@
           <% if booking_links.present? %>
             <div class="shop-show__bookingMain">
               <% booking_links.each do |booking_link| %>
-                <%= link_to booking_link[:url],
+                <%= link_to affiliate_click_url_for(source: "shop", id: @shop.id, provider: booking_link[:provider], placement: "shop_booking_section"),
+                      data: { affiliate_click: true, turbo: false, turbo_prefetch: false },
                             target: "_blank",
                             rel: "sponsored nofollow noopener",
                             class: "ss-btn shop-show__cvPrimary shop-show__cvPrimary--#{booking_link[:provider]} shop-show__bookingPrimary" do %>
@@ -1513,7 +1515,8 @@
       <% booking_link = booking_links.first %>
 
       <% if booking_link.present? %>
-        <%= link_to booking_link[:url],
+        <%= link_to affiliate_click_url_for(source: "shop", id: @shop.id, provider: booking_link[:provider], placement: "shop_sticky"),
+                      data: { affiliate_click: true, turbo: false, turbo_prefetch: false },
                     target: "_blank",
                     rel: "nofollow noopener",
                     class: "ss-btn shop-show__cvPrimary shop-show__cvPrimary--#{booking_link[:provider]}" do %>

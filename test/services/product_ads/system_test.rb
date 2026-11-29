@@ -21,7 +21,7 @@ class ProductAdsSystemTest < ActiveSupport::TestCase
   end
   def serve = ProductAds::Delivery.new(@context, @request, @cookies).serve
   def event(result, kind, request: @request, cookies: @cookies)
-    ProductAds::Events.record(token: result[:token], kind: kind, request: request, cookies: cookies)
+    ProductAds::Events.record(token: result[:token], kind: kind, request: request, cookies: cookies, trusted_click: kind == "click")
   end
   test "feature flag, stale stock and paused candidates cannot deliver" do
     ENV.delete("PRODUCT_ADS_ENABLED")

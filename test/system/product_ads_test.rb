@@ -26,7 +26,7 @@ class ProductAdsBrowserTest < ApplicationSystemTestCase
     assert_selector "[data-controller='product-ad'] a", text: "テスト携帯灰皿"
     Selenium::WebDriver::Wait.new(timeout: 8).until { AdDailyMetric.where(affiliate_ad: ad, level: "site").sum(:viewed) == 1 }
     assert_equal 1, AdDailyMetric.where(affiliate_ad: ad, level: "site").sum(:impressions)
-    page.execute_script("document.querySelector('[data-controller=product-ad] a').addEventListener('click', e => e.preventDefault())")
+    page.execute_script("window.open = () => ({ closed: false, location: { replace: url => { window.testProductDestination = url } }, close() {} }); window.gtag = (...args) => { window.testAffiliateEvent = args; args[2]?.event_callback?.() }")
     find("[data-controller='product-ad'] a").click
     Selenium::WebDriver::Wait.new(timeout: 8).until { AdDailyMetric.where(affiliate_ad: ad, level: "site").sum(:clicks) == 1 }
     ad.update!(active: false)

@@ -163,17 +163,16 @@ class ShopsController < ApplicationController
     end
 
     if kind == "affiliate_click"
-      hidden_providers = BookingProviderSetting.hidden_providers
-      provider_urls = {
-        "tabelog" => [@shop.tabelog_url, @shop.tabelog_affiliate_url],
-        "hotpepper" => [@shop.hotpepper_url, @shop.hotpepper_affiliate_url],
-        "gurunavi" => [@shop.gurunavi_url, @shop.gurunavi_affiliate_url],
-        "custom" => [@shop.custom_affiliate_url]
-      }
-      if hidden_providers.include?("all") || provider_urls.any? { |provider, urls| hidden_providers.include?(provider) && urls.compact.include?(target_url) }
-        redirect_to shop_path(@shop), alert: "この予約サービスへの案内は停止しています"
-        return
+      provider = AffiliateClicks::Destination::PROVIDERS.find do |key|
+        registered = key == "custom" ? [@shop.custom_affiliate_url] : [@shop.public_send("#{key}_url"), @shop.public_send("#{key}_affiliate_url")]
+        registered.compact.include?(target_url)
       end
+      url = AffiliateClicks::Destination.booking_url(@shop, provider) if provider
+      return head :not_found unless url
+      event = AffiliateClicks::Recorder.call(destination: { destination: url, advertiser: provider, shop_id: @shop.id },
+        context: { "page" => "/shops/#{@shop.id}", "placement" => "legacy_booking" }, request: request, cookies: cookies)
+      return head :no_content unless event.forwarded?
+      return redirect_to event.destination, allow_other_host: true
     end
 
     @shop.shop_clicks.create!(kind: kind)
@@ -625,8 +624,10 @@ class ShopsController < ApplicationController
     end
 
     return false unless uri.is_a?(URI::HTTP) || uri.is_a?(URI::HTTPS)
-
-    true
+    if kind == "map_click"
+      return uri.scheme == "https" && %w[www.google.com google.com maps.google.com].include?(uri.host) && (uri.path == "/maps" || uri.path.start_with?("/maps/")) && uri.userinfo.nil?
+    end
+    kind == "affiliate_click"
   rescue URI::InvalidURIError
     false
   end

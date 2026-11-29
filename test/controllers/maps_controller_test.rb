@@ -61,7 +61,7 @@ class MapsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     payload = response.parsed_body.fetch("shops").find { |entry| entry["id"] == shop.id }
     assert_includes payload.fetch("phone_url"), "kind=phone_click"
-    assert_includes payload.fetch("booking_url"), "kind=affiliate_click"
+    assert_includes payload.fetch("booking_url"), "/affiliate_clicks?token="
     assert_equal "食べログで見る", payload["booking_label"]
     assert_includes payload.fetch("map_url"), "kind=map_click"
 

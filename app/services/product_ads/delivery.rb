@@ -1,12 +1,11 @@
 module ProductAds
   class Delivery
     def self.identity(request)
-      OpenSSL::HMAC.hexdigest("SHA256", Rails.application.secret_key_base, "product-ad:#{Date.current}:#{request.remote_ip}:#{request.user_agent}")
+      AffiliateClicks::Traffic.identity(request)
     end
 
     def self.eligible?(request, cookies)
-      cookies.signed[:exclude_page_views] != "1" && cookies.signed[:exclude_product_ad_events] != "1" &&
-        request.user_agent.present? && !request.user_agent.match?(/bot|crawl|spider|slurp|headless|preview/i)
+      AffiliateClicks::Traffic.eligible?(request, cookies)
     end
 
     def initialize(context, request, cookies)

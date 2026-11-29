@@ -346,7 +346,7 @@ function buildInfoHtml(shop) {
       ${shop.smoking_type_label ? `<div style="font-size:12px; color:#444;">喫煙タイプ：${escapeHtml(shop.smoking_type_label)}</div>` : ""}
       <div style="margin-top:10px; display:grid; grid-template-columns:1fr 1fr; gap:8px;">
         ${shop.booking_url ? `
-          <a href="${escapeHtml(shop.booking_url)}"
+          <a data-affiliate-click data-turbo="false" data-turbo-prefetch="false" href="${escapeHtml(shop.booking_url)}"
              data-map-link
              style="grid-column:1 / -1; display:block; padding:10px 12px; background:#b42318; color:#fff; border-radius:8px; text-align:center; text-decoration:none; font-weight:800; font-size:13px;">
             ${escapeHtml(shop.booking_label || "空席を確認")}
@@ -406,7 +406,7 @@ function renderQuickActions(shops) {
 
   list.innerHTML = actionableShops.map((shop) => {
     const booking = shop.booking_url ? `
-      <a href="${escapeHtml(shop.booking_url)}" data-map-link class="map-quick-card__btn map-quick-card__btn--primary">
+      <a data-affiliate-click data-turbo="false" data-turbo-prefetch="false" href="${escapeHtml(shop.booking_url)}" data-map-link class="map-quick-card__btn map-quick-card__btn--primary">
         ${escapeHtml(shop.booking_label || "空席を確認")}
       </a>
     ` : "";

@@ -143,6 +143,7 @@ class RefineCompatibilityTest < ActionDispatch::IntegrationTest
   end
 
   test "phone map and booking conversions are recorded before redirect with unsafe targets rejected" do
+    @shop.update!(tabelog_url: "https://tabelog.com/osaka/local-preview/")
     { "phone_click" => "tel:0612345678", "map_click" => "https://www.google.com/maps?q=local", "affiliate_click" => "https://tabelog.com/osaka/local-preview/" }.each do |kind, target|
       assert_difference("ShopClick.count", 1) do
         get track_click_shop_path(@shop), params: { kind: kind, target_url: target }, headers: UA
@@ -164,7 +165,7 @@ class RefineCompatibilityTest < ActionDispatch::IntegrationTest
     get article_path(article), headers: UA
     assert_response :success
     assert_select ".refine-article-shop-card .smoking-badge--seat"
-    assert_select 'a[href="/terms"][rel*="sponsored"] img[alt="広告"]'
+    assert_select '[data-affiliate-click-url] a[href="/terms"][rel*="sponsored"] img[alt="広告"]'
     assert_select 'a[href*="track_shop_click"]'
     assert_difference("ShopClick.count", 1) do
       get track_shop_click_article_path(article), params: { shop_id: @shop.id }, headers: UA
@@ -172,7 +173,7 @@ class RefineCompatibilityTest < ActionDispatch::IntegrationTest
     assert_redirected_to shop_path(@shop)
     ad.update!(active: false)
     get article_path(article), headers: UA
-    assert_select 'a[href="/terms"][rel*="sponsored"]', count: 0
+    assert_select '[data-affiliate-click-url] a[href="/terms"][rel*="sponsored"]', count: 0
   end
 
   test "all destination pages retain themed layout and map server data" do

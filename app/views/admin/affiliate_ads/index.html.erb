@@ -1,6 +1,30 @@
 <%# /Users/kawamuratakuya/dev/suelog/app/views/admin/affiliate_ads/index.html.erb %>
 
 <h1>広告一覧</h1>
+<section aria-label="アフィリエイトクリック計測" style="overflow-x:auto;margin:20px 0">
+  <h2>アフィリエイトクリック計測（直近30日）</h2>
+  <p>総クリックはBOT・先読みを含む受信リクエスト数です。推定有効は人間と断定するものではありません。管理者・重複・BOT疑いは遷移を許可しても評価対象から除外します。</p>
+  <table border="1" cellpadding="8"><thead><tr><th>広告主</th><th>総クリック</th><th>推定有効</th><th>BOT疑い</th><th>転送遮断</th><th>管理者</th><th>重複</th><th>不明</th></tr></thead><tbody>
+  <% @click_counts.keys.map(&:first).uniq.sort.each do |advertiser| %>
+    <tr><th><%= advertiser %></th><td><%= @click_counts.sum { |(name, _), count| name == advertiser ? count : 0 } %></td>
+    <% %w[estimated_valid bot_suspected blocked administrator duplicate unknown].each do |state| %><td><%= @click_counts.fetch([advertiser, state], 0) %></td><% end %></tr>
+  <% end %>
+  </tbody></table>
+  <p>旧計測の判定不能なクリック：<%= @legacy_unknown_clicks %>件（広告主・BOT判定は不明。新計測の有効件数には含めません）</p>
+  <details><summary>除外理由別の件数（理由は重複あり）</summary><ul>
+    <% @click_reasons.sort.each do |reason, count| %><li><%= { "head" => "HEADリクエスト", "non_navigation" => "画面遷移以外の取得", "prefetch" => "先読み", "explicit_bot" => "明確なBOT", "administrator" => "管理者・計測除外端末", "duplicate" => "1分以内の重複", "rapid_clicks" => "1分以内20回以上", "missing_user_agent" => "User-Agentなし", "automation_suspected" => "自動処理の疑い" }.fetch(reason, reason) %>：<%= count %>件</li><% end %>
+  </ul></details>
+  <details><summary>最近のクリック詳細（50件）</summary><table border="1" cellpadding="8">
+    <thead><tr><th>日時・識別ID</th><th>広告主・店舗</th><th>ページ・位置</th><th>判定・理由</th><th>転送先・匿名識別子</th></tr></thead><tbody>
+    <% @recent_affiliate_clicks.each do |event| %><tr>
+      <td><%= event.created_at.in_time_zone("Asia/Tokyo").strftime("%Y/%m/%d %H:%M:%S") %><br><code><%= event.event_id %></code></td>
+      <td><%= event.advertiser %><br>店舗ID：<%= event.shop_id || "—" %><br>広告ID：<%= event.affiliate_ad_id || "—" %></td>
+      <td><%= event.page_path %><br><%= event.placement %></td>
+      <td><%= event.classification %><br><%= Array(event.reasons).join(" / ") %><br>転送：<%= event.forwarded? ? "許可" : "遮断" %></td>
+      <td style="max-width:360px;overflow-wrap:anywhere"><code><%= event.destination %></code><br><code><%= event.identity_hash %></code><br>商品配信ID：<%= event.exposure_uid || "—" %></td>
+    </tr><% end %></tbody></table>
+  </details>
+</section>
 
 <p style="margin:12px 0 16px;">
   <%= link_to "＋ 新規作成", new_admin_affiliate_ad_path,

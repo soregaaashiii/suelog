@@ -14,3 +14,4 @@ pin "trix", preload: false
 pin "@rails/actiontext", to: "actiontext.esm.js", preload: false
 
 pin "hero_fit", to: "hero_fit.js"
+pin "affiliate_clicks", to: "affiliate_clicks.js"

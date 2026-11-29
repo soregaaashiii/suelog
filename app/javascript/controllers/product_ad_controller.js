@@ -27,7 +27,6 @@ export default class extends Controller {
       this.token = data.token
       this.element.innerHTML = data.html
       this.event("display")
-      this.element.querySelectorAll("a").forEach(link => link.addEventListener("click", () => this.event("click")))
       this.viewObserver = new IntersectionObserver(entries => {
         this.isViewable = entries.some(entry => entry.intersectionRatio >= 0.5)
         this.scheduleView()
