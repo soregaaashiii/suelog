@@ -27,7 +27,7 @@ article_body_source.gsub!(sidebar_ad_regex) do
 
   sidebar_ad_html = render_article_body(sidebar_ad_body, include_article_footer: false)
   # Hidden ads may leave empty rich-text wrappers; do not reserve a sidebar slot.
-  if strip_tags(sidebar_ad_html).gsub(/[[:space:]\u00a0]/, "").present? || sidebar_ad_html.match?(/<(?:img|iframe|video)\b/i)
+  if strip_tags(sidebar_ad_html).gsub(/[[:space:]\u00a0]/, "").present? || sidebar_ad_html.match?(/<(?:img|iframe|video)\b/i) || sidebar_ad_html.include?('data-controller="product-ad"')
     sidebar_items << { type: :ad, html: sidebar_ad_html }
   end
 
@@ -686,7 +686,7 @@ html {
     });
 
     root.querySelectorAll("p, div").forEach((node) => {
-      if (node.classList.contains("image-row")) return;
+      if (node.classList.contains("image-row") || node.matches('[data-controller~="product-ad"]')) return;
       if (node.children.length > 0) return;
       if (normalizeText(node) === "") node.remove();
     });
@@ -822,3 +822,5 @@ html {
   });
 })();
 </script>
+
+<%= product_ad_slot %>

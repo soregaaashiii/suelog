@@ -25,6 +25,7 @@
         <td style="padding:8px; border:1px solid #ddd;"><%= ad.id %></td>
 
         <td style="padding:8px; border:1px solid #ddd; font-weight:700;">
+          <% if ad.automated? %><span style="color:#b42332;background:#ffe8e8;padding:4px 8px;border-radius:6px">⟳ 楽天市場・自動最適化</span><br><% end %>
           <code>[ad key=<%= ad.key %>]</code>
         </td>
 

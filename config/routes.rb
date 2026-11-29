@@ -1,5 +1,7 @@
 # /Users/kawamuratakuya/dev/suelog/config/routes.rb
 Rails.application.routes.draw do
+  post "product_ads/serve", to: "product_ads#show"
+  post "product_ads/events", to: "product_ads#events"
   constraints(host: /(?:.+\.)?onrender\.com\z/) do
     get "/", to: redirect("https://suelog.jp", status: 301)
 
@@ -228,7 +230,14 @@ Rails.application.routes.draw do
     resources :contact_messages, only: [ :index, :show, :destroy ]
 
     # 広告管理 ← 追加
-    resources :affiliate_ads
+    resources :affiliate_ads do
+      member do
+        post :maintain
+        post :product
+        patch :candidate
+        post :import_conversions
+      end
+    end
 
     # 記事管理
     resources :articles

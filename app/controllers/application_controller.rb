@@ -7,6 +7,12 @@ allow_browser versions: :modern
 stale_when_importmap_changes
 
 helper_method :page_view_tracking_excluded?
+after_action :exclude_product_ad_measurement, if: -> { controller_path.start_with?("admin/") }
+
+def exclude_product_ad_measurement
+  cookies.signed[:exclude_product_ad_events] = { value: "1", expires: 1.year.from_now, httponly: true, same_site: :lax, secure: Rails.env.production? } if response.status < 400
+end
+private :exclude_product_ad_measurement
 
 # --- アクセス計測（PV/UU/流入/ボット除外/自端末除外） ---
 private

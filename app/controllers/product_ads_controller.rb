@@ -1,0 +1,22 @@
+class ProductAdsController < ApplicationController
+  def show
+    response.headers["Cache-Control"] = "private, no-store"
+    context = ProductAds::Context.decode(params[:context].to_s)
+    result = ProductAds::Delivery.new(context, request, cookies).serve
+    return head :no_content unless result
+    html = render_to_string(partial: "shared/product_ad", formats: [:html], locals: result)
+    render json: { html: html, token: result[:token] }
+  end
+
+  def events
+    response.headers["Cache-Control"] = "private, no-store"
+    accepted = ProductAds::Events.record(token: params[:token].to_s, kind: params[:kind].to_s, request: request, cookies: cookies)
+    payload = { accepted: accepted }
+    if accepted
+      uid = Rails.application.message_verifier("product-ad-event").verified(params[:token].to_s, purpose: "event")
+      exposure = AdExposure.find_by!(uid: uid)
+      payload[:dimensions] = exposure.attributes.slice("affiliate_ad_id", "ad_product_id", "page_type", "placement", "device")
+    end
+    render json: payload
+  end
+end

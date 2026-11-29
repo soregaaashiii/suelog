@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_000200) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_000100) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -49,13 +49,150 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_000200) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
+  create_table "ad_candidates", force: :cascade do |t|
+    t.integer "ad_product_id", null: false
+    t.integer "affiliate_ad_id", null: false
+    t.string "control", default: "auto", null: false
+    t.datetime "created_at", null: false
+    t.float "delivery_weight", default: 1.0, null: false
+    t.datetime "evaluated_at"
+    t.string "reason"
+    t.float "score"
+    t.string "state", default: "new", null: false
+    t.datetime "updated_at", null: false
+    t.index ["ad_product_id"], name: "index_ad_candidates_on_ad_product_id"
+    t.index ["affiliate_ad_id", "ad_product_id"], name: "index_ad_candidates_on_affiliate_ad_id_and_ad_product_id", unique: true
+    t.index ["affiliate_ad_id"], name: "index_ad_candidates_on_affiliate_ad_id"
+  end
+
+  create_table "ad_conversions", force: :cascade do |t|
+    t.integer "ad_product_id"
+    t.integer "affiliate_ad_id"
+    t.string "attribution", null: false
+    t.string "category_key"
+    t.decimal "commission", precision: 14, scale: 2, null: false
+    t.datetime "created_at", null: false
+    t.string "currency", null: false
+    t.string "device"
+    t.string "exposure_uid"
+    t.string "external_id", null: false
+    t.string "merchant_id", null: false
+    t.datetime "occurred_at", null: false
+    t.string "order_id", null: false
+    t.string "page_key"
+    t.string "page_type"
+    t.string "placement"
+    t.string "provider", default: "linkshare", null: false
+    t.integer "quantity", default: 1, null: false
+    t.string "sku"
+    t.string "status", null: false
+    t.datetime "updated_at", null: false
+    t.index ["ad_product_id"], name: "index_ad_conversions_on_ad_product_id"
+    t.index ["affiliate_ad_id", "occurred_at"], name: "index_ad_conversions_on_affiliate_ad_id_and_occurred_at"
+    t.index ["affiliate_ad_id"], name: "index_ad_conversions_on_affiliate_ad_id"
+    t.index ["exposure_uid"], name: "index_ad_conversions_on_exposure_uid"
+    t.index ["provider", "external_id"], name: "index_ad_conversions_on_provider_and_external_id", unique: true
+  end
+
+  create_table "ad_daily_metrics", force: :cascade do |t|
+    t.bigint "ad_product_id", default: 0, null: false
+    t.integer "affiliate_ad_id", null: false
+    t.integer "clicks", default: 0, null: false
+    t.string "context_key", null: false
+    t.datetime "created_at", null: false
+    t.date "day", null: false
+    t.string "device", null: false
+    t.integer "impressions", default: 0, null: false
+    t.string "level", null: false
+    t.string "placement", null: false
+    t.datetime "updated_at", null: false
+    t.integer "viewed", default: 0, null: false
+    t.index ["affiliate_ad_id", "ad_product_id", "day", "level", "context_key", "placement", "device"], name: "index_ad_daily_metrics_identity", unique: true
+    t.index ["affiliate_ad_id", "day", "level", "context_key"], name: "index_ad_daily_metrics_context"
+    t.index ["affiliate_ad_id"], name: "index_ad_daily_metrics_on_affiliate_ad_id"
+  end
+
+  create_table "ad_exposures", force: :cascade do |t|
+    t.integer "ad_product_id"
+    t.integer "affiliate_ad_id", null: false
+    t.string "category_key", null: false
+    t.datetime "clicked_at"
+    t.datetime "created_at", null: false
+    t.string "device", null: false
+    t.datetime "displayed_at"
+    t.boolean "eligible", default: true, null: false
+    t.string "identity_hash", null: false
+    t.string "page_key", null: false
+    t.string "page_type", null: false
+    t.string "placement", null: false
+    t.string "uid", null: false
+    t.datetime "updated_at", null: false
+    t.datetime "viewed_at"
+    t.index ["ad_product_id"], name: "index_ad_exposures_on_ad_product_id"
+    t.index ["affiliate_ad_id"], name: "index_ad_exposures_on_affiliate_ad_id"
+    t.index ["identity_hash", "clicked_at"], name: "index_ad_exposures_on_identity_hash_and_clicked_at"
+    t.index ["identity_hash", "created_at"], name: "index_ad_exposures_on_identity_hash_and_created_at"
+    t.index ["uid"], name: "index_ad_exposures_on_uid", unique: true
+  end
+
+  create_table "ad_optimization_runs", force: :cascade do |t|
+    t.integer "affiliate_ad_id", null: false
+    t.datetime "created_at", null: false
+    t.json "details", default: {}, null: false
+    t.datetime "finished_at"
+    t.text "message"
+    t.string "state", default: "running", null: false
+    t.string "trigger", null: false
+    t.datetime "updated_at", null: false
+    t.index ["affiliate_ad_id"], name: "index_ad_optimization_runs_on_affiliate_ad_id"
+  end
+
+  create_table "ad_products", force: :cascade do |t|
+    t.boolean "active", default: true, null: false
+    t.text "affiliate_url", null: false
+    t.boolean "available"
+    t.string "category"
+    t.decimal "commission_rate", precision: 7, scale: 4
+    t.string "commission_source"
+    t.datetime "created_at", null: false
+    t.string "currency", default: "JPY", null: false
+    t.datetime "expires_at"
+    t.string "external_id", null: false
+    t.datetime "fetched_at"
+    t.text "image_url"
+    t.text "item_url"
+    t.text "keywords"
+    t.string "merchant_id", null: false
+    t.string "name", null: false
+    t.decimal "price", precision: 14, scale: 2
+    t.string "provider", default: "linkshare", null: false
+    t.string "rakuten_item_code"
+    t.integer "review_count"
+    t.decimal "review_rating", precision: 4, scale: 2
+    t.string "sku"
+    t.datetime "updated_at", null: false
+    t.index ["active", "expires_at"], name: "index_ad_products_on_active_and_expires_at"
+    t.index ["provider", "merchant_id", "external_id"], name: "index_ad_products_identity", unique: true
+    t.index ["provider", "merchant_id", "sku"], name: "index_ad_products_on_provider_and_merchant_id_and_sku"
+  end
+
   create_table "affiliate_ads", force: :cascade do |t|
     t.boolean "active", default: true, null: false
+    t.string "ad_type", default: "fixed", null: false
     t.datetime "created_at", null: false
+    t.json "devices", default: ["desktop", "mobile"], null: false
+    t.text "display_keywords"
+    t.integer "frequency", default: 100, null: false
     t.string "image_path"
     t.string "key", null: false
+    t.boolean "optimization_enabled", default: true, null: false
+    t.json "optimization_settings", default: {}, null: false
+    t.json "page_types", default: ["shop", "listing", "article"], null: false
+    t.json "placements", default: ["manual"], null: false
+    t.integer "priority", default: 0, null: false
     t.datetime "updated_at", null: false
     t.string "url", null: false
+    t.index ["active", "ad_type", "priority"], name: "index_affiliate_ads_on_active_and_ad_type_and_priority"
     t.index ["key"], name: "index_affiliate_ads_on_key", unique: true
   end
 
@@ -634,6 +771,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_000200) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "ad_candidates", "ad_products"
+  add_foreign_key "ad_candidates", "affiliate_ads"
+  add_foreign_key "ad_conversions", "ad_products"
+  add_foreign_key "ad_conversions", "affiliate_ads"
+  add_foreign_key "ad_daily_metrics", "affiliate_ads"
+  add_foreign_key "ad_exposures", "ad_products"
+  add_foreign_key "ad_exposures", "affiliate_ads"
+  add_foreign_key "ad_optimization_runs", "affiliate_ads"
   add_foreign_key "gurunavi_csv_events", "gurunavi_csv_batches"
   add_foreign_key "gurunavi_csv_executions", "gurunavi_csv_batches"
   add_foreign_key "gurunavi_csv_matches", "gurunavi_csv_rows"
