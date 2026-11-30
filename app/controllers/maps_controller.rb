@@ -3,13 +3,20 @@
 
 class MapsController < ApplicationController
   def index
-    scope = Shop.approved.where.not(latitude: nil, longitude: nil)
+    base = params[:smoking_area].present? || params[:smoking_type].present? || params[:open_now_only] == "1" ? Shop.approved : Shop.public_listing
+    scope = base.where.not(latitude: nil, longitude: nil)
     @shops = []
     unless request.format.json?
       @shops_count = scope.count
       @map_smoking_badges_payload = {}
       @map_shops_payload = []
       return
+    end
+
+    if params[:area_bounds] == "1" && params[:area_id].present?
+      area_scope = AreaNode.active.find(params[:area_id]).shop_scope(scope)
+      south, west, north, east = area_scope.pick(Arel.sql("MIN(latitude)"), Arel.sql("MIN(longitude)"), Arel.sql("MAX(latitude)"), Arel.sql("MAX(longitude)"))
+      return render json: { bounds: south ? { south: south, west: west, north: north, east: east } : nil }
     end
 
     begin
@@ -41,17 +48,14 @@ class MapsController < ApplicationController
       end
       scope = scope.where(id: ids)
     end
+    scope = ShopKeywordSearch.apply(scope, params[:q]) if params[:q].present?
+    scope = ShopKeywordSearch.apply(scope, params[:station], station: true) if params[:station].present?
     columns = Shop.column_names - %w[raw_import_text import_metadata note keyword_search_text keyword_station_text]
     @shops = scope.select(*columns).order(last_confirmed_on: :desc, id: :desc).to_a
     @open_now_cache = {}
     @opening_status = ShopOpeningStatus.new
-    keywords = ShopKeywordSearch.tokens(params[:q])
-    stations = ShopKeywordSearch.tokens(params[:station])
     @shops.select! do |shop|
-      target = ShopKeywordSearch.document([shop.name, shop.address, genre_label_for(shop), shop.nearest_station]) if keywords.any?
-      keywords.all? { |word| word.present? && target.include?(word) } &&
-        (params[:station].blank? || stations.all? { |word| word.present? && ShopKeywordSearch.normalize(shop.nearest_station).include?(word) }) &&
-        (@resolved_legacy_genre || params[:genre_id].present? || params[:genre].blank? || genre_candidates_for(shop).include?(params[:genre]) || (params[:genre] == "その他" && shop.genre == "その他")) &&
+      (@resolved_legacy_genre || params[:genre_id].present? || params[:genre].blank? || genre_candidates_for(shop).include?(params[:genre]) || (params[:genre] == "その他" && shop.genre == "その他")) &&
         (params[:smoking_area].blank? || shop.smoking_area == params[:smoking_area]) &&
         (params[:smoking_type].blank? || shop.smoking_search_types.include?(params[:smoking_type])) &&
         (params[:open_now_only] != "1" || open_now_for(shop))

@@ -24,7 +24,7 @@ function harness() {
   }
   const point = p => ({lat:()=>p.lat, lng:()=>p.lng});
   const node = id => {
-    if (!nodes.has(id)) nodes.set(id, {value:'',checked:false,style:{setProperty(){}},setAttribute(){},selectedOptions:[],addEventListener(){},textContent:'',innerHTML:''});
+    if (!nodes.has(id)) nodes.set(id, {value:'',checked:false,style:{setProperty(){}},setAttribute(){},selectedOptions:[],events:{},addEventListener(name,fn){this.events[name]=fn;},dispatchEvent(){},textContent:'',innerHTML:''});
     return nodes.get(id);
   };
   class Bounds {
@@ -34,7 +34,7 @@ function harness() {
   }
   class MapMock {
     constructor(el, options) {map=this; this.options=options; this.controls={rightBottom:[]}; this.center=options.center; this.zoom=15; this.events={};}
-    fitBounds(bounds) {this.bounds=bounds;}
+    fitBounds(bounds) {this.bounds=bounds.getNorthEast ? bounds : new Bounds({lat:bounds.south,lng:bounds.west},{lat:bounds.north,lng:bounds.east});}
     getBounds(){return this.bounds;}
     addListener(name, fn){this.events[name]=fn;}
     getCenter(){return point(this.center);}
@@ -43,8 +43,8 @@ function harness() {
     setZoom(n){this.zoom=n;}
   }
   const context = {
-    window:{location:{search:''},addEventListener(){}},location:{search:'',href:'https://example.test/map'},
-    history:{replaceState(){}},document:{getElementById:node,addEventListener(){}},
+    Event: class {constructor(type){this.type=type;}},window:{location:{search:''},addEventListener(){}},location:{search:'',href:'https://example.test/map'},
+    history:{replaceState(){}},document:{getElementById:node,querySelector(){return null;},addEventListener(){}},
     navigator:{geolocation:{getCurrentPosition(ok, fail){fail();}}},
     sessionStorage:{getItem(){return null;}}, URL,URLSearchParams,AbortController,console,
     markerClusterer:{MarkerClusterer:class {clearMarkers(){} removeMarkers(){} addMarkers(){} render(){}},SuperClusterAlgorithm:class {}},
@@ -126,4 +126,53 @@ test('broad view renders exact server counts and clicking a group zooms to its s
   h.map.events.idle();const next=h.flush();
   h.reply(h.requests[1],{shops:[],quick_shops:[],badges:{},total:0,clusters:[]});await next;
   assert.equal(h.renderedMarkers[0].map,null,'old groups are removed after filters/range change');
+});
+
+
+test('map search submits current input once and camera movement ignores unfinished edits', async () => {
+  const h = harness();
+  const initial = h.flush(); h.reply(h.requests[0]); await initial;
+  h.nodes.get('map-keyword').value = '新鮮や！｜近鉄日本橋';
+  h.map.bounds.ne.lat += .01;
+  h.map.events.idle();
+  const pan = h.flush();
+  assert.equal(new URL(h.requests[1].url, 'https://example.test').searchParams.get('q'), '');
+  h.reply(h.requests[1]); await pan;
+  let prevented = false;
+  h.nodes.get('map-search-form').events.submit({preventDefault(){prevented=true;}});
+  const search = h.flush();
+  const query = new URL(h.requests[2].url, 'https://example.test').searchParams;
+  assert.equal(prevented, true);
+  assert.equal(query.get('q'), '新鮮や！｜近鉄日本橋');
+  assert.equal(query.has('radius'), false);
+  h.reply(h.requests[2]); await search;
+  h.nodes.get('map-keyword').value = 'まだ編集中';
+  h.nodes.get('map-open-now-only').checked = true;
+  h.nodes.get('map-open-now-only').events.change();
+  const toggle = h.flush();
+  const toggledQuery = new URL(h.requests[3].url, 'https://example.test').searchParams;
+  assert.equal(toggledQuery.get('q'), '新鮮や！｜近鉄日本橋');
+  assert.equal(toggledQuery.get('open_now_only'), '1');
+  h.reply(h.requests[3]); await toggle;
+});
+
+test('selecting an area moves the map before requesting shops with shared area and genre IDs', async () => {
+  const h = harness();
+  const initial = h.flush(); h.reply(h.requests[0]); await initial;
+  h.nodes.get('map-area-id').value = '42';
+  h.nodes.get('map-genre-id').value = '15';
+  h.nodes.get('map-search-form').events.submit({preventDefault(){}});
+  const boundsRequest = h.requests[1];
+  assert.equal(new URL(boundsRequest.url, 'https://example.test').searchParams.get('area_bounds'), '1');
+  const bounds = {south:35,west:139,north:35.1,east:139.1};
+  h.reply(boundsRequest, {bounds});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.map.bounds.sw.lat, bounds.south);
+  assert.equal(h.map.bounds.ne.lng, bounds.east);
+  const result = h.flush();
+  const query = new URL(h.requests[2].url, 'https://example.test').searchParams;
+  assert.equal(query.get('area_id'), '42');
+  assert.equal(query.get('genre_id'), '15');
+  assert.equal(query.has('radius'), false);
+  h.reply(h.requests[2]); await result;
 });
