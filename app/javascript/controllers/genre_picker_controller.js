@@ -1,4 +1,5 @@
 import AreaPickerController from "controllers/area_picker_controller"
+import { genreIcon } from "genre_icons"
 
 // Same dialog, navigation, async cancellation and recents as the area picker.
 export default class extends AreaPickerController {
@@ -57,7 +58,11 @@ export default class extends AreaPickerController {
   }
   choice(item, direct) {
     const button = super.choice(item, direct)
-    if (item.icon && !direct) button.querySelector("span").textContent = `${item.icon} ${item.name}`
+    if (!direct && (item.kind === "category" || item.icon)) {
+      const label = button.querySelector("span")
+      label.classList.add("genre-choice-label")
+      label.prepend(genreIcon(item.icon_key))
+    }
     return button
   }
   clear() { this.choose(null) }
