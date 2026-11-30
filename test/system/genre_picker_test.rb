@@ -5,6 +5,7 @@ class GenrePickerBrowserTest < ApplicationSystemTestCase
   include GenreCatalogFixture
   include AreaCatalogFixture
   setup do
+    page.driver.browser.execute_cdp("Network.setCacheDisabled", cacheDisabled: true)
     setup_area_catalog
     setup_genre_catalog
     @shop = genre_shop("焼き鳥の店", genre: "焼鳥")
@@ -33,6 +34,30 @@ class GenrePickerBrowserTest < ApplicationSystemTestCase
     find('form.search-form [type="submit"]').click
     Selenium::WebDriver::Wait.new(timeout: 8).until { URI.decode_www_form(URI.parse(page.current_url).query.to_s).to_h['genre_id'].to_s == id }
   end
+  test "one click on another search field switches directly out of the picker" do
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 1280, height: 1100, deviceScaleFactor: 1, mobile: false)
+    visit root_path(q: "残す文字", smoking_type: "both_ok")
+    find('[data-area-picker-target="trigger"]').click
+    assert_selector '[data-area-picker-target="dialog"][open]'
+    # Keep the controls visible behind the backdrop, as on a wide screen.
+    page.execute_script("document.querySelector('dialog[open]').style.cssText = 'position:fixed;inset:0 auto auto 0;margin:0;width:240px;height:200px;max-height:200px' ")
+    click_search_coordinate('[data-genre-picker-target="trigger"]')
+    assert_no_selector '[data-area-picker-target="dialog"][open]'
+    assert_selector '[data-genre-picker-target="dialog"][open]'
+    page.execute_script("document.querySelector('dialog[open]').style.cssText = 'position:fixed;inset:0 auto auto 0;margin:0;width:240px;height:200px;max-height:200px' ")
+    click_search_coordinate('input[name="q"]')
+    assert_no_selector 'dialog[open]'
+    assert_equal "q", page.evaluate_script("document.activeElement.name")
+    assert_field "q", with: "残す文字"
+    assert_equal "both_ok", find('select[name="smoking_type"]').value
+  end
+
+  def click_search_coordinate(selector)
+    point = page.evaluate_script("(() => { const r = document.querySelector(#{selector.to_json}).getBoundingClientRect(); return { x: r.x + r.width/2, y: r.y + r.height/2 } })()")
+    page.driver.browser.execute_cdp("Input.dispatchMouseEvent", type: "mousePressed", x: point["x"], y: point["y"], button: "left", clickCount: 1)
+    page.driver.browser.execute_cdp("Input.dispatchMouseEvent", type: "mouseReleased", x: point["x"], y: point["y"], button: "left", clickCount: 1)
+  end
+
   test "reopening uses cached choices even when the network becomes unavailable" do
     visit root_path
     open_genres
