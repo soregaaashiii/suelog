@@ -3792,8 +3792,8 @@ trix-editor figure:has(.article-table), .article-body figure:has(.article-table)
 .area-picker__selected { margin:0;padding:0 20px 10px;font-size:13px;color:#d7c58c;overflow-wrap:anywhere; }
 .area-picker__body { overflow-y:auto;overscroll-behavior:contain;padding:0 20px 16px; }
 .area-picker__body h3 { font-size:14px;color:#d7c58c;margin:18px 0 8px; }
-.area-picker__breadcrumbs { display:flex;align-items:center;gap:8px;overflow-x:auto;margin-bottom:12px; }
-.area-picker__breadcrumbs button { white-space:nowrap;min-height:44px;border:0;background:none;color:#e1c36f;padding:4px;cursor:pointer;font-size:14px; }
+.area-picker__breadcrumbs { display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0;margin-bottom:12px; }
+.area-picker__breadcrumbs button { white-space:normal;overflow-wrap:anywhere;max-width:100%;min-width:0;text-align:left;min-height:44px;border:0;background:none;color:#e1c36f;padding:4px;cursor:pointer;font-size:14px; }
 .area-picker__choice { display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:12px;margin:6px 0;border:1px solid #51482e;border-radius:8px;background:#24221c;color:#f4f0e7;text-align:left;font-size:15px;cursor:pointer; }
 .area-picker__choice small { flex:none;color:#c6baa0; }
 .area-picker__choice:hover,.area-picker__choice:focus-visible { border-color:#e1c36f;background:#302b1d; }
