@@ -891,13 +891,19 @@ padding: 4px;
 border-radius: 10px;
 box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
 backdrop-filter: blur(6px);
-overflow: hidden;
+overflow: visible;
 position: relative;
 }
 
 .hero__search .search-field {
 gap: 0;
 position: relative;
+}
+
+/* Raise the whole field so its focus ring clears adjacent grid cells. */
+.search-grid > .search-field:focus-within {
+position: relative;
+z-index: 1;
 }
 
 .search-grid--compact-hero .search-field:not(:last-child)::after {
