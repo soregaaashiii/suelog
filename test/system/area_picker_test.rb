@@ -80,6 +80,20 @@ class AreaPickerBrowserTest < ApplicationSystemTestCase
     assert_no_selector 'dialog[open]'
     assert_selector '[data-area-picker-target="trigger"]', text: "梅田・大阪駅周辺"
   end
+  test "a popular shortcut returns directly to popular choices after search and reload" do
+    visit root_path
+    open_picker
+    find('[data-area-picker-target="popular"] button', text: "梅田・大阪駅周辺").click
+    submit_area
+    page.refresh
+    open_picker
+    breadcrumbs = '[data-area-picker-target="breadcrumbs"]'
+    assert_selector "#{breadcrumbs} button", text: "梅田・大阪駅周辺"
+    assert_no_selector "#{breadcrumbs} button", text: "大阪市北区"
+    find("#{breadcrumbs} button", text: "戻る").click
+    assert_selector '[data-area-picker-target="popular"] button', text: "梅田・大阪駅周辺"
+    assert_selector '[data-area-picker-target="choicesTitle"]', text: "地域から探す"
+  end
   test "escape cancels changes and browser back restores the selected area" do
     visit root_path
     open_picker
