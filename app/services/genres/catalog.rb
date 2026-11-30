@@ -10,7 +10,7 @@ module Genres
       end
     end
     def self.serialize(node, count: nil)
-      { id: node.id, name: node.name, label: node.name, icon: node.icon, kind: node.category? ? "category" : "genre", count: count }
+      { id: node.id, name: node.name, label: node.name, icon: node.icon, icon_key: (node.category? ? node.key.delete_prefix("category:") : nil), kind: node.category? ? "category" : "genre", count: count }
     end
     def self.visible(nodes)
       nodes = nodes.to_a
