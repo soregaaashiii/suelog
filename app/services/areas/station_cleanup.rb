@@ -3,19 +3,24 @@ module Areas
     def self.call(dry_run: false)
       nodes = AreaNode.where(kind: "station").to_a.reject { |n| n.context["merged_into"] }
       plan = []
-      groups = nodes.group_by do |node|
-        name = StationName.extract(node.name)
-        unless name
-          ending = StationName.ending(node.name)
-          known = nodes.select do |other|
-            other.id != node.id && StationName.extract(other.name) == other.name &&
-              other.context["prefecture"] == node.context["prefecture"] &&
-              (Array(other.context["municipalities"]).map { |city| StationName.locality(city) } & Array(node.context["municipalities"]).map { |city| StationName.locality(city) }).any? && ending.end_with?(other.name)
-          end
-          longest = known.map { |other| other.name.length }.max
-          names = known.select { |other| other.name.length == longest }.map(&:name).uniq
-          name = names.first if names.one?
+      known = Hash.new { |h, k| h[k] = [] }
+      nodes.each do |node|
+        Array(node.context["municipalities"]).each do |city|
+          known[[node.context["prefecture"], StationName.locality(city)]] |= [node.name]
         end
+      end
+      known.transform_values! do |names|
+        loop do
+          resolved = names.filter_map { |name| StationName.resolve(name, known: names) }.uniq.sort
+          break resolved if resolved == names.sort
+          names = resolved
+        end
+      end
+      resolved_names = {}
+      groups = nodes.group_by do |node|
+        names = Array(node.context["municipalities"]).flat_map { |city| known[[node.context["prefecture"], StationName.locality(city)]] }
+        name = StationName.resolve(node.name, known: names)
+        resolved_names[node.id] = name
         next ["invalid", node.id] unless name
         [node.context["prefecture"], Array(node.context["municipalities"]).map { |city| StationName.locality(city) }.sort.uniq, ShopKeywordSearch.normalize(name)]
       end
@@ -28,7 +33,7 @@ module Areas
             next
           end
           target, *duplicates = rows.sort_by { |n| [n.legacy_key.present? ? 0 : 1, StationName.extract(n.name) == n.name ? 0 : 1, n.active? ? 0 : 1, n.id] }
-          name = StationName.extract(target.name)
+          name = resolved_names.fetch(target.id)
           if name != target.name
             plan << { action: "rename", id: target.id, from: target.name, to: name }
             target.update!(name: name, aliases: ([name] + target.aliases.filter_map { |a| StationName.extract(a) }).uniq) unless dry_run
