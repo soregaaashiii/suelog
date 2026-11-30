@@ -33,6 +33,16 @@ class GenrePickerBrowserTest < ApplicationSystemTestCase
     find('form.search-form [type="submit"]').click
     Selenium::WebDriver::Wait.new(timeout: 8).until { URI.decode_www_form(URI.parse(page.current_url).query.to_s).to_h['genre_id'].to_s == id }
   end
+  test "reopening uses cached choices even when the network becomes unavailable" do
+    visit root_path
+    open_genres
+    assert_selector '[data-genre-picker-target="choices"] .area-picker__choice'
+    find('[data-action="genre-picker#close"]').click
+    page.execute_script("window.fetch = () => Promise.reject(new Error('offline'))")
+    open_genres
+    assert_selector '[data-genre-picker-target="choices"] .area-picker__choice'
+    assert_no_text "読み込めませんでした"
+  end
   test "mobile direct aliases preserve conditions and selected URL survives reload and back" do
     visit root_path(area_id: @kita.id, smoking_area: "all_smoking", smoking_type: "both_ok", q: "店", sort: "newest")
     initial = page.current_url

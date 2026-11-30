@@ -1,5 +1,26 @@
 import { Controller } from "@hotwired/stimulus"
 
+// Shared by picker instances across Turbo visits; bounded and short lived.
+const choicesCache = new Map()
+function cachedChoices(endpoint, params) {
+  const url = new URL(endpoint, location.origin)
+  Object.entries(params).forEach(([key, value]) => { if (value) url.searchParams.set(key, value) })
+  const key = url.href
+  const cached = choicesCache.get(key)
+  if (cached && cached.expires > Date.now()) return cached.promise
+  const entry = { expires: Date.now() + 30000 }
+  entry.promise = fetch(url, { headers: { Accept: "application/json" } }).then(async response => {
+    if (!response.ok) throw new Error("choices unavailable")
+    const data = await response.json()
+    const age = Number(response.headers.get("Cache-Control")?.match(/max-age=(\d+)/)?.[1] || 0)
+    entry.expires = Date.now() + Math.min(age, 30) * 1000
+    return data
+  }).catch(error => { if (choicesCache.get(key) === entry) choicesCache.delete(key); throw error })
+  choicesCache.set(key, entry)
+  if (choicesCache.size > 80) choicesCache.delete(choicesCache.keys().next().value)
+  return entry.promise
+}
+
 export default class extends Controller {
   static targets = ["value", "station", "legacy", "label", "trigger", "dialog", "query", "selectedLabel", "breadcrumbs", "status", "recent", "popular", "choices", "choicesTitle", "apply"]
   static values = { endpoint: String, searchRoot: String, selected: Object, initial: Object, formAction: String }
@@ -14,9 +35,14 @@ export default class extends Controller {
     this.beforeCache = () => this.close()
     document.addEventListener("turbo:before-cache", this.beforeCache)
     this.restoreFromForm()
+    // Fetch only the initial choice level after rendering, never the full catalog.
+    if (!navigator.connection?.saveData) this.warmTimer = setTimeout(() => this.preload(), 800)
+  }
+  preload() {
+    cachedChoices(this.endpointValue, { parent: this.selectedValue.id || null }).catch(() => {})
   }
   disconnect() {
-    this.abort?.abort(); clearTimeout(this.timer)
+    this.abort?.abort(); clearTimeout(this.timer); clearTimeout(this.warmTimer)
     document.removeEventListener("turbo:load", this.restore)
     window.removeEventListener("pageshow", this.restore)
     document.removeEventListener("turbo:before-cache", this.beforeCache)
@@ -58,14 +84,9 @@ export default class extends Controller {
   closed() { this.triggerTarget.setAttribute("aria-expanded", "false"); ++this.sequence; this.abort?.abort(); clearTimeout(this.timer); this.triggerTarget.focus({ preventScroll: true }) }
   backdrop(event) { if (event.target === this.dialogTarget && (event.clientY < this.dialogTarget.getBoundingClientRect().top || event.clientY > this.dialogTarget.getBoundingClientRect().bottom || event.clientX < this.dialogTarget.getBoundingClientRect().left || event.clientX > this.dialogTarget.getBoundingClientRect().right)) this.close() }
   async fetchData(params) {
-    this.abort?.abort()
-    this.abort = new AbortController()
-    const url = new URL(this.endpointValue, location.origin)
-    Object.entries(params).forEach(([key, value]) => { if (value) url.searchParams.set(key, value) })
-    const response = await fetch(url, { signal: this.abort.signal, headers: { Accept: "application/json" } })
-    if (!response.ok) throw new Error("area unavailable")
-    return response.json()
+    return cachedChoices(this.endpointValue, params)
   }
+
   async load(id, skip = true, chooseLeaf = false, trail = []) {
     const seq = ++this.sequence
     this.applyTarget.hidden = true
@@ -94,7 +115,7 @@ export default class extends Controller {
       this.applyTarget.hidden = false
       this.statusTarget.textContent = data.children.length ? "" : `この${this.entityName}全体を選べます`
     } catch (error) {
-      if (error.name !== "AbortError") this.statusTarget.textContent = `読み込めませんでした。${this.entityName}欄を開き直してください。`
+      if (seq === this.sequence && error.name !== "AbortError") this.statusTarget.textContent = `読み込めませんでした。${this.entityName}欄を開き直してください。`
     }
   }
   choice(item, direct) {
@@ -161,7 +182,7 @@ export default class extends Controller {
       this.choicesTarget.replaceChildren(...data.results.map(item => this.choice(item, true)))
       this.applyTarget.hidden = true
       this.statusTarget.textContent = data.results.length ? "候補をタップして選択" : "候補がありません。別の表記でお試しください。"
-    } catch (error) { if (error.name !== "AbortError") this.statusTarget.textContent = "検索できませんでした。もう一度お試しください。" }
+    } catch (error) { if (seq === this.sequence && error.name !== "AbortError") this.statusTarget.textContent = "検索できませんでした。もう一度お試しください。" }
   }
   enter(event) { event.preventDefault(); clearTimeout(this.timer); if (this.queryTarget.value.trim()) this.runSearch(this.queryTarget.value.trim()) }
   apply() { this.choose(this.current) }
