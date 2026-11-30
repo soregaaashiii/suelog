@@ -68,18 +68,8 @@ module Areas
         return known ? [known.id] : []
       end
       pref = civic.context["prefecture"]
-      station = station_name(shop.nearest_station)
-      if !station && shop.nearest_station.present?
-        # Recover a known terminal station from noisy text, never create one from it.
-        ending = StationName.ending(shop.nearest_station)
-        candidates = @local_station_index[[pref, StationName.locality(municipality)]].select do |node|
-          node.context["prefecture"] == pref && Array(node.context["municipalities"]).any? { |city| StationName.locality(city) == StationName.locality(municipality) } &&
-            StationName.extract(node.name) && ending.end_with?(node.name)
-        end
-        longest = candidates.map { |node| node.name.length }.max
-        finalists = candidates.select { |node| node.name.length == longest }
-        station = finalists.first.name if finalists.one?
-      end
+      known = @local_station_index[[pref, StationName.locality(municipality)]].map(&:name)
+      station = StationName.resolve(shop.nearest_station, known: known)
       markets = @markets.select do |node|
         node.context["prefecture"] == pref && Array(node.context["municipalities"]).include?(municipality) &&
           (([node.name] + node.aliases).any? { |name| compact(name) == compact(shop.area) && shop.area.present? } ||

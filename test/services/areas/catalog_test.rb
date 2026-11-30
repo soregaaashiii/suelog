@@ -178,4 +178,34 @@ class AreasCatalogTest < ActiveSupport::TestCase
     assert_equal 2, Areas::Catalog.search("中央駅").size
   end
 
+  test "direction and repeated name prefixes resolve only against known stations" do
+    known = ["古川橋駅", "高井田中央駅", "河内小阪駅", "大阪駅", "車道駅"]
+    { "車古川橋駅" => "古川橋駅", "JR高井田中央高井田中央駅" => "高井田中央駅",
+      "近鉄河内小阪河内小阪駅" => "河内小阪駅", "新大阪駅" => "新大阪駅", "車道駅" => "車道駅" }.each do |raw, expected|
+      assert_equal expected, Areas::StationName.resolve(raw, known: known)
+    end
+    assert_nil Areas::StationName.resolve("JR高井田中央高井田中央駅", known: [])
+    assert_nil Areas::StationName.resolve("バス河内山本駅", known: known)
+    assert_equal "河内山本駅", Areas::StationName.resolve("バス河内山本駅", known: ["河内山本駅"])
+  end
+
+  test "cleanup renames a direction prefix using a known identity without retaining the bad name" do
+    good = area_node("station:known", "古川橋駅", "station", prefecture: "大阪府", municipalities: ["大阪市北区"])
+    bad = area_node("station:older", "車古川橋駅", "station", prefecture: "大阪府", municipalities: ["大阪市北区"])
+    # Even an older contaminated record must end up displaying the resolved name.
+    good.update!(key: "station:newer")
+    Areas::StationCleanup.call
+    assert_equal good.id, bad.reload.context["merged_into"]
+    assert_equal "古川橋駅", bad.canonical.name
+  end
+
+  test "cleanup does not resolve directions to another contaminated repeated name" do
+    ["十三駅", "十三十三駅", "阪急電車十三十三駅"].each_with_index do |name, index|
+      area_node("station:repeat-#{index}", name, "station", prefecture: "大阪府", municipalities: ["大阪市北区"])
+    end
+    Areas::StationCleanup.call
+    rows = AreaNode.where(key: ["station:repeat-0", "station:repeat-1", "station:repeat-2"])
+    assert_equal ["十三駅"], rows.map { |node| node.canonical.name }.uniq
+  end
+
 end
