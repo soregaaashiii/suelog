@@ -25,6 +25,7 @@ export default class extends Controller {
   static targets = ["value", "station", "legacy", "label", "trigger", "dialog", "query", "selectedLabel", "breadcrumbs", "status", "recent", "popular", "choices", "choicesTitle", "apply"]
   static values = { endpoint: String, searchRoot: String, selected: Object, initial: Object, formAction: String }
   get entityName() { return "エリア" }
+  get browseDirectChoices() { return true }
   get recentStorageKey() { return "suelog-recent-areas-v1" }
   connect() {
     this.current = null
@@ -156,10 +157,14 @@ export default class extends Controller {
     const text = document.createElement("span")
     text.textContent = direct ? item.label : item.name
     const count = document.createElement("small")
-    count.textContent = `${item.count || 0}件${direct ? "" : " ›"}`
+    count.textContent = `${item.count || 0}件${direct && !this.browseDirectChoices ? "" : " ›"}`
     button.append(text, count)
     button.addEventListener("click", () => {
-      if (direct) this.choose({ ...item, shortcut: true })
+      if (direct && this.browseDirectChoices) {
+        this.shortcutSelectionId = item.id
+        this.queryTarget.value = ""
+        this.load(item.id, false, true)
+      } else if (direct) this.choose({ ...item, shortcut: true })
       else this.openChild(item)
     })
     return button

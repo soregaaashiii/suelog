@@ -65,6 +65,10 @@ class AreaPickerBrowserTest < ApplicationSystemTestCase
     visit root_path
     open_picker
     find('[data-area-picker-target="popular"] button', text: "梅田・大阪駅周辺").click
+    assert_selector 'dialog[open]'
+    assert_selector '[data-area-picker-target="apply"]', text: "梅田・大阪駅周辺全体を選ぶ"
+    assert_selector '[data-area-picker-target="choices"] button', text: "東梅田"
+    find('[data-area-picker-target="apply"]').click
     assert_no_selector 'dialog[open]'
     visit root_path
     open_picker
@@ -77,6 +81,8 @@ class AreaPickerBrowserTest < ApplicationSystemTestCase
     FileUtils.mkdir_p(Rails.root.join("outputs/area-search"))
     page.save_screenshot(Rails.root.join("outputs/area-search/area-picker-mobile.png"))
     find('[data-area-picker-target="recent"] button', text: "梅田・大阪駅周辺").click
+    assert_selector '[data-area-picker-target="choices"] button', text: "東梅田"
+    find('[data-area-picker-target="apply"]').click
     assert_no_selector 'dialog[open]'
     assert_selector '[data-area-picker-target="trigger"]', text: "梅田・大阪駅周辺"
   end
@@ -84,6 +90,10 @@ class AreaPickerBrowserTest < ApplicationSystemTestCase
     visit root_path
     open_picker
     find('[data-area-picker-target="popular"] button', text: "梅田・大阪駅周辺").click
+    assert_selector 'dialog[open]'
+    assert_selector '[data-area-picker-target="apply"]', text: "梅田・大阪駅周辺全体を選ぶ"
+    assert_selector '[data-area-picker-target="choices"] button', text: "東梅田"
+    find('[data-area-picker-target="apply"]').click
     submit_area
     page.refresh
     open_picker
@@ -93,6 +103,21 @@ class AreaPickerBrowserTest < ApplicationSystemTestCase
     find("#{breadcrumbs} button", text: "戻る").click
     assert_selector '[data-area-picker-target="popular"] button', text: "梅田・大阪駅周辺"
     assert_selector '[data-area-picker-target="choicesTitle"]', text: "地域から探す"
+  end
+  test "popular area continues to its station in the same dialog without applying the parent" do
+    visit root_path(q: "維持する文字", smoking_type: "both_ok")
+    open_picker
+    find('[data-area-picker-target="popular"] button', text: "梅田・大阪駅周辺").click
+    assert_selector '[data-area-picker-target="choices"] button', text: "東梅田"
+    assert_equal "", find('.area-picker input[name="area_id"]', visible: :all).value
+    find('[data-area-picker-target="breadcrumbs"] button', text: "戻る").click
+    assert_selector '[data-area-picker-target="popular"] button', text: "梅田・大阪駅周辺"
+    find('[data-area-picker-target="popular"] button', text: "梅田・大阪駅周辺").click
+    find('[data-area-picker-target="choices"] button', text: "東梅田").click
+    assert_no_selector 'dialog[open]'
+    assert_selector '[data-area-picker-target="trigger"]', text: "東梅田駅"
+    assert_field "q", with: "維持する文字"
+    assert_equal "both_ok", find('select[name="smoking_type"]').value
   end
   test "escape cancels changes and browser back restores the selected area" do
     visit root_path
