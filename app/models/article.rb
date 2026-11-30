@@ -1,5 +1,7 @@
 # /Users/kawamuratakuya/dev/suelog/app/models/article.rb
 class Article < ApplicationRecord
+  attr_accessor :defer_aicoo_activity_delivery
+
   has_rich_text :body
   has_one_attached :eyecatch
 
@@ -75,7 +77,7 @@ class Article < ApplicationRecord
   end
 
   def log_aicoo_article_activity(activity_type, title_prefix, changed_fields: article_activity_changed_fields)
-    result = AicooActivityLogger.log(
+    attributes = {
       business_key: "suelog",
       source_app: "suelog",
       activity_type:,
@@ -99,9 +101,17 @@ class Article < ApplicationRecord
         published: published,
         changed_fields:
       }.compact
-    )
+    }
+    if defer_aicoo_activity_delivery
+      AicooActivityDeliveryJob.perform_later(attributes)
+      return { ok: true, queued: true }
+    end
+    result = AicooActivityLogger.log(**attributes)
     log_aicoo_delivery_result(activity_type, result)
     result
+  rescue StandardError => e
+    Rails.logger.warn("[AICOO Activity] Article enqueue failed article_id=#{id} error=#{e.class}: #{e.message}")
+    { ok: false, reason: "delivery_enqueue_exception" }
   end
 
   def article_activity_changed_fields
