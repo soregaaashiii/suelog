@@ -35,6 +35,8 @@ export default class extends Controller {
     window.addEventListener("pageshow", this.restore)
     this.beforeCache = () => this.close()
     document.addEventListener("turbo:before-cache", this.beforeCache)
+    this.syncAreaFields = () => this.restoreFromForm(new URLSearchParams({ area_id: this.valueTarget.value, station: this.stationTarget.value, area: this.legacyTarget.value }))
+    this.element.addEventListener("area-picker:sync", this.syncAreaFields)
     this.restoreFromForm()
     // Fetch only the initial choice level after rendering, never the full catalog.
     if (!navigator.connection?.saveData) this.warmTimer = setTimeout(() => this.preload(), 800)
@@ -46,13 +48,13 @@ export default class extends Controller {
     this.abort?.abort(); clearTimeout(this.timer); clearTimeout(this.warmTimer)
     document.removeEventListener("turbo:load", this.restore)
     window.removeEventListener("pageshow", this.restore)
+    this.element.removeEventListener("area-picker:sync", this.syncAreaFields)
     document.removeEventListener("turbo:before-cache", this.beforeCache)
   }
-  restoreFromForm() {
+  restoreFromForm(params = new URLSearchParams(location.search)) {
     // Turbo caches the form after editing; restore the applied selection from the URL.
-    const params = new URLSearchParams(location.search)
     const id = params.get("area_id") || ""
-    let item = id ? [this.selectedValue, this.initialValue].find(node => String(node.id) === id) : this.initialValue
+    let item = id ? [this.selectedValue, this.initialValue].find(node => String(node.id) === id) : (params.has("area_id") ? null : this.initialValue)
     this.valueTarget.value = id
     this.stationTarget.value = params.get("station") || ""
     this.legacyTarget.value = params.get("area") || ""

@@ -1,9 +1,9 @@
 <% selected = current_area_choice %>
 <% legacy_station = (params[:station].presence || (selected ? "" : local_assigns[:station])).to_s %>
-<div class="area-picker" data-controller="area-picker" data-area-picker-endpoint-value="<%= area_choices_path %>" data-area-picker-search-root-value="<%= root_path %>" data-area-picker-form-action-value="<%= @search_form_url || root_path %>" data-area-picker-initial-value="<%= selected ? Areas::Catalog.serialize(selected).to_json : '{}' %>" data-area-picker-selected-value="<%= selected ? Areas::Catalog.serialize(selected).to_json : '{}'%>">
-  <%= hidden_field_tag :area_id, params[:area_id], data: { area_picker_target: "value" } %>
-  <%= hidden_field_tag :station, legacy_station, data: { area_picker_target: "station" } %>
-  <%= hidden_field_tag :area, params[:area_id].present? ? "" : params[:area], data: { area_picker_target: "legacy" } %>
+<div class="area-picker" data-controller="area-picker" data-area-picker-endpoint-value="<%= area_choices_path %>" data-area-picker-search-root-value="<%= local_assigns[:map_picker] ? map_path : root_path %>" data-area-picker-form-action-value="<%= local_assigns[:map_picker] ? map_path : (@search_form_url || root_path) %>" data-area-picker-initial-value="<%= selected ? Areas::Catalog.serialize(selected).to_json : '{}' %>" data-area-picker-selected-value="<%= selected ? Areas::Catalog.serialize(selected).to_json : '{}'%>">
+  <%= hidden_field_tag :area_id, params[:area_id], id: (local_assigns[:map_picker] ? "map-area-id" : "area_id"), data: { area_picker_target: "value" } %>
+  <%= hidden_field_tag :station, legacy_station, id: (local_assigns[:map_picker] ? "map-station" : "station"), data: { area_picker_target: "station" } %>
+  <%= hidden_field_tag :area, params[:area_id].present? ? "" : params[:area], id: (local_assigns[:map_picker] ? "map-area" : "area"), data: { area_picker_target: "legacy" } %>
   <button type="button" class="search-input area-picker__trigger" data-area-picker-target="trigger" data-action="area-picker#open" aria-haspopup="dialog" aria-expanded="false" title="<%= selected&.label %>">
     <span data-area-picker-target="label"><%= selected&.name || legacy_station.presence || "エリア・駅を選ぶ" %></span><span aria-hidden="true">⌄</span>
   </button>

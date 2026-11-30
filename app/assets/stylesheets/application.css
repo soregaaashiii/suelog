@@ -895,7 +895,7 @@ overflow: visible;
 position: relative;
 }
 
-.hero__search .search-field {
+:is(.hero__search, .map-filter-panel) .search-field {
 gap: 0;
 position: relative;
 }
@@ -927,7 +927,7 @@ background-color: transparent;
 box-shadow: none;
 }
 
-.hero__search .search-field label {
+:is(.hero__search, .map-filter-panel) .search-field label {
 display: none;
 }
 
@@ -2253,30 +2253,30 @@ grid-column: span 1;
 }
 
 /* ヒーロー内の検索はスマホでもコンパクトに見せる */
-.hero__search .search-grid {
+:is(.hero__search, .map-filter-panel) .search-grid {
 grid-template-columns: repeat(4, minmax(0, 1fr));
 gap: 0;
 padding: 4px;
 }
 
-.hero__search .search-grid .search-field:nth-child(1),
-.hero__search .search-grid .search-field:nth-child(2),
-.hero__search .search-grid .search-field:nth-child(3),
-.hero__search .search-grid .search-field:nth-child(4) {
+:is(.hero__search, .map-filter-panel) .search-grid .search-field:nth-child(1),
+:is(.hero__search, .map-filter-panel) .search-grid .search-field:nth-child(2),
+:is(.hero__search, .map-filter-panel) .search-grid .search-field:nth-child(3),
+:is(.hero__search, .map-filter-panel) .search-grid .search-field:nth-child(4) {
 grid-column: span 1;
 }
 
-.hero__search .search-grid .search-field:nth-child(5) {
+:is(.hero__search, .map-filter-panel) .search-grid .search-field:nth-child(5) {
 grid-column: 1 / -1;
 border-top: 1px solid rgba(0, 0, 0, 0.08);
 }
 
-.hero__search .search-grid .search-field {
+:is(.hero__search, .map-filter-panel) .search-grid .search-field {
 gap: 0;
 }
 
-.hero__search .search-input,
-.hero__search .search-select {
+:is(.hero__search, .map-filter-panel) .search-input,
+:is(.hero__search, .map-filter-panel) .search-select {
 min-height: 42px;
 padding: 10px 12px;
 font-size: 13px;

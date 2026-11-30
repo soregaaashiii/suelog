@@ -141,7 +141,7 @@ class GenrePickerBrowserTest < ApplicationSystemTestCase
     open_genres
     page.save_screenshot(Rails.root.join('outputs/genre-search/desktop.png'))
   end
-  test "map picker emits filter change and preserves other inputs without navigation" do
+  test "map picker waits for search and preserves other inputs without navigation" do
     visit map_path(q: '店', station: '梅田', smoking_type: 'both_ok')
     page.execute_script("window.genreChanges=0;document.getElementById('map-genre').addEventListener('change',()=>window.genreChanges++)")
     before = URI.decode_www_form(URI.parse(page.current_url).query.to_s).to_h
@@ -149,11 +149,11 @@ class GenrePickerBrowserTest < ApplicationSystemTestCase
     open_genres
     direct('焼き鳥')
     assert_equal genre_named('焼き鳥').id.to_s, find('#map-genre-id', visible: :all).value
-    assert_equal 1, page.evaluate_script('window.genreChanges')
-    assert_equal before.merge("genre_id" => genre_named("焼き鳥").id.to_s), URI.decode_www_form(URI.parse(page.current_url).query.to_s).to_h
+    assert_equal 0, page.evaluate_script('window.genreChanges')
+    assert_equal before, URI.decode_www_form(URI.parse(page.current_url).query.to_s).to_h
     assert_equal origin, page.evaluate_script("performance.timeOrigin")
     assert_field "map-keyword", with: "店"
-    assert_field "map-station", with: "梅田"
+    assert_equal "梅田", find("#map-station", visible: :all).value
     find('[data-genre-clear]').click
     assert_equal '', find('#map-genre-id', visible: :all).value
     assert_selector '[data-genre-picker-target="trigger"]', text: 'ジャンルを選ぶ'

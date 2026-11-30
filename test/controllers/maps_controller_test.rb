@@ -25,6 +25,59 @@ class MapsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "map uses home search fields with one area picker and an explicit search button" do
+    get map_url, params: { q: "カフェ", smoking_area: "all_smoking" }
+    assert_response :success
+    assert_select "form#map-search-form[data-controller='keyword-search']" do
+      assert_select "select[name='smoking_area'] option[selected][value='all_smoking']"
+      assert_select "select[name='smoking_type']"
+      assert_select "[data-controller='area-picker']", count: 1
+      assert_select "input#map-area-id[name='area_id'][type='hidden']"
+      assert_select "input#map-station[name='station'][type='hidden']"
+      assert_select "[data-controller='genre-picker']", count: 1
+      assert_select "input[name='q'][value='カフェ']"
+      assert_select "input[type='submit'][value='検索']"
+    end
+    assert_select "input#map-open-now-only[checked]"
+  end
+
+  test "map keyword search uses the same fields and normalization as home" do
+    Geocoder.configure(lookup: :test)
+    Geocoder::Lookup::Test.set_default_stub([])
+    shop = Shop.create!(name: "新鮮や！", address: "大阪市浪速区", nearest_station: "近鉄日本橋", genre: "居酒屋",
+      public_store_details: "窓際テーブル", approved: true, smoking_area: :all_smoking, smoking_type: :both_ok,
+      latitude: 34.70, longitude: 135.49, last_confirmed_on: Date.current)
+    ["新鮮や！｜近鉄日本橋", "新鮮や 近鉄日本橋", "窓際テーブル"].each do |keyword|
+      get map_url(format: :json), params: { south: 34.69, west: 135.48, north: 34.71, east: 135.50, q: keyword }
+      assert_response :success
+      assert_includes response.parsed_body.fetch("shops").map { |row| row["id"] }, shop.id
+      get root_url, params: { q: keyword }
+      assert_response :success
+      assert_includes response.body, "新鮮や！"
+    end
+  end
+
+  test "area bounds include descendant memberships without duplicate shops or private shops" do
+    Geocoder.configure(lookup: :test)
+    Geocoder::Lookup::Test.set_default_stub([])
+    parent = AreaNode.create!(key: "map:parent", name: "地域", kind: "major")
+    child = AreaNode.create!(key: "map:child", name: "駅", kind: "station")
+    AreaLink.create!(parent: parent, child: child)
+    Areas::Graph.rebuild!
+    shop = Shop.create!(name: "範囲確認", address: "東京都", genre: "カフェ", approved: true,
+      last_confirmed_on: Date.current, latitude: 35.5, longitude: 139.5, smoking_area: :all_smoking, smoking_type: :both_ok)
+    [parent, child].each { |node| ShopAreaMembership.create!(shop: shop, area_node: node, source: "manual") }
+    get map_url(format: :json), params: { area_bounds: "1", area_id: parent.id }
+    assert_response :success
+    assert_equal({ "south" => 35.5, "west" => 139.5, "north" => 35.5, "east" => 139.5 }, response.parsed_body.fetch("bounds"))
+    get map_url(format: :json), params: { area_id: parent.id, south: 35.4, west: 139.4, north: 35.6, east: 139.6 }
+    assert_response :success
+    assert_equal [shop.id], response.parsed_body.fetch("shops").map { |row| row["id"] }
+    shop.update!(approved: false)
+    get map_url(format: :json), params: { area_bounds: "1", area_id: parent.id }
+    assert_nil response.parsed_body.fetch("bounds")
+  end
+
   test "should get index" do
     get map_url
     assert_response :success

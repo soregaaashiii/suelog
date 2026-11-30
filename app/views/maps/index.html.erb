@@ -22,61 +22,22 @@ map_shops = @shops.select { |s| s.latitude.present? && s.longitude.present? }
 <div class="map-filter-panel">
   <div class="map-filter-panel__title">地図の絞り込み</div>
 
-  <div class="map-filter-grid-fallback">
-    <div>
-      <label for="map-smoking-area" class="map-filter-label">
-        喫煙エリア
-      </label>
-      <select id="map-smoking-area" class="map-filter-input">
-        <option value="">すべて</option>
-        <option value="all_smoking">席で喫煙可</option>
-        <option value="separated">喫煙所あり</option>
-      </select>
+  <%= form_with url: map_path, method: :get, local: true, id: "map-search-form", class: "search-form", data: { turbo: false, controller: "keyword-search", action: "pointerdown->keyword-search#preserveFocus click->keyword-search#search map:searched->keyword-search#finished" } do %>
+    <div class="search-grid search-grid--compact-hero">
+      <div class="search-field">
+        <%= select_tag :smoking_area, options_for_select([["喫煙エリア", ""], ["喫煙所あり", "separated"], ["席で喫煙可", "all_smoking"]], params[:smoking_area]), id: "map-smoking-area", class: "search-select" %>
+      </div>
+      <div class="search-field">
+        <%= select_tag :smoking_type, options_for_select([["喫煙タイプ", ""], ["紙・加熱式OK", "both_ok"], ["加熱式のみ", "electronic_only"], ["紙のみ", "paper_only"]], params[:smoking_type]), id: "map-smoking-type", class: "search-select" %>
+      </div>
+      <div class="search-field"><%= render "shared/area_picker", picker_id: "map", map_picker: true %></div>
+      <div class="search-field"><%= render "shared/genre_picker", picker_id: "map", map_picker: true %></div>
+      <div class="search-field search-field--with-button">
+        <%= text_field_tag :q, params[:q], id: "map-keyword", placeholder: "キーワード（店名・住所など）", class: "search-input search-input--with-button", data: { keyword_search_target: "query", action: "compositionstart->keyword-search#compositionStart compositionend->keyword-search#compositionEnd" } %>
+        <%= submit_tag "検索", class: "search-inline-btn" %>
+      </div>
     </div>
-
-    <div>
-      <label for="map-smoking-type" class="map-filter-label">
-        喫煙タイプ
-      </label>
-      <select id="map-smoking-type" class="map-filter-input">
-        <option value="">すべて</option>
-        <option value="both_ok">紙・加熱式OK</option>
-        <option value="electronic_only">加熱式のみ</option>
-        <option value="paper_only">紙のみ</option>
-      </select>
-    </div>
-
-    <div>
-      <label for="map-station" class="map-filter-label">
-        最寄駅
-      </label>
-      <input
-        type="text"
-        id="map-station"
-        placeholder="梅田 / なんば など"
-        class="map-filter-input"
-      >
-    </div>
-
-    <div>
-      <label for="map-genre" class="map-filter-label">
-        ジャンル
-      </label>
-      <%= render "shared/genre_picker", picker_id: "map", map_picker: true %>
-    </div>
-
-    <div class="map-filter-grid-fallback__full">
-      <label for="map-keyword" class="map-filter-label">
-        キーワード
-      </label>
-      <input
-        type="text"
-        id="map-keyword"
-        placeholder="店名・住所で検索"
-        class="map-filter-input"
-      >
-    </div>
-  </div>
+  <% end %>
 
   <div class="map-open-now-row">
     <label class="map-open-now-toggle">
@@ -566,6 +527,7 @@ function getFilterElements() {
   };
 }
 
+let appliedFilters = null;
 function getCurrentFilterValues() {
   const { keywordEl, stationEl, genreEl, smokingAreaEl, smokingTypeEl, openNowOnlyEl } = getFilterElements();
 
@@ -573,6 +535,10 @@ function getCurrentFilterValues() {
     keyword: normalizedText(keywordEl?.value),
     station: normalizedText(stationEl?.value),
     genre: genreEl?.value || "",
+    areaLabel: document.querySelector?.('[data-area-picker-target="label"]')?.textContent || "",
+    genreLabel: document.querySelector?.('[data-genre-picker-target="label"]')?.textContent || "",
+    areaId: document.getElementById("map-area-id")?.value || "",
+    area: document.getElementById("map-area")?.value || "",
     genreId: document.getElementById("map-genre-id")?.value || "",
     smokingArea: smokingAreaEl?.value || "",
     smokingType: smokingTypeEl?.value || "",
@@ -586,7 +552,11 @@ function renderActiveFilterChips() {
   if (!wrap || !list) return;
 
   const { keywordEl, stationEl, genreEl } = getFilterElements();
-  const values = getCurrentFilterValues();
+  const values = { ...(appliedFilters || getCurrentFilterValues()) };
+  if (values.areaId || values.area) {
+    const label = values.areaLabel || values.area || "選択したエリア";
+    values.station = values.station || label;
+  }
 
   const chips = [];
 
@@ -607,12 +577,12 @@ function renderActiveFilterChips() {
   if (values.station) {
     chips.push({
       key: "station",
-      text: `最寄駅：${stationEl?.value || ""}`
+      text: `エリア・駅：${values.station}`
     });
   }
 
   if (values.genre || values.genreId) {
-    const genreText = document.querySelector('[data-genre-picker-target="label"]')?.textContent || values.genre;
+    const genreText = values.genreLabel || values.genre;
     chips.push({
       key: "genre",
       text: `ジャンル：${genreText}`
@@ -622,7 +592,7 @@ function renderActiveFilterChips() {
   if (values.keyword) {
     chips.push({
       key: "keyword",
-      text: `キーワード：${keywordEl?.value || ""}`
+      text: `キーワード：${values.keyword}`
     });
   }
 
@@ -703,6 +673,7 @@ function renderMapResponse(data) {
 }
 
 function applyFilters({ preserveMarkers = false } = {}) {
+  appliedFilters ||= getCurrentFilterValues();
   renderActiveFilterChips();
   syncMapQuery();
   if (!mapLoadingReady) return;
@@ -721,9 +692,9 @@ function applyFilters({ preserveMarkers = false } = {}) {
     const bounds = map.getBounds();
     if (!bounds) return;
     const ne = bounds.getNorthEast(), sw = bounds.getSouthWest();
-    const filters = getCurrentFilterValues();
+    const filters = appliedFilters || getCurrentFilterValues();
     const query = new URLSearchParams({zoom: map.getZoom(), south:sw.lat(),west:Math.max(-180,sw.lng()),north:ne.lat(),east:Math.min(180,ne.lng()),
-      q:filters.keyword,station:filters.station,genre:filters.genre,genre_id:filters.genreId,smoking_area:filters.smokingArea,smoking_type:filters.smokingType,open_now_only:filters.openNowOnly ? "1":"0"});
+      q:filters.keyword,area_id:filters.areaId,area:filters.area,station:filters.station,genre:filters.genre,genre_id:filters.genreId,smoking_area:filters.smokingArea,smoking_type:filters.smokingType,open_now_only:filters.openNowOnly ? "1":"0"});
     if (initialSearchCenter) {
       query.set("center_lat", initialSearchCenter.lat);
       query.set("center_lng", initialSearchCenter.lng);
@@ -753,6 +724,8 @@ function clearFilters() {
 
   if (keywordEl) keywordEl.value = "";
   if (stationEl) stationEl.value = "";
+  document.getElementById("map-area-id").value = "";
+  document.getElementById("map-area").value = "";
   if (genreEl) genreEl.value = "";
   const genreId = document.getElementById("map-genre-id");
   if (genreId) genreId.value = "";
@@ -766,7 +739,11 @@ function clearSingleFilter(key) {
   const { keywordEl, stationEl, genreEl, smokingAreaEl, smokingTypeEl, openNowOnlyEl } = getFilterElements();
 
   if (key === "keyword" && keywordEl) keywordEl.value = "";
-  if (key === "station" && stationEl) stationEl.value = "";
+  if (key === "station" && stationEl) {
+    stationEl.value = "";
+    document.getElementById("map-area-id").value = "";
+    document.getElementById("map-area").value = "";
+  }
   if (key === "genre") {
     if (genreEl) genreEl.value = "";
     document.getElementById("map-genre-id").value = "";
@@ -776,7 +753,9 @@ function clearSingleFilter(key) {
   if (key === "smoking_type" && smokingTypeEl) smokingTypeEl.value = "";
   if (key === "open_now" && openNowOnlyEl) openNowOnlyEl.checked = false;
 
+  appliedFilters = getCurrentFilterValues();
   applyFilters();
+  document.querySelector('[data-controller~="area-picker"]')?.dispatchEvent(new Event("area-picker:sync"));
 }
 
 function setMyLocationMarker(lat, lng, options = {}) {
@@ -822,10 +801,12 @@ function saveMapState() {
       lat: myLocationPosition ? myLocationPosition.lat() : null,
       lng: myLocationPosition ? myLocationPosition.lng() : null
     },
-    filters: {
+    filters: appliedFilters || {
       keyword: keywordEl?.value || "",
       station: stationEl?.value || "",
       genre: genreEl?.value || "",
+      areaId: document.getElementById("map-area-id")?.value || "",
+      area: document.getElementById("map-area")?.value || "",
       genreId: document.getElementById("map-genre-id")?.value || "",
       smokingArea: smokingAreaEl?.value || "",
       smokingType: smokingTypeEl?.value || "",
@@ -862,34 +843,57 @@ function showMyLocation() {
   );
 }
 
+let areaBoundsRequest = null;
+let fittedAreaId = null;
+async function searchSelectedArea() {
+  areaBoundsRequest?.abort();
+  const request = new AbortController();
+  areaBoundsRequest = request;
+  const areaId = appliedFilters.areaId;
+  clearTimeout(requestTimer);
+  activeRequest?.abort();
+  ++requestVersion;
+  setStatus("選択したエリアに移動しています…");
+  try {
+    const query = new URLSearchParams({ area_bounds: "1", area_id: areaId, smoking_area: appliedFilters.smokingArea, smoking_type: appliedFilters.smokingType, open_now_only: appliedFilters.openNowOnly ? "1" : "0" });
+    const response = await fetch(`/map.json?${query}`, { signal: request.signal, headers: { Accept: "application/json" } });
+    if (!response.ok) throw new Error("area bounds unavailable");
+    const data = await response.json();
+    if (request.signal.aborted || appliedFilters.areaId !== areaId) return;
+    fittedAreaId = areaId;
+    if (data.bounds) {
+      map.fitBounds(data.bounds, 40);
+    }
+    applyFilters();
+  } catch (error) {
+    if (error.name !== "AbortError") {
+      setStatus("エリアを読み込めませんでした。検索ボタンで再試行してください。");
+    }
+  }
+}
+
 function bindFilterEvents() {
   const { keywordEl, stationEl, genreEl, smokingAreaEl, smokingTypeEl, openNowOnlyEl } = getFilterElements();
   const myBtn = document.getElementById("show-my-location-btn");
   const chipList = document.getElementById("map-active-filters-list");
 
-  if (keywordEl) {
-    keywordEl.addEventListener("input", applyFilters);
-  }
-
-  if (stationEl) {
-    stationEl.addEventListener("input", applyFilters);
-  }
-
-  if (genreEl) {
-    genreEl.addEventListener("change", applyFilters);
-  }
-
-  if (smokingAreaEl) {
-    smokingAreaEl.addEventListener("change", applyFilters);
-  }
-
-  if (smokingTypeEl) {
-    smokingTypeEl.addEventListener("change", applyFilters);
-  }
-
-  if (openNowOnlyEl) {
-    openNowOnlyEl.addEventListener("change", applyFilters);
-  }
+  const form = document.getElementById("map-search-form");
+  form?.addEventListener("submit", event => {
+    event.preventDefault();
+    appliedFilters = getCurrentFilterValues();
+    initialSearchCenter = null;
+    initialSearchCircle?.setMap(null);
+    if (appliedFilters.areaId && appliedFilters.areaId !== fittedAreaId) {
+      searchSelectedArea();
+    } else {
+      applyFilters();
+    }
+    form.dispatchEvent(new Event("map:searched"));
+  });
+  openNowOnlyEl?.addEventListener("change", () => {
+    appliedFilters = { ...(appliedFilters || getCurrentFilterValues()), openNowOnly: openNowOnlyEl.checked };
+    applyFilters();
+  });
 
   if (chipList) {
     chipList.addEventListener("click", (event) => {
@@ -899,7 +903,9 @@ function bindFilterEvents() {
       const key = btn.getAttribute("data-filter-key");
       if (key === "all") {
         clearFilters();
+        appliedFilters = getCurrentFilterValues();
         applyFilters();
+        document.querySelector('[data-controller~="area-picker"]')?.dispatchEvent(new Event("area-picker:sync"));
         return;
       }
 
@@ -939,6 +945,8 @@ function restoreMapState() {
 
       if (keywordEl) keywordEl.value = state.filters.keyword || "";
       if (stationEl) stationEl.value = state.filters.station || "";
+      document.getElementById("map-area-id").value = state.filters.areaId || "";
+      document.getElementById("map-area").value = state.filters.area || "";
       if (genreEl) genreEl.value = state.filters.genre || "";
       document.getElementById("map-genre-id").value = state.filters.genreId || "";
       document.querySelector('[data-controller~="genre-picker"]')?.dispatchEvent(new Event("genre-picker:sync"));
@@ -948,6 +956,7 @@ function restoreMapState() {
     }
 
     applyFilters({ preserveViewport: true });
+    document.querySelector('[data-controller~="area-picker"]')?.dispatchEvent(new Event("area-picker:sync"));
 
     if (
       state.myLocation &&
@@ -971,21 +980,26 @@ function restoreMapState() {
 
 function readMapQuery() {
   const p = new URLSearchParams(location.search);
-  const keys = {q:"map-keyword", station:"map-station", genre:"map-genre", genre_id:"map-genre-id", smoking_area:"map-smoking-area", smoking_type:"map-smoking-type"};
+  const keys = {area_id:"map-area-id", area:"map-area", q:"map-keyword", station:"map-station", genre:"map-genre", genre_id:"map-genre-id", smoking_area:"map-smoking-area", smoking_type:"map-smoking-type"};
   Object.entries(keys).forEach(([key,id]) => { document.getElementById(id).value = p.get(key) || ""; });
   document.querySelector('[data-controller~="genre-picker"]')?.dispatchEvent(new Event("genre-picker:sync"));
   const open = document.getElementById("map-open-now-only");
+  document.querySelector('[data-controller~="area-picker"]')?.dispatchEvent(new Event("area-picker:sync"));
   if (p.has("open_now_only") || p.has("open_now")) open.checked = p.get("open_now_only") !== "0" && p.get("open_now") !== "0";
 }
 function syncMapQuery() {
   const url = new URL(location.href);
-  const keys = {q:"map-keyword", station:"map-station", genre:"map-genre", genre_id:"map-genre-id", smoking_area:"map-smoking-area", smoking_type:"map-smoking-type"};
+  const keys = {area_id:"map-area-id", area:"map-area", q:"map-keyword", station:"map-station", genre:"map-genre", genre_id:"map-genre-id", smoking_area:"map-smoking-area", smoking_type:"map-smoking-type"};
   Object.entries(keys).forEach(([key,id]) => { const value = document.getElementById(id).value; value ? url.searchParams.set(key,value) : url.searchParams.delete(key); });
   url.searchParams.delete("open_now");
   url.searchParams.set("open_now_only",document.getElementById("map-open-now-only").checked ? "1" : "0");
+  if (appliedFilters) {
+    const values = { q: appliedFilters.keyword, station: appliedFilters.station, area_id: appliedFilters.areaId, area: appliedFilters.area, genre: appliedFilters.genre, genre_id: appliedFilters.genreId, smoking_area: appliedFilters.smokingArea, smoking_type: appliedFilters.smokingType };
+    Object.entries(values).forEach(([key,value]) => value ? url.searchParams.set(key,value) : url.searchParams.delete(key));
+  }
   history.replaceState(null,"",url);
 }
-window.addEventListener("popstate", () => { readMapQuery(); applyFilters({preserveViewport:true}); });
+window.addEventListener("popstate", () => { readMapQuery(); appliedFilters = getCurrentFilterValues(); applyFilters({preserveViewport:true}); });
 function initMap() {
   const mapEl = document.getElementById("map");
   if (!mapEl) return;
@@ -1026,9 +1040,10 @@ function initMap() {
   });
   bindFilterEvents();
 
-  const hasQueryFilters = ["q","station","genre","smoking_area","smoking_type","open_now_only","open_now"].some(key => initialParams.has(key));
+  const hasQueryFilters = ["area_id","area","genre_id","q","station","genre","smoking_area","smoking_type","open_now_only","open_now"].some(key => initialParams.has(key));
   const restored = hasQueryFilters ? false : restoreMapState();
   if (hasQueryFilters) readMapQuery();
+  appliedFilters = getCurrentFilterValues();
 
   mapLoadingReady = true;
   map.addListener("idle", () => applyFilters({ preserveMarkers: true }));
@@ -1039,6 +1054,10 @@ function initMap() {
   map.addListener("dragstart", leaveInitialRadius);
   map.addListener("center_changed", () => { if (firstRangeRendered) leaveInitialRadius(); });
   map.addListener("zoom_changed", () => { if (firstRangeRendered) leaveInitialRadius(); });
+  if (appliedFilters.areaId && !restored) {
+    searchSelectedArea();
+    return;
+  }
   if (!restored) {
     if (hasInitialLocation) setMyLocationMarker(initialLat, initialLng);
     else { focusNearby({lat:34.7025,lng:135.4959}); showMyLocation(); }
