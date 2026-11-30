@@ -81,8 +81,33 @@ export default class extends Controller {
   }
   escape(event) { event.preventDefault(); this.close() }
   close() { if (this.dialogTarget.open) this.dialogTarget.close() }
-  closed() { this.triggerTarget.setAttribute("aria-expanded", "false"); ++this.sequence; this.abort?.abort(); clearTimeout(this.timer); this.triggerTarget.focus({ preventScroll: true }) }
-  backdrop(event) { if (event.target === this.dialogTarget && (event.clientY < this.dialogTarget.getBoundingClientRect().top || event.clientY > this.dialogTarget.getBoundingClientRect().bottom || event.clientX < this.dialogTarget.getBoundingClientRect().left || event.clientX > this.dialogTarget.getBoundingClientRect().right)) this.close() }
+  closed() {
+    this.triggerTarget.setAttribute("aria-expanded", "false")
+    ++this.sequence; this.abort?.abort(); clearTimeout(this.timer)
+    if (!this.forwardingFocus) this.triggerTarget.focus({ preventScroll: true })
+    this.forwardingFocus = false
+  }
+  backdrop(event) {
+    if (event.target !== this.dialogTarget) return
+    const rect = this.dialogTarget.getBoundingClientRect()
+    if (event.clientY >= rect.top && event.clientY <= rect.bottom && event.clientX >= rect.left && event.clientX <= rect.right) return
+    // Closing a modal normally consumes the first click. Resolve the underlying
+    // search control after closing, and carry that same user action through.
+    this.forwardingFocus = true
+    this.close()
+    const control = document.elementFromPoint(event.clientX, event.clientY)?.closest("input, select, button")
+    const form = this.element.closest("form")
+    if (!control || !form?.contains(control) || !control.closest(".search-field") || control.disabled) {
+      this.forwardingFocus = false
+      return
+    }
+    event.preventDefault()
+    control.focus({ preventScroll: true })
+    if (control.matches("button")) control.click()
+    else if (control.matches("select")) {
+      try { control.showPicker?.() } catch (_) { /* Focus remains usable where showPicker is unsupported. */ }
+    }
+  }
   async fetchData(params) {
     return cachedChoices(this.endpointValue, params)
   }

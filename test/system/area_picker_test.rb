@@ -3,6 +3,7 @@ require_relative "../support/area_catalog_fixture"
 class AreaPickerBrowserTest < ApplicationSystemTestCase
   include AreaCatalogFixture
   setup do
+    page.driver.browser.execute_cdp("Network.setCacheDisabled", cacheDisabled: true)
     setup_area_catalog
     @shop = area_shop("小岩カフェ", address: "東京都江戸川区南小岩1-1", station: "小岩駅から100m")
     @other = area_shop("梅田居酒屋", address: "大阪府大阪市北区梅田1-1", station: "東梅田駅", genre: "居酒屋")
