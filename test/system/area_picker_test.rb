@@ -118,4 +118,27 @@ class AreaPickerBrowserTest < ApplicationSystemTestCase
     page.driver.browser.execute_cdp("Network.setExtraHTTPHeaders", headers: {})
   end
 
+  test "a slow recent choices request does not block choosing the whole area" do
+    visit root_path
+    page.execute_script(<<~JS)
+      localStorage.setItem('suelog-recent-areas-v1', JSON.stringify([#{@umeda.id}]));
+      window.originalAreaFetch = window.fetch;
+      window.fetch = function(input, options) {
+        const url = new URL(input, location.origin);
+        if (url.pathname === '/area_choices' && url.searchParams.has('ids')) {
+          window.delayedAreaRecent = true;
+          return new Promise(() => {});
+        }
+        return window.originalAreaFetch.call(window, input, options);
+      };
+    JS
+    open_picker
+    assert_selector '[data-area-picker-target="apply"]', text: "全エリアを選ぶ"
+    assert page.evaluate_script('window.delayedAreaRecent === true')
+    find('[data-area-picker-target="apply"]').click
+    assert_no_selector 'dialog[open]'
+  ensure
+    page.execute_script('if (window.originalAreaFetch) window.fetch = window.originalAreaFetch;')
+  end
+
 end
