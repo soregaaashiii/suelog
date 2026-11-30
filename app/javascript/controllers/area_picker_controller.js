@@ -87,7 +87,7 @@ export default class extends Controller {
       this.recentTarget.replaceChildren()
       if (!id) {
         this.section(this.popularTarget, this.entityName === "ジャンル" ? "人気ジャンル" : "人気エリア・主要駅", data.popular)
-        await this.loadRecent(seq).catch(() => {})
+        this.loadRecent(seq).catch(() => {})
       }
       if (seq !== this.sequence) return
       this.applyTarget.textContent = this.current ? `${this.current.name}全体を選ぶ` : "全エリアを選ぶ"
