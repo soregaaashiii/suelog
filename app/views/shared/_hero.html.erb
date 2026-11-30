@@ -86,7 +86,7 @@ end
       </div>
 
       <div class="hero__search hero__search--glass">
-        <%= form_with url: (@search_form_url || root_path), method: :get, local: true, class: "search-form" do %>
+        <%= form_with url: (@search_form_url || root_path), method: :get, local: true, class: "search-form", data: { controller: "keyword-search", action: "pointerdown->keyword-search#preserveFocus click->keyword-search#search turbo:submit-end->keyword-search#finished" } do %>
           <%= hidden_field_tag :per, (@per.presence || 30) %>
 
           <% hero_query.except("page", "commit", "per", "area", "area_id", "genre_id", "station", "q", "genre", "smoking_area", "smoking_type").each do |key, value| %>
@@ -133,7 +133,7 @@ end
             <div class="search-field search-field--with-button">
               <%= text_field_tag :q, params[:q],
                   placeholder: "キーワード（店名・住所など）",
-                  class: "search-input search-input--with-button" %>
+                  class: "search-input search-input--with-button", data: { keyword_search_target: "query", action: "compositionstart->keyword-search#compositionStart compositionend->keyword-search#compositionEnd" } %>
 
               <%= submit_tag "検索",
                   class: "search-inline-btn" %>
