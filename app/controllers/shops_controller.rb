@@ -55,7 +55,7 @@ class ShopsController < ApplicationController
 
   def show
     response.headers["Cache-Control"] = "no-store"
-    @shop = Shop.find(params[:id])
+    @shop = Shop.select(*Shop.public_display_columns).find(params[:id])
 
     track_page_view(shop: @shop)
 
@@ -431,15 +431,16 @@ class ShopsController < ApplicationController
     ranked_ids = ranked_shops.map(&:id)
     return [] if ranked_ids.empty?
 
-    display_scope = Shop.where(id: ranked_ids)
+    display_scope = Shop.select(*Shop.public_display_columns).where(id: ranked_ids)
     if radius_km
       display_scope = display_scope.near(
         [ origin_shop.latitude, origin_shop.longitude ],
         radius_km,
-        units: :km
+        units: :km,
+        select: Shop.public_display_columns.join(", ")
       )
     else
-      display_scope = display_scope.select("shops.*")
+      display_scope = display_scope.select(*Shop.public_display_columns)
     end
 
     if clicks_count_by_id.present?
@@ -481,7 +482,7 @@ class ShopsController < ApplicationController
       area_keywords << "なんば"
     end
 
-    articles = Article.published.with_attached_eyecatch.limit(30).to_a
+    articles = Article.published.select(:id, :title, :summary, :admin_note, :published_at, :created_at).with_attached_eyecatch.limit(30).to_a
 
     scored_articles =
       articles.map do |article|
