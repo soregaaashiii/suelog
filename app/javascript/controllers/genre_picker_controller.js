@@ -61,6 +61,7 @@ export default class extends AreaPickerController {
   }
   clear() { this.choose(null) }
   choose(item) {
+    this.rememberSelectionOrigin(item)
     this.valueTarget.value = item?.id || ""
     this.legacyTarget.value = ""
     this.selectedValue = item || {}

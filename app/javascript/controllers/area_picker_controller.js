@@ -76,6 +76,11 @@ export default class extends Controller {
     this.queryTarget.value = ""
     this.dialogTarget.showModal()
     this.triggerTarget.setAttribute("aria-expanded", "true")
+    this.shortcutSelectionId = this.selectedValue.shortcut ? this.selectedValue.id : null
+    try {
+      const origin = JSON.parse(sessionStorage.getItem(`${this.recentStorageKey}-origin`) || "null")
+      if (origin?.id === this.selectedValue.id && origin.shortcut) this.shortcutSelectionId = origin.id
+    } catch (_) {}
     this.load(this.selectedValue.id || null, false)
     if (matchMedia("(min-width: 641px) and (pointer: fine)").matches) this.queryTarget.focus({ preventScroll: true })
   }
@@ -121,11 +126,12 @@ export default class extends Controller {
       const data = await this.fetchData({ parent: id, trail: trail.join(",") })
       if (seq !== this.sequence) return
       this.current = data.current
-      this.browsePath = data.breadcrumbs
+      const path = data.current?.id === this.shortcutSelectionId ? [data.current] : data.breadcrumbs
+      this.browsePath = path
       if (chooseLeaf && !data.children.length && data.current) return this.choose(data.current)
       // A one-choice administrative step is skipped, but remains reachable in breadcrumbs.
       if (id && skip && data.children.length === 1 && ["region", "prefecture", "municipality"].includes(data.children[0].kind)) return this.load(data.children[0].id, true, chooseLeaf, data.breadcrumbs.map(item => item.id))
-      this.renderBreadcrumbs(data.breadcrumbs)
+      this.renderBreadcrumbs(path)
       this.choicesTarget.replaceChildren(...data.children.map(item => this.choice(item, false)))
       this.choicesTarget.classList.toggle("area-picker__choices--roots", !id)
       this.choicesTitleTarget.textContent = id ? "さらに絞り込む" : "地域から探す"
@@ -153,7 +159,7 @@ export default class extends Controller {
     count.textContent = `${item.count || 0}件${direct ? "" : " ›"}`
     button.append(text, count)
     button.addEventListener("click", () => {
-      if (direct) this.choose(item)
+      if (direct) this.choose({ ...item, shortcut: true })
       else this.openChild(item)
     })
     return button
@@ -211,7 +217,14 @@ export default class extends Controller {
   }
   enter(event) { event.preventDefault(); clearTimeout(this.timer); if (this.queryTarget.value.trim()) this.runSearch(this.queryTarget.value.trim()) }
   apply() { this.choose(this.current) }
+  rememberSelectionOrigin(item) {
+    try {
+      sessionStorage.setItem(`${this.recentStorageKey}-origin`, JSON.stringify({ id: item?.id || null,
+        shortcut: !!item?.shortcut || (!!item && item.id === this.shortcutSelectionId) }))
+    } catch (_) {}
+  }
   choose(item) {
+    this.rememberSelectionOrigin(item)
     this.valueTarget.value = item?.id || ""
     this.stationTarget.value = ""; this.legacyTarget.value = ""
     this.selectedValue = item || {}
