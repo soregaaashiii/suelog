@@ -4,7 +4,7 @@ class Admin::ArticlesController < Admin::BaseController
 before_action :set_article, only: [:show, :edit, :update, :destroy]
 
 def index
-@articles = Article.with_attached_eyecatch.order(created_at: :desc)
+@articles = Article.select(:id, :title, :slug, :published, :published_at, :created_at).with_attached_eyecatch.order(created_at: :desc)
 end
 
 def show
@@ -16,6 +16,7 @@ end
 
 def create
 @article = Article.new(article_params)
+@article.defer_aicoo_activity_delivery = true
 
 if @article.save
 redirect_to admin_articles_path, notice: "記事を作成しました"
@@ -28,6 +29,7 @@ def edit
 end
 
 def update
+@article.defer_aicoo_activity_delivery = true
 if @article.update(article_params)
 redirect_to admin_articles_path, notice: "記事を更新しました"
 else
@@ -36,6 +38,7 @@ end
 end
 
 def destroy
+@article.defer_aicoo_activity_delivery = true
 @article.destroy!
 redirect_to admin_articles_path, notice: "記事を削除しました"
 end
