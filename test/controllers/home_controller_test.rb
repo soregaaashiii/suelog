@@ -135,6 +135,36 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ "新着30" ], rendered_shop_names
   end
 
+  test "visible reviews reuse ranking aggregates without a second reviews join" do
+    id = insert_shops(shop_attributes(name: "集計再利用" )).first
+    insert_reviews(review_attributes(shop_id: id, rating: 5))
+    queries = []
+    ActiveSupport::Notifications.subscribed(->(*args) { queries << args.last[:sql] }, "sql.active_record") do
+      get root_url, headers: request_headers
+    end
+    assert_response :success
+    assert_equal ["集計再利用"], rendered_shop_names
+    assert_equal 1, queries.count { |sql| sql.include?('JOIN "reviews"') }
+    get root_url(page: 999), headers: request_headers
+    assert_equal ["集計再利用"], rendered_shop_names
+  end
+
+  test "partial recommended selection matches complete sorting across page boundaries" do
+    controller = HomeController.new
+    records = Array.new(1001) do |i|
+      HomeController::ListingRankedShop.new({ "id" => i + 1, "avg_rating" => i % 6, "reviews_count" => i % 8,
+        "created_at_sort" => i % 11, "confirmed_on_sort" => i % 3, "non_smoking_priority" => i % 2 })
+    end.shuffle(random: Random.new(123))
+    open_map = records.to_h { |shop| [shop.id, shop.id.even?] }
+    HomeController::SORT_OPTIONS.each do |sort|
+      full = controller.send(:sort_shop_records, records, sort, open_map)
+      [30, 60, 100, 1000, 1100].each do |limit|
+        partial = controller.send(:sort_shop_records, records, sort, open_map, limit: limit)
+        assert_equal full.first(limit).map(&:id), partial.map(&:id), "#{sort}: #{limit}"
+      end
+    end
+  end
+
   test "renders the empty state when no shops exist" do
     get root_url, headers: request_headers
 

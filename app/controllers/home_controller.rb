@@ -582,37 +582,28 @@ end
 
   records.select! { |shop| open_now_map[shop.id] } if @open_now_only
   recommendation = ShopRecommendationScore.new(base.select(:id)) if @current_sort == "recommended" && records.any?
-  records = sort_shop_records(records, @current_sort, open_now_map, recommendation: recommendation)
-
   @total_shops_count = Shop.public_listing.count
   @shops_count = records.size
 
-  requested_page = params[:page].to_i
-  requested_page = 1 if requested_page < 1
-
-  paginated = Kaminari.paginate_array(records).page(requested_page).per(@per)
-
-  if paginated.total_pages.positive? && requested_page > paginated.total_pages
-    paginated = Kaminari.paginate_array(records).page(1).per(@per)
-  end
+  requested_page = [params[:page].to_i, 1].max
+  total_pages = (@shops_count.to_f / @per).ceil
+  requested_page = 1 if total_pages.positive? && requested_page > total_pages
+  offset = (requested_page - 1) * @per
+  ranked = sort_shop_records(records, @current_sort, open_now_map, recommendation: recommendation, limit: offset + @per)
+  page_items = ranked.slice(offset, @per) || []
+  paginated = Kaminari.paginate_array(page_items, total_count: @shops_count, limit: @per, offset: offset)
 
   page_ids = paginated.map(&:id)
-  page_records = Shop
-    .where(id: page_ids)
-    .left_joins(:reviews)
-    .preload(
-      food_photos_attachments: :blob,
-      interior_photos_attachments: :blob,
-      exterior_photos_attachments: :blob,
-      menu_photos_attachments: :blob
-    )
-    .select(
-      *Shop.public_display_columns,
-      "COALESCE(AVG(CASE WHEN reviews.approved THEN reviews.rating END), 0) AS avg_rating",
-      "COALESCE(SUM(CASE WHEN reviews.approved THEN 1 ELSE 0 END), 0) AS reviews_count",
-      "MAX(CASE WHEN reviews.approved THEN reviews.created_at END) AS latest_review_at"
-    )
-    .group("shops.id")
+  # Review aggregates already belong to the ranking rows. Keep the same aliases
+  # without joining and aggregating the reviews a second time for display.
+  statistics = %w[avg_rating reviews_count latest_review_at].map do |column|
+    cases = page_items.map { |item| "WHEN #{item.id.to_i} THEN #{Shop.connection.quote(item[column])}" }.join(" ")
+    cases.present? ? "CASE shops.id #{cases} END AS #{column}" : "NULL AS #{column}"
+  end
+  page_records = Shop.where(id: page_ids)
+    .preload(food_photos_attachments: :blob, interior_photos_attachments: :blob,
+      exterior_photos_attachments: :blob, menu_photos_attachments: :blob)
+    .select(*Shop.public_display_columns, *statistics)
     .index_by(&:id)
 
   @open_now_map = open_now_map.slice(*page_ids)
@@ -719,8 +710,8 @@ end
          .strip
   end
 
-  def sort_shop_records(records, sort_key, open_now_map = {}, recommendation: nil)
-  records.sort_by do |shop|
+  def sort_shop_records(records, sort_key, open_now_map = {}, recommendation: nil, limit: nil)
+  sort_key_for = lambda do |shop|
     avg_rating = shop[:avg_rating].to_f
     reviews_count = shop[:reviews_count].to_i
     created_at_i = shop[:created_at_sort].to_i
@@ -740,6 +731,11 @@ end
     end
     [ shop[:non_smoking_priority].to_i, *sort_values ]
   end
+  # Recommended keys end with a unique ID, so partial selection has identical
+  # ordering. Preserve full-sort tie behavior for the other legacy sort modes.
+  return records.min_by(limit, &sort_key_for) if limit && sort_key == "recommended"
+  sorted = records.sort_by(&sort_key_for)
+  limit ? sorted.first(limit) : sorted
 end
 
   def umeda_nav_links
