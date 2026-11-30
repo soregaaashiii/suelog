@@ -258,6 +258,7 @@ let infoWindow;
 let markers = [];
 let markerGroups = null;
 let lastMapResponse = null;
+let aggregateMarkers = new Map();
 let myLocationMarker = null;
 let initialSearchCenter = null;
 let initialSearchCircle = null;
@@ -452,6 +453,8 @@ function clusterMarker({ count, position }) {
 
 function clearMarkers() {
   lastMapResponse = null;
+  aggregateMarkers.forEach(marker => marker.setMap(null));
+  aggregateMarkers.clear();
   if (markerGroups) markerGroups.clearMarkers();
   else markers.forEach((marker) => marker.setMap(null));
   markers = [];
@@ -491,6 +494,34 @@ function renderMarkers(shops) {
     markerGroups.render();
   } else existing.forEach(marker => marker.setMap(null));
   updateVisibleCount(shops.length);
+}
+
+function renderAggregateMarkers(clusters) {
+  const previous = aggregateMarkers;
+  aggregateMarkers = new Map();
+  clusters.forEach(cluster => {
+    let marker = previous.get(cluster.id);
+    previous.delete(cluster.id);
+    if (marker && marker.clusterData.count !== cluster.count) { marker.setMap(null); marker = null; }
+    if (!marker) {
+      marker = clusterMarker({ count: cluster.count, position: { lat: cluster.lat, lng: cluster.lng } });
+      marker.setMap(map);
+      marker.addListener("click", () => {
+        const area = marker.clusterData;
+        if (area.south === area.north && area.west === area.east) {
+          map.setCenter({ lat: area.lat, lng: area.lng });
+          map.setZoom(Math.min(map.getZoom() + 2, 18));
+        } else {
+          map.fitBounds(new google.maps.LatLngBounds({ lat: area.south, lng: area.west }, { lat: area.north, lng: area.east }), 60);
+        }
+      });
+    } else if (marker.clusterData.lat !== cluster.lat || marker.clusterData.lng !== cluster.lng) {
+      marker.setPosition({ lat: cluster.lat, lng: cluster.lng });
+    }
+    marker.clusterData = cluster;
+    aggregateMarkers.set(cluster.id, marker);
+  });
+  previous.forEach(marker => marker.setMap(null));
 }
 
 function fitMarkersToBounds() {
@@ -660,11 +691,15 @@ function renderMapResponse(data) {
   filteredShops = allShops;
   if (lastMapResponse !== data) {
     renderMarkers(allShops);
-    renderQuickActions(allShops);
+    renderAggregateMarkers(data.clusters || []);
+    renderQuickActions(data.quick_shops || allShops);
     lastMapResponse = data;
   }
-  updateVisibleCount(allShops.length);
-  setStatus(allShops.length ? `この範囲に${allShops.length}店舗があります。数字の丸はまとめた店舗数です。` : "この範囲では条件に一致する店舗がありません。地図を移動・縮小して範囲を広げられます。");
+  const total = data.total ?? allShops.length;
+  updateVisibleCount(total);
+  const quickCount = document.getElementById("map-quick-actions-count");
+  if (quickCount) quickCount.textContent = `${total}件表示中`;
+  setStatus(total ? `この範囲に${total}店舗があります。数字の丸はまとめた店舗数です。` : "この範囲では条件に一致する店舗がありません。地図を移動・縮小して範囲を広げられます。");
 }
 
 function applyFilters({ preserveMarkers = false } = {}) {
@@ -687,7 +722,7 @@ function applyFilters({ preserveMarkers = false } = {}) {
     if (!bounds) return;
     const ne = bounds.getNorthEast(), sw = bounds.getSouthWest();
     const filters = getCurrentFilterValues();
-    const query = new URLSearchParams({south:sw.lat(),west:Math.max(-180,sw.lng()),north:ne.lat(),east:Math.min(180,ne.lng()),
+    const query = new URLSearchParams({zoom: map.getZoom(), south:sw.lat(),west:Math.max(-180,sw.lng()),north:ne.lat(),east:Math.min(180,ne.lng()),
       q:filters.keyword,station:filters.station,genre:filters.genre,genre_id:filters.genreId,smoking_area:filters.smokingArea,smoking_type:filters.smokingType,open_now_only:filters.openNowOnly ? "1":"0"});
     if (initialSearchCenter) {
       query.set("center_lat", initialSearchCenter.lat);

@@ -14,6 +14,14 @@ function harness() {
   const requests = [];
   let map;
   let sequence = 0;
+  const renderedMarkers = [];
+  class Marker {
+    constructor(options) { this.options=options;this.events={};renderedMarkers.push(this); }
+    setMap(map) { this.map=map; }
+    addListener(name, fn) { this.events[name]=fn; }
+    setPosition(position) { this.options.position=position; }
+    setIcon(icon) { this.options.icon=icon; }
+  }
   const point = p => ({lat:()=>p.lat, lng:()=>p.lng});
   const node = id => {
     if (!nodes.has(id)) nodes.set(id, {value:'',checked:false,style:{setProperty(){}},setAttribute(){},selectedOptions:[],addEventListener(){},textContent:'',innerHTML:''});
@@ -40,13 +48,13 @@ function harness() {
     navigator:{geolocation:{getCurrentPosition(ok, fail){fail();}}},
     sessionStorage:{getItem(){return null;}}, URL,URLSearchParams,AbortController,console,
     markerClusterer:{MarkerClusterer:class {clearMarkers(){} removeMarkers(){} addMarkers(){} render(){}},SuperClusterAlgorithm:class {}},
-    google:{maps:{ControlPosition:{RIGHT_BOTTOM:"rightBottom"},Map:MapMock,LatLngBounds:Bounds,InfoWindow:class {},Circle:class {setMap(){}},SymbolPath:{CIRCLE:'circle'}}},
+    google:{maps:{Marker,Size:class {},Point:class {},ControlPosition:{RIGHT_BOTTOM:"rightBottom"},Map:MapMock,LatLngBounds:Bounds,InfoWindow:class {},Circle:class {setMap(){}},SymbolPath:{CIRCLE:'circle'}}},
     setTimeout(fn){const id=++sequence; timers.set(id,fn);return id;},clearTimeout(id){timers.delete(id);},
     fetch(url, options) {return new Promise((resolve,reject)=>{requests.push({url,signal:options.signal,resolve,reject});});}
   };
   vm.runInNewContext(source,context);
   context.window.initMap();
-  return {context,nodes,requests,get map(){return map;},
+  return {context,nodes,requests,renderedMarkers,get map(){return map;},
     flush(){const fn=[...timers.values()].at(-1);timers.clear();return fn?.();},
     reply(request,data={shops:[],badges:{},clusters:[],total:0}){request.resolve({ok:true,json:async()=>data});}
   };
@@ -57,7 +65,8 @@ test('initial view covers an 800m radius and loads only the requested bounds',as
   assert.ok(Math.abs((h.map.bounds.ne.lat-h.map.bounds.sw.lat)*111320-1600)<0.01);
   const pending=h.flush();
   const request=h.requests[0];
-  assert.ok(request.url.startsWith('/map.json?south='));
+  assert.equal(new URL(request.url,'https://example.test').pathname,'/map.json');
+  assert.ok(new URL(request.url,'https://example.test').searchParams.has('south'));
   assert.equal(new URL(request.url,"https://example.test").searchParams.get("radius"),"800");
   h.reply(request);await pending;
   assert.match(h.nodes.get('map-status').textContent,/この範囲では/);
@@ -98,4 +107,23 @@ test('map exposes current location in fullscreen controls and enables gesture zo
   assert.equal(h.map.options.gestureHandling,'greedy');
   assert.equal(h.map.options.scrollwheel,true);
   assert.equal(h.map.controls.rightBottom[0],h.nodes.get('show-my-location-btn'));
+});
+
+
+test('broad view renders exact server counts and clicking a group zooms to its stores',async()=>{
+  const h=harness(); h.map.zoom=10;
+  const pending=h.flush();
+  assert.equal(new URL(h.requests[0].url,'https://example.test').searchParams.get('zoom'),'10');
+  h.reply(h.requests[0],{shops:[],quick_shops:[],badges:{},total:500,clusters:[{id:'cell',count:500,lat:34.7,lng:135.5,south:34.69,north:34.71,west:135.49,east:135.51}]});
+  await pending;
+  assert.equal(h.renderedMarkers.length,1);
+  assert.match(h.renderedMarkers[0].options.title,/500店舗/);
+  assert.equal(h.nodes.get('visible-shops-count').textContent,'500');
+  assert.match(h.nodes.get('map-status').textContent,/500店舗/);
+  h.renderedMarkers[0].events.click();
+  assert.equal(h.map.bounds.sw.lat,34.69);
+  assert.equal(h.map.bounds.ne.lng,135.51);
+  h.map.events.idle();const next=h.flush();
+  h.reply(h.requests[1],{shops:[],quick_shops:[],badges:{},total:0,clusters:[]});await next;
+  assert.equal(h.renderedMarkers[0].map,null,'old groups are removed after filters/range change');
 });

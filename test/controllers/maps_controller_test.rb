@@ -120,6 +120,32 @@ class MapsControllerTest < ActionDispatch::IntegrationTest
     assert_operator data["total"], :>=, 351
   end
 
+  test "broad view transfers cluster counts instead of every detailed shop without losing any store" do
+    Shop.update_all(approved: false)
+    now = Time.current
+    rows = 500.times.map { |i| { name: "広域#{i}", address: "大阪市", approved: true, latitude: 34.704, longitude: 135.494,
+      smoking_type: Shop.smoking_types.fetch(i.even? ? "both_ok" : "electronic_only"), created_at: now, updated_at: now } }
+    Shop.insert_all!(rows)
+    bounds = { south: 34.70, west: 135.49, north: 34.71, east: 135.50 }
+    get map_url(format: :json), params: bounds.merge(zoom: 18)
+    assert_response :success
+    full = response.parsed_body
+    full_bytes = response.body.bytesize
+    assert_equal 500, full["shops"].size
+    get map_url(format: :json), params: bounds.merge(zoom: 10)
+    assert_response :success
+    broad = response.parsed_body
+    assert_equal 500, broad["total"]
+    assert_equal 500, broad["shops"].size + broad["clusters"].sum { |c| c["count"] }
+    assert_empty broad["shops"]
+    assert_equal full["shops"].first(6), broad["quick_shops"]
+    assert_operator response.body.bytesize, :<, full_bytes / 10
+    puts "MAP_PAYLOAD_PROFILE full_bytes=#{full_bytes} broad_bytes=#{response.body.bytesize}"
+    get map_url(format: :json), params: bounds.merge(zoom: 10, smoking_type: "electronic_only")
+    assert_equal 250, response.parsed_body["total"]
+    assert_equal 250, response.parsed_body["clusters"].sum { |c| c["count"] }
+  end
+
   test "initial radius excludes shops outside 800m even on wide screens" do
     base = { address: "大阪市", genre: "カフェ", last_confirmed_on: Date.current, approved: true, longitude: 135.4959 }
     near = Shop.create!(base.merge(name: "近い店", latitude: 34.704))

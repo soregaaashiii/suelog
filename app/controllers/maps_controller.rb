@@ -57,12 +57,16 @@ class MapsController < ApplicationController
         (params[:open_now_only] != "1" || open_now_for(shop))
     end
     total = @shops.size
-    # Share identical icon markup instead of repeating it for every map record.
+    partition = MapShopClusters.call(@shops, zoom: params[:zoom])
+    individuals = partition.fetch(:shops)
+    clusters = partition.fetch(:clusters)
+    quick_shops = clusters.any? ? @shops.first(6) : []
+    # Generate detailed data only for visible individual pins and the six action cards.
     @map_smoking_badges_payload = {}
-    @map_shops_payload = @shops.map do |shop|
+    payload_by_id = (individuals + quick_shops).uniq(&:id).to_h do |shop|
       badge_key = (shop.advanced_smoking_schedules? || shop.smoking_seat_locations?) ? "schedule:#{shop.id}" : [ shop.smoking_area, shop.smoking_type ].join(":")
       @map_smoking_badges_payload[badge_key] ||= ((shop.advanced_smoking_schedules? || shop.smoking_seat_locations?) ? helpers.refine_shop_smoking_badges(shop) : helpers.refine_smoking_badges(shop.smoking_area, shop.smoking_type)).to_s
-      {
+      [shop.id, {
         id: shop.id,
         name: shop.name.to_s,
         address: shop.address.to_s,
@@ -86,9 +90,11 @@ class MapsController < ApplicationController
         map_url: map_track_url_for(shop),
         booking_label: booking_label_for(shop),
         booking_url: booking_track_url_for(shop)
-      }
+      }]
     end
-    render json: { shops: @map_shops_payload, badges: @map_smoking_badges_payload, clusters: [], total: total }
+    @map_shops_payload = individuals.map { |shop| payload_by_id.fetch(shop.id) }
+    render json: { shops: @map_shops_payload, quick_shops: clusters.any? ? quick_shops.map { |shop| payload_by_id.fetch(shop.id) } : nil,
+      badges: @map_smoking_badges_payload, clusters: clusters, total: total }
   end
 
   private
