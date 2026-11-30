@@ -1,9 +1,9 @@
 module AffiliateClicks
   class Destination
     PROVIDERS = %w[custom hotpepper tabelog gurunavi].freeze
-    def self.booking_url(shop, provider)
+    def self.booking_url(shop, provider, hidden_providers: nil)
       return unless PROVIDERS.include?(provider) && shop.approved? && !shop.confirmed_non_smoking?
-      return if BookingProviderSetting.hidden_providers.intersect?(["all", provider])
+      return if (hidden_providers || BookingProviderSetting.hidden_providers).intersect?(["all", provider])
       return if provider != "custom" && shop.public_send("hide_#{provider}_booking_button?")
       url = provider == "custom" ? shop.custom_affiliate_url : shop.public_send("#{provider}_affiliate_url").presence || shop.public_send("#{provider}_url")
       url if safe?(url)
