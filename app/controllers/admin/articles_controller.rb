@@ -11,7 +11,7 @@ def show
 end
 
 def new
-@article = Article.new(published: false)
+@article = Article.new(published: false, body: "<p>[sidebar_links]</p><p><br></p>")
 end
 
 def create
