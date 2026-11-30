@@ -48,7 +48,7 @@ class MapsController < ApplicationController
     keywords = ShopKeywordSearch.tokens(params[:q])
     stations = ShopKeywordSearch.tokens(params[:station])
     @shops.select! do |shop|
-      target = ShopKeywordSearch.document([shop.name, shop.address, genre_label_for(shop), shop.nearest_station])
+      target = ShopKeywordSearch.document([shop.name, shop.address, genre_label_for(shop), shop.nearest_station]) if keywords.any?
       keywords.all? { |word| word.present? && target.include?(word) } &&
         (params[:station].blank? || stations.all? { |word| word.present? && ShopKeywordSearch.normalize(shop.nearest_station).include?(word) }) &&
         (@resolved_legacy_genre || params[:genre_id].present? || params[:genre].blank? || genre_candidates_for(shop).include?(params[:genre]) || (params[:genre] == "その他" && shop.genre == "その他")) &&
@@ -113,7 +113,13 @@ class MapsController < ApplicationController
   end
 
   def booking_provider_for(shop)
-    AffiliateClicks::Destination::PROVIDERS.find { |provider| AffiliateClicks::Destination.booking_url(shop, provider).present? }
+    @booking_provider_cache ||= {}
+    @booking_provider_cache.fetch(shop.id) do
+      hidden = (@hidden_booking_providers ||= BookingProviderSetting.hidden_providers)
+      @booking_provider_cache[shop.id] = AffiliateClicks::Destination::PROVIDERS.find do |provider|
+        AffiliateClicks::Destination.booking_url(shop, provider, hidden_providers: hidden).present?
+      end
+    end
   end
 
   def booking_track_url_for(shop)

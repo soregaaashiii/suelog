@@ -7,6 +7,7 @@ function harness() {
   const template = readFileSync(new URL('../../app/views/maps/index.html.erb', import.meta.url), 'utf8');
   const source = template.match(/<script>\s*([\s\S]*?)<\/script>/)[1]
     .replace(/<%=.*?%>/g, '[]')
+    .replace('function renderMarkers(shops) {', 'function renderMarkers(shops) { window.markerRenderCount = (window.markerRenderCount || 0) + 1;')
     .replace('window.initMap = initMap;', 'window.initMap = initMap; window.testing = {applyFilters};');
   const nodes = new Map();
   const timers = new Map();
@@ -60,8 +61,10 @@ test('initial view covers an 800m radius and loads only the requested bounds',as
   assert.equal(new URL(request.url,"https://example.test").searchParams.get("radius"),"800");
   h.reply(request);await pending;
   assert.match(h.nodes.get('map-status').textContent,/この範囲では/);
+  assert.equal(h.context.window.markerRenderCount,1);
   h.map.events.idle();await h.flush();
   assert.equal(h.requests.length,1,'same viewport is reused from the short-lived cache');
+  assert.equal(h.context.window.markerRenderCount,1,'identical cached results do not redraw map pins');
 });
 
 test('movement cancels old requests and stale results cannot replace the new range',async()=>{

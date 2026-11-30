@@ -66,6 +66,25 @@ class MapsControllerTest < ActionDispatch::IntegrationTest
     assert_includes payload.fetch("map_url"), "kind=map_click"
 
   end
+  test "booking visibility is loaded once for an entire map response and changes apply next request" do
+    Shop.update_all(approved: false)
+    now = Time.current
+    Shop.insert_all!(Array.new(20) { |i| { name: "軽量マップ#{i}", address: "大阪市", approved: true, latitude: 34.704,
+      longitude: 135.494, tabelog_url: "https://tabelog.com/test/#{i}", created_at: now, updated_at: now } })
+    bounds = { south: 34.70, west: 135.49, north: 34.71, east: 135.50 }
+    queries = []
+    ActiveSupport::Notifications.subscribed(->(*args) { queries << args.last[:sql] }, "sql.active_record") do
+      get map_url(format: :json), params: bounds
+    end
+    assert_response :success
+    assert_equal 20, response.parsed_body["shops"].size
+    assert_equal 1, queries.count { |sql| sql.include?('FROM "booking_provider_settings"') }
+    assert response.parsed_body["shops"].all? { |row| row["booking_url"].present? }
+    BookingProviderSetting.find_or_initialize_by(provider: "all").update!(hidden: true)
+    get map_url(format: :json), params: bounds
+    assert response.parsed_body["shops"].all? { |row| row["booking_url"].nil? }
+  end
+
   test "HTML defers shop data and JSON requires a valid bounded viewport" do
     get map_url
     assert_response :success
