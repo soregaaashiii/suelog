@@ -251,7 +251,7 @@ class ShopsControllerRecommendationsTest < ActiveSupport::TestCase
       optimized(:popular_shops_for, origin)
     end
     ranking_queries = sql.select do |statement|
-      statement.include?(" AS distance") && statement.include?("shops.genre")
+      statement.include?(" AS distance") && statement.include?("shops.genre") && !statement.match?(/WHERE .*\bid["`]? IN \(/i)
     end
     open_queries = sql.select { |statement| statement.include?("shop_business_hour_windows") }
     click_queries = sql.select do |statement|

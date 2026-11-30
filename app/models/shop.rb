@@ -29,6 +29,11 @@ class Shop < ApplicationRecord
            inverse_of: :shop
 
   # ===== ActiveStorage =====
+  # Import source and normalized search documents are not rendered publicly.
+  def self.public_display_columns
+    (column_names - %w[raw_import_text keyword_search_text keyword_station_text]).map { |column| "shops.#{column}" }
+  end
+
   has_many_attached :food_photos
   has_many_attached :interior_photos
   has_many_attached :exterior_photos

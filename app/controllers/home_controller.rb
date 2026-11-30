@@ -607,7 +607,7 @@ end
       menu_photos_attachments: :blob
     )
     .select(
-      *(Shop.column_names - %w[raw_import_text]).map { |column| "shops.#{column}" },
+      *Shop.public_display_columns,
       "COALESCE(AVG(CASE WHEN reviews.approved THEN reviews.rating END), 0) AS avg_rating",
       "COALESCE(SUM(CASE WHEN reviews.approved THEN 1 ELSE 0 END), 0) AS reviews_count",
       "MAX(CASE WHEN reviews.approved THEN reviews.created_at END) AS latest_review_at"
