@@ -89,7 +89,7 @@ end
         <%= form_with url: (@search_form_url || root_path), method: :get, local: true, class: "search-form", data: { controller: "keyword-search", action: "pointerdown->keyword-search#preserveFocus click->keyword-search#search turbo:submit-end->keyword-search#finished" } do %>
           <%= hidden_field_tag :per, (@per.presence || 30) %>
 
-          <% hero_query.except("page", "commit", "per", "area", "area_id", "genre_id", "station", "q", "genre", "smoking_area", "smoking_type").each do |key, value| %>
+          <% hero_query.except("page", "commit", "per", "area", "area_id", "genre_id", "station", "q", "genre", "smoking_area", "smoking_type", "open_now_only", "open_now").each do |key, value| %>
             <% Array(value).each do |item| %><%= hidden_field_tag key, item %><% end %>
           <% end %>
 
@@ -138,6 +138,13 @@ end
               <%= submit_tag "検索",
                   class: "search-inline-btn" %>
             </div>
+          </div>
+          <div class="map-open-now-row">
+            <label class="map-open-now-toggle">
+              <%= hidden_field_tag :open_now_only, "0", id: nil %>
+              <%= check_box_tag :open_now_only, "1", @open_now_only, onchange: "this.form.requestSubmit()" %>
+              <span>営業中のみ表示</span>
+            </label>
           </div>
         <% end %>
 

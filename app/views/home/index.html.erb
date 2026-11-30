@@ -145,7 +145,7 @@
     </div>
 
     <% current_query = (@listing_query || {}).dup %>
-    <% sort_base_params = current_query.except("sort", "open_now_only", "per") %>
+    <% sort_base_params = current_query.except("sort", "open_now_only", "open_now", "per") %>
 
     <div class="panel" style="margin-bottom:16px;">
       <div style="font-size:13px; color:#666; font-weight:700; margin-bottom:12px;">
@@ -188,10 +188,7 @@
           </div>
         </div>
 
-        <label style="display:inline-flex; align-items:center; gap:8px; font-size:14px; color:#333; margin-top:12px;">
-          <%= check_box_tag :open_now_only, "1", @open_now_only, onchange: "this.form.requestSubmit()" %>
-          <span>営業中のみ</span>
-        </label>
+        <%= hidden_field_tag :open_now_only, (@open_now_only ? "1" : "0"), id: nil %>
       <% end %>
 
       <% if (@current_sort.present? && @current_sort != "recommended") || @open_now_only || (@per.present? && @per.to_i != 30) %>
