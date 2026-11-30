@@ -2761,6 +2761,7 @@ background: #fff;
 
 .map-open-now-row {
 margin-top: 12px;
+text-align: left;
 }
 
 .map-open-now-toggle {
