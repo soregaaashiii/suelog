@@ -38,6 +38,7 @@ function harness() {
     history:{replaceState(){}},document:{getElementById:node,addEventListener(){}},
     navigator:{geolocation:{getCurrentPosition(ok, fail){fail();}}},
     sessionStorage:{getItem(){return null;}}, URL,URLSearchParams,AbortController,console,
+    markerClusterer:{MarkerClusterer:class {clearMarkers(){} removeMarkers(){} addMarkers(){} render(){}},SuperClusterAlgorithm:class {}},
     google:{maps:{ControlPosition:{RIGHT_BOTTOM:"rightBottom"},Map:MapMock,LatLngBounds:Bounds,InfoWindow:class {},Circle:class {setMap(){}},SymbolPath:{CIRCLE:'circle'}}},
     setTimeout(fn){const id=++sequence; timers.set(id,fn);return id;},clearTimeout(id){timers.delete(id);},
     fetch(url, options) {return new Promise((resolve,reject)=>{requests.push({url,signal:options.signal,resolve,reject});});}

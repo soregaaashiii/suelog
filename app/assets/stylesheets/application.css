@@ -3819,3 +3819,8 @@ trix-editor figure:has(.article-table), .article-body figure:has(.article-table)
 .genre-picker [data-genre-picker-target="popular"], .genre-picker [data-genre-picker-target="recent"] { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
 .genre-picker [data-genre-picker-target="popular"] h3, .genre-picker [data-genre-picker-target="recent"] h3 { grid-column:1/-1; }
 .genre-picker [data-genre-picker-target="popular"] .area-picker__choice, .genre-picker [data-genre-picker-target="recent"] .area-picker__choice { margin:0;padding:10px; }
+
+/* A count and a unit distinguish grouped shops from a single shop pin. */
+.map-cluster-guide { display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:13px;line-height:1.6;color:var(--text,#333); }
+.map-cluster-guide__sample { display:flex;flex:none;flex-direction:column;align-items:center;justify-content:center;width:48px;height:48px;border:4px solid #6b5b31;border-radius:50%;background:#dfc16f;color:#17140b;font-size:18px;font-weight:700;line-height:1.1; }
+.map-cluster-guide__sample span { font-size:10px;margin-top:2px; }

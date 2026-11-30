@@ -1,0 +1,5 @@
+@googlemaps/markerclusterer 2.6.2
+Source: https://github.com/googlemaps/js-markerclusterer
+Distribution: https://registry.npmjs.org/@googlemaps/markerclusterer/-/markerclusterer-2.6.2.tgz
+License: Apache-2.0 (see markerclusterer.LICENSE)
+Vendored UMD build so map clustering needs no additional third-party CDN request.

@@ -14,7 +14,9 @@ test('viewport refresh keeps the selected marker and uses updated shop data', ()
     setIcon() {}
     setMap(value) { if (value === null) removed.push(this); }
   }
-  const context = { markers: [], map: {}, google: { maps: { Marker } }, markerIconFor: () => ({}), updateVisibleCount() {}, buildInfoHtml: shop => shop.name, infoWindow: { setContent(value) { this.content = value; }, open(options) { this.options = options; } } };
+  const grouped = [];
+  const markerGroups = { addMarkers(rows) { grouped.push(...rows); }, removeMarkers(rows) { rows.forEach(marker => marker.setMap(null)); }, render() {} };
+  const context = { markerGroups, markers: [], map: {}, google: { maps: { Marker } }, markerIconFor: () => ({}), updateVisibleCount() {}, buildInfoHtml: shop => shop.name, infoWindow: { setContent(value) { this.content = value; }, open(options) { this.options = options; } } };
   vm.createContext(context); vm.runInContext(code, context);
   context.renderMarkers([{ id: 1, name: '店舗A', lat: 1, lng: 1 }]);
   const selected = context.markers[0]; selected.click();
@@ -26,5 +28,6 @@ test('viewport refresh keeps the selected marker and uses updated shop data', ()
   selected.click(); assert.equal(context.infoWindow.content, '店舗A更新');
   context.renderMarkers([{ id: 2, name: '店舗B', lat: 2, lng: 2 }]);
   assert.deepEqual(removed, [selected]);
+  assert.equal(grouped.length, 2, "retained shop pins are not recreated or re-added to clustering");
   assert.match(source, /idle", \(\) => applyFilters\(\{ preserveMarkers: true \}\)/);
 });

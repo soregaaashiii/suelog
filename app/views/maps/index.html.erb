@@ -109,6 +109,7 @@ map_shops = @shops.select { |s| s.latitude.present? && s.longitude.present? }
   #map .gm-style-iw-c { padding:4px !important; }
   #map .gm-style-iw-d { overflow:auto !important; }
 </style>
+<p class="map-cluster-guide"><span class="map-cluster-guide__sample" aria-hidden="true">12<span>店舗</span></span><span><strong>数字の丸は、近くの店舗をまとめた表示です。</strong><br>丸を押すか地図を拡大すると、店舗ごとのピンに分かれます。</span></p>
 <div id="map" style="width:100%; height:70vh; min-height:520px; border:1px solid #ddd; border-radius:12px;"></div>
 
 <section class="map-quick-actions" aria-labelledby="map-quick-actions-title">
@@ -246,6 +247,7 @@ map_shops = @shops.select { |s| s.latitude.present? && s.longitude.present? }
 }
 </style>
 
+<%= javascript_include_tag "markerclusterer", "data-turbo-track": "reload" %>
 <script>
 (() => {
 let allShops = <%= raw @map_shops_payload.to_json %>;
@@ -254,6 +256,7 @@ function smokingBadgesFor(shop) { return smokingBadges[shop.smoking_badge_key ||
 let map;
 let infoWindow;
 let markers = [];
+let markerGroups = null;
 let myLocationMarker = null;
 let initialSearchCenter = null;
 let initialSearchCircle = null;
@@ -435,13 +438,26 @@ function renderQuickActions(shops) {
   }).join("");
 }
 
+function clusterMarker({ count, position }) {
+  const number = count.toLocaleString("ja-JP");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="68" height="68" viewBox="0 0 68 68"><circle cx="34" cy="34" r="32" fill="#dfc16f" fill-opacity=".28"/><circle cx="34" cy="34" r="26" fill="#dfc16f" stroke="#292318" stroke-width="2"/><text x="34" y="32" text-anchor="middle" font-family="sans-serif" font-size="${count >= 10000 ? 16 : 20}" font-weight="700" fill="#17140b">${number}</text><text x="34" y="48" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#17140b">店舗</text></svg>`;
+  return new google.maps.Marker({ position,
+    title: `${number}店舗をまとめて表示。クリックして拡大`,
+    icon: { url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,
+      scaledSize: new google.maps.Size(68, 68), anchor: new google.maps.Point(34, 34) },
+    zIndex: Number(google.maps.Marker.MAX_ZINDEX || 1000000) + count
+  });
+}
+
 function clearMarkers() {
-  markers.forEach((marker) => marker.setMap(null));
+  if (markerGroups) markerGroups.clearMarkers();
+  else markers.forEach((marker) => marker.setMap(null));
   markers = [];
 }
 
 function renderMarkers(shops) {
   const existing = new Map(markers.map(marker => [String(marker.shopData.id), marker]));
+  const added = [];
   markers = shops.map(shop => {
     const id = String(shop.id);
     let marker = existing.get(id);
@@ -451,11 +467,12 @@ function renderMarkers(shops) {
       marker.setIcon(markerIconFor(shop));
     } else {
       marker = new google.maps.Marker({
-        map,
+        map: markerGroups ? null : map,
         position: { lat: Number(shop.lat), lng: Number(shop.lng) },
         title: shop.name,
         icon: markerIconFor(shop)
       });
+      added.push(marker);
       marker.addListener("click", () => {
         infoWindow.setContent(buildInfoHtml(marker.shopData));
         infoWindow.open({ map, anchor: marker, shouldFocus: false });
@@ -464,7 +481,11 @@ function renderMarkers(shops) {
     marker.shopData = shop;
     return marker;
   });
-  existing.forEach(marker => marker.setMap(null));
+  if (markerGroups) {
+    markerGroups.removeMarkers([...existing.values()], true);
+    markerGroups.addMarkers(added, true);
+    markerGroups.render();
+  } else existing.forEach(marker => marker.setMap(null));
   updateVisibleCount(shops.length);
 }
 
@@ -636,7 +657,7 @@ function renderMapResponse(data) {
   renderMarkers(allShops);
   renderQuickActions(allShops);
   updateVisibleCount(allShops.length);
-  setStatus(allShops.length ? `この範囲に${allShops.length}店舗を個別表示しています。` : "この範囲では条件に一致する店舗がありません。地図を移動・縮小して範囲を広げられます。");
+  setStatus(allShops.length ? `この範囲に${allShops.length}店舗があります。数字の丸はまとめた店舗数です。` : "この範囲では条件に一致する店舗がありません。地図を移動・縮小して範囲を広げられます。");
 }
 
 function applyFilters({ preserveMarkers = false } = {}) {
@@ -955,6 +976,10 @@ function initMap() {
   }
 
   infoWindow = new google.maps.InfoWindow({ headerDisabled: true });
+  markerGroups = new markerClusterer.MarkerClusterer({ map,
+    algorithm: new markerClusterer.SuperClusterAlgorithm({ radius: 80, maxZoom: 17 }),
+    renderer: { render: clusterMarker }
+  });
   bindFilterEvents();
 
   const hasQueryFilters = ["q","station","genre","smoking_area","smoking_type","open_now_only","open_now"].some(key => initialParams.has(key));
