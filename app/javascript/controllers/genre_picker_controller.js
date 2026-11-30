@@ -3,6 +3,7 @@ import AreaPickerController from "controllers/area_picker_controller"
 // Same dialog, navigation, async cancellation and recents as the area picker.
 export default class extends AreaPickerController {
   get entityName() { return "ジャンル" }
+  get browseDirectChoices() { return false }
   get recentStorageKey() { return "suelog-recent-genres-v1" }
   connect() {
     super.connect()
