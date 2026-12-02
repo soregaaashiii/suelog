@@ -37,7 +37,7 @@ class SharedGenreOptionsTest < ActionDispatch::IntegrationTest
 
   test "registration stores selected custom genre instead of stale other text" do
     assert_difference "Shop.count", 1 do
-      post shops_path, params: { shop: { name: "追加ジャンル登録", address: "大阪市北区梅田3",
+      post shops_path, params: { shop: { name: "追加ジャンル登録", nearest_station: "梅田駅", address: "大阪市北区梅田3",
         genre: "custom_genre:レコードバー", genre_other: "以前の入力", last_confirmed_on: Date.current,
         smoking_area: "all_smoking", smoking_type: "both_ok" } }
     end

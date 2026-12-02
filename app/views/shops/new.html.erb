@@ -4,7 +4,7 @@
 
 <p style="color:#666; line-height:1.6;">
   ※ 登録内容は管理者が確認して公開します<br>
-  ※ <strong>店名・ジャンル・住所・最終確認日・喫煙ステータス</strong> は必須です
+  <strong>店舗名・最寄駅・ジャンル</strong>の3項目だけで登録できます。詳しい情報は任意で追加できます。
 </p>
 
 <% req = '<span style="color:#b00020; font-weight:900; font-size:12px; margin-left:6px;">※必須</span>'.html_safe %>
@@ -56,13 +56,21 @@
   </div>
 <% end %>
 
-<%= form_with model: @shop, local: true, html: { novalidate: true, id: "shop-form", multipart: true } do |f| %>
+<%= form_with model: @shop, local: true, html: { id: "shop-form", multipart: true } do |f| %>
 
   <div style="margin:12px 0;">
-    <div style="font-weight:700;">店名 <%= req %></div>
+    <div style="font-weight:700;">店舗名 <%= req %></div>
     <%= f.text_field :name,
         required: true,
         style: "width:100%; padding:10px; border:1px solid #ddd; border-radius:12px;" %>
+  </div>
+
+  <div style="margin:12px 0;">
+    <div style="font-weight:700;">最寄駅 <%= req %></div>
+    <%= f.text_field :nearest_station,
+        required: true,
+        placeholder: "例：梅田駅 徒歩5分",
+        style: "width:100%; max-width:420px; padding:10px; border:1px solid #ddd; border-radius:12px;" %>
   </div>
 
   <div style="margin:12px 0;">
@@ -73,31 +81,26 @@
         { required: true, style: "width:100%; max-width:420px; padding:10px; border:1px solid #ddd; border-radius:12px;" } %>
   </div>
 
+  <details class="shop-registration-details" <%= "open" if @shop.errors.attribute_names.any? { |key| !%i[name nearest_station genre].include?(key) } || flash.now[:alert].present? %>>
+    <summary>詳細情報を追加する（任意）</summary>
+    <p class="shop-registration-details__help">分かる項目だけ入力してください。空欄のままでも登録できます。</p>
   <div style="margin:12px 0;">
-    <div style="font-weight:700;">その他（任意）</div>
+    <div style="font-weight:700;">ジャンルの補足（任意）</div>
     <%= f.text_field :genre_other,
         placeholder: "例：シーシャバー、ダーツバー",
         style: "width:100%; padding:10px; border:1px solid #ddd; border-radius:12px;" %>
   </div>
 
   <div style="margin:12px 0;">
-    <div style="font-weight:700;">住所 <%= req %></div>
+    <div style="font-weight:700;">住所（任意）</div>
     <%= f.text_field :address,
         placeholder: "例：大阪市北区梅田1-1-1 / 〇〇店 梅田",
-        required: true,
         style: "width:100%; padding:10px; border:1px solid #ddd; border-radius:12px;" %>
   </div>
 
   <hr>
 
   <h3>基本情報</h3>
-
-  <div style="margin:12px 0;">
-    <div style="font-weight:700;">最寄駅（任意）</div>
-    <%= f.text_field :nearest_station,
-        placeholder: "例：梅田駅 徒歩5分",
-        style: "width:100%; max-width:420px; padding:10px; border:1px solid #ddd; border-radius:12px;" %>
-  </div>
 
   <div style="margin:12px 0; padding:14px; border:1px solid #eee; border-radius:12px; background:#fffdf8;" data-controller="hours-builder">
   <div style="font-weight:800; font-size:16px; margin-bottom:8px;">営業時間</div>
@@ -178,10 +181,9 @@
   </div>
 
   <div style="margin:12px 0;">
-    <div style="font-weight:700;">最終確認日 <%= req %></div>
+    <div style="font-weight:700;">最終確認日（任意）</div>
     <%= f.date_field :last_confirmed_on,
         max: Date.current,
-        required: true,
         style: "padding:10px; border:1px solid #ddd; border-radius:12px;" %>
   </div>
 
@@ -197,23 +199,23 @@
 
   <h3>喫煙ステータス</h3>
   <p style="color:#666; font-size:12px; line-height:1.6;">
-    ※ 喫煙エリア / 喫煙タイプは必須です
+    分かる場合だけ選択してください。未選択の項目は不明として登録されます。
   </p>
 
   <div style="margin:12px 0;">
-    <div style="font-weight:700;">喫煙エリア <%= req %></div>
+    <div style="font-weight:700;">喫煙エリア（任意）</div>
     <%= f.select :smoking_area,
         [["選択してください", ""], ["喫煙所あり", "separated"], ["席で喫煙可", "all_smoking"], ["不明", "unknown"]],
         {},
-        { required: true, style: "width:100%; max-width:420px; padding:10px; border:1px solid #ddd; border-radius:12px;" } %>
+        { style: "width:100%; max-width:420px; padding:10px; border:1px solid #ddd; border-radius:12px;" } %>
   </div>
 
   <div style="margin:12px 0;">
-    <div style="font-weight:700;">喫煙タイプ <%= req %></div>
+    <div style="font-weight:700;">喫煙タイプ（任意）</div>
     <%= f.select :smoking_type,
         [["選択してください", ""], ["紙・加熱式どちらもOK", "both_ok"], ["加熱式タバコのみOK", "electronic_only"], ["紙タバコのみOK", "paper_only"], ["不明", "unknown"]],
         {},
-        { required: true, style: "width:100%; max-width:420px; padding:10px; border:1px solid #ddd; border-radius:12px;" } %>
+        { style: "width:100%; max-width:420px; padding:10px; border:1px solid #ddd; border-radius:12px;" } %>
   </div>
 
   <div style="margin:12px 0;">
@@ -278,6 +280,8 @@
       step: 1,
       style: "width:120px; padding:10px; border:1px solid #ddd; border-radius:12px;" %>
   </div>
+
+  </details>
 
   <div style="margin-top:18px;">
     <%= f.submit "登録する",

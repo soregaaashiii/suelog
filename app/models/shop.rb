@@ -270,7 +270,10 @@ class Shop < ApplicationRecord
   }
 
   # ===== Validations =====
-  validates :name, :address, :last_confirmed_on, presence: { message: "を入力してください" }
+  validates :name, presence: { message: "を入力してください" }
+  validates :address, :last_confirmed_on, presence: { message: "を入力してください" },
+    unless: -> { validation_context == :public_registration && !approved? }
+  validates :nearest_station, presence: { message: "を入力してください" }, on: :public_registration
   validates :genre, presence: { message: "を選択してください" }
 
   validates :smoking_area, presence: { message: "を選択してください" }, if: :approved?
@@ -1297,6 +1300,7 @@ class Shop < ApplicationRecord
   end
 
   def should_geocode?
+    return false if validation_context == :public_registration && address.blank?
     return false if skip_geocoding_for_url_update
     return false unless geocoding_enabled?
     return false if geocode_address.blank?

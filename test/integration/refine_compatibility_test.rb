@@ -70,7 +70,7 @@ class RefineCompatibilityTest < ActionDispatch::IntegrationTest
     assert_select 'option[value="23:45"]'
     assert_select 'input[type="file"]', count: 4
     assert_difference("Shop.count", 1) do
-      post "/shops", params: { shop: { name: "\u767B\u9332\u78BA\u8A8D", address: "\u5927\u962A\u5E02\u5317\u533A\u6885\u75302", genre: "\u5C45\u9152\u5C4B", last_confirmed_on: Date.current, smoking_area: "all_smoking", smoking_type: "both_ok", opening_hours_text: "\u6708 18:00-24:00" } }, headers: UA
+      post "/shops", params: { shop: { name: "\u767B\u9332\u78BA\u8A8D", nearest_station: "梅田駅", address: "\u5927\u962A\u5E02\u5317\u533A\u6885\u75302", genre: "\u5C45\u9152\u5C4B", last_confirmed_on: Date.current, smoking_area: "all_smoking", smoking_type: "both_ok", opening_hours_text: "\u6708 18:00-24:00" } }, headers: UA
     end
     assert_response :redirect
     assert_not Shop.order(:id).last.approved?
