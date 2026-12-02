@@ -108,7 +108,7 @@ class ShopsController < ApplicationController
       end
     end
 
-    if @shop.save
+    if @shop.save(context: :public_registration)
       increment_contribution!
       msg, achieved_badge_name = contribution_message_and_badge
 

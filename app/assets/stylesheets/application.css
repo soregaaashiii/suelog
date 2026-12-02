@@ -3831,3 +3831,8 @@ trix-editor figure:has(.article-table), .article-body figure:has(.article-table)
 .genre-choice-icon { flex:0 0 34px; width:34px; height:34px; padding:5px; box-sizing:border-box; color:#dfc474; background:#171611; border:1px solid #655530; border-radius:9px; }
 .genre-picker .area-picker__choice:hover .genre-choice-icon,
 .genre-picker .area-picker__choice:focus-visible .genre-choice-icon { border-color:#dfc474; background:#292317; }
+
+.shop-registration-details { margin:20px 0; border:1px solid #655530; border-radius:10px; padding:14px; }
+.shop-registration-details > summary { cursor:pointer; color:#dfc474; font-weight:700; min-height:28px; }
+.shop-registration-details > summary:focus-visible { outline:2px solid #dfc474; outline-offset:5px; }
+.shop-registration-details__help { color:#aaa58f; font-size:13px; line-height:1.7; }
