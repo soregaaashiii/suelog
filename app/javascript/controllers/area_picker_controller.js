@@ -23,7 +23,7 @@ function cachedChoices(endpoint, params) {
 
 export default class extends Controller {
   static targets = ["value", "station", "legacy", "label", "trigger", "dialog", "query", "selectedLabel", "breadcrumbs", "status", "recent", "popular", "choices", "choicesTitle", "apply"]
-  static values = { endpoint: String, searchRoot: String, selected: Object, initial: Object, formAction: String }
+  static values = { endpoint: String, searchRoot: String, selected: Object, initial: Object, formAction: String, registration: Boolean }
   get entityName() { return "エリア" }
   get browseDirectChoices() { return true }
   get recentStorageKey() { return "suelog-recent-areas-v1" }
@@ -52,6 +52,13 @@ export default class extends Controller {
     document.removeEventListener("turbo:before-cache", this.beforeCache)
   }
   restoreFromForm(params = new URLSearchParams(location.search)) {
+    if (this.registrationValue) {
+      const id = this.valueTarget.value
+      this.selectedValue = [this.selectedValue, this.initialValue].find(item => id && String(item.id) === id) || {}
+      this.labelTarget.textContent = this.stationTarget.value || "最寄駅を選ぶ"
+      this.selectedLabelTarget.textContent = `現在：${this.stationTarget.value || "指定なし"}`
+      return
+    }
     // Turbo caches the form after editing; restore the applied selection from the URL.
     const id = params.get("area_id") || ""
     let item = id ? [this.selectedValue, this.initialValue].find(node => String(node.id) === id) : (params.has("area_id") ? null : this.initialValue)
@@ -65,7 +72,7 @@ export default class extends Controller {
     const form = this.element.closest("form")
     if (form) form.action = this.formActionValue || this.searchRootValue
     if (id && !item) {
-      fetch(`${this.endpointValue}?ids=${encodeURIComponent(id)}`, { headers: { Accept: "application/json" } })
+      fetch(this.choicesUrl({ ids: id }), { headers: { Accept: "application/json" } })
         .then(response => response.json()).then(data => {
           const node = data.results?.find(row => String(row.id) === id)
           if (!node || !this.element.isConnected || this.valueTarget.value !== id) return
@@ -116,6 +123,11 @@ export default class extends Controller {
       try { control.showPicker?.() } catch (_) { /* Focus remains usable where showPicker is unsupported. */ }
     }
   }
+  choicesUrl(params) {
+    const url = new URL(this.endpointValue, location.origin)
+    Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value))
+    return url.href
+  }
   async fetchData(params) {
     return cachedChoices(this.endpointValue, params)
   }
@@ -147,6 +159,10 @@ export default class extends Controller {
       if (seq !== this.sequence) return
       this.applyTarget.textContent = this.current ? `${this.current.name}全体を選ぶ` : "全エリアを選ぶ"
       this.applyTarget.hidden = false
+      if (this.registrationValue && this.entityName === "エリア") {
+        this.applyTarget.disabled = this.current?.kind !== "station"
+        this.applyTarget.textContent = this.current?.kind === "station" ? `${this.current.name}を選ぶ` : "最寄駅まで選択してください"
+      }
       this.statusTarget.textContent = data.children.length ? "" : `この${this.entityName}全体を選べます`
     } catch (error) {
       if (seq === this.sequence && error.name !== "AbortError") this.statusTarget.textContent = `読み込めませんでした。${this.entityName}欄を開き直してください。`
@@ -159,7 +175,7 @@ export default class extends Controller {
     const text = document.createElement("span")
     text.textContent = direct ? item.label : item.name
     const count = document.createElement("small")
-    count.textContent = `${item.count || 0}件${direct && !this.browseDirectChoices ? "" : " ›"}`
+    count.textContent = this.registrationValue ? (direct && !this.browseDirectChoices ? "" : "›") : `${item.count || 0}件${direct && !this.browseDirectChoices ? "" : " ›"}`
     button.append(text, count)
     button.addEventListener("click", () => {
       if (direct && this.browseDirectChoices) {
@@ -220,6 +236,13 @@ export default class extends Controller {
       this.choicesTarget.replaceChildren(...data.results.map(item => this.choice(item, true)))
       this.applyTarget.hidden = true
       this.statusTarget.textContent = data.results.length ? "候補をタップして選択" : "候補がありません。別の表記でお試しください。"
+      if (this.registrationValue && this.entityName === "エリア" && !data.results.length) {
+        const useName = document.createElement("button")
+        useName.type = "button"; useName.className = "area-picker__choice"
+        useName.textContent = `候補にない駅名「${query}」を登録する`
+        useName.addEventListener("click", () => this.choose({name: query, label: query, kind: "station"}))
+        this.choicesTarget.append(useName)
+      }
     } catch (error) { if (seq === this.sequence && error.name !== "AbortError") this.statusTarget.textContent = "検索できませんでした。もう一度お試しください。" }
   }
   enter(event) { event.preventDefault(); clearTimeout(this.timer); if (this.queryTarget.value.trim()) this.runSearch(this.queryTarget.value.trim()) }
@@ -231,6 +254,21 @@ export default class extends Controller {
     } catch (_) {}
   }
   choose(item) {
+    if (this.registrationValue && item?.kind !== "station") {
+      this.statusTarget.textContent = "最寄駅を選択してください。地域名では登録できません。"
+      return
+    }
+    if (this.registrationValue) {
+      this.valueTarget.value = item?.id || ""
+      this.stationTarget.value = item?.name || ""
+      this.legacyTarget.value = ""
+      this.selectedValue = item || {}
+      this.labelTarget.textContent = item?.name || "最寄駅を選ぶ"
+      this.selectedLabelTarget.textContent = `現在：${item?.label || item?.name || "指定なし"}`
+      if (item?.id) { try { localStorage.setItem(this.recentStorageKey, JSON.stringify([item.id, ...this.recentIds().filter(id => id !== item.id)].slice(0, 6))) } catch (_) {} }
+      this.close()
+      return
+    }
     this.rememberSelectionOrigin(item)
     this.valueTarget.value = item?.id || ""
     this.stationTarget.value = ""; this.legacyTarget.value = ""
@@ -249,7 +287,7 @@ export default class extends Controller {
   async loadRecent(seq) {
     const ids = this.recentIds()
     if (!ids.length) return
-    const response = await fetch(`${this.endpointValue}?ids=${ids.join(',')}`, { headers: { Accept: "application/json" } })
+    const response = await fetch(this.choicesUrl({ ids: ids.join(',') }), { headers: { Accept: "application/json" } })
     if (!response.ok || seq !== this.sequence) return
     const data = await response.json()
     if (seq !== this.sequence) return

@@ -20,12 +20,18 @@ export default class extends AreaPickerController {
     const item = [this.selectedValue, this.initialValue].find(node => String(node.id || "") === id)
     this.selectedValue = item || {}
     this.updateLabel(item)
-    if (id && !item) fetch(`${this.endpointValue}?ids=${encodeURIComponent(id)}`).then(response => response.json()).then(data => {
+    if (id && !item) fetch(this.choicesUrl({ ids: id })).then(response => response.json()).then(data => {
       const node = data.results?.find(row => String(row.id) === id)
       if (node && this.element.isConnected && this.valueTarget.value === id) { this.selectedValue = node; this.updateLabel(node) }
     }).catch(() => {})
   }
   restoreFromForm() {
+    if (this.registrationValue) {
+      const id = this.valueTarget.value
+      this.selectedValue = [this.selectedValue, this.initialValue].find(item => id && String(item.id) === id) || {}
+      this.updateLabel(this.selectedValue)
+      return
+    }
     const params = new URLSearchParams(location.search)
     const id = params.get("genre_id") || ""
     const item = id ? [this.selectedValue, this.initialValue].find(node => String(node.id) === id) : this.initialValue
@@ -34,7 +40,7 @@ export default class extends AreaPickerController {
     this.selectedValue = item || {}
     this.updateLabel(item)
     if (id && !item) {
-      fetch(`${this.endpointValue}?ids=${encodeURIComponent(id)}`).then(response => response.json()).then(data => {
+      fetch(this.choicesUrl({ ids: id })).then(response => response.json()).then(data => {
         const node = data.results?.find(row => String(row.id) === id)
         if (node && this.element.isConnected && this.valueTarget.value === id) { this.selectedValue = node; this.updateLabel(node) }
       }).catch(() => {})
@@ -67,6 +73,15 @@ export default class extends AreaPickerController {
   }
   clear() { this.choose(null) }
   choose(item) {
+    if (this.registrationValue) {
+      this.valueTarget.value = item?.id || ""
+      this.legacyTarget.value = item?.registration_value || item?.name || ""
+      this.selectedValue = item || {}
+      this.updateLabel(item)
+      if (item?.id) { try { localStorage.setItem(this.recentStorageKey, JSON.stringify([item.id, ...this.recentIds().filter(id => id !== item.id)].slice(0, 6))) } catch (_) {} }
+      this.close()
+      return
+    }
     this.rememberSelectionOrigin(item)
     this.valueTarget.value = item?.id || ""
     this.legacyTarget.value = ""

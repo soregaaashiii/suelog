@@ -19,14 +19,14 @@ class GenreChoicesController < ApplicationController
     else
       ["browse", params[:parent].presence, params[:trail].to_s.split(",").first(3).map(&:to_i)]
     end
-    "genres/choices/v1/#{Digest::SHA256.hexdigest(selection.to_json)}"
+    "genres/choices/v1/#{Digest::SHA256.hexdigest([params[:registration] == "1", selection].to_json)}"
   end
 
   def choices
     if params[:q].present?
-      { results: Genres::Catalog.search(params[:q]) }
+      { results: Genres::Catalog.search(params[:q], include_empty: params[:registration] == "1") }
     elsif params[:ids].present?
-      { results: Genres::Catalog.visible(GenreNode.active.where(id: params[:ids].to_s.split(",").first(8).map(&:to_i))) }
+      { results: Genres::Catalog.visible(GenreNode.active.where(id: params[:ids].to_s.split(",").first(8).map(&:to_i)), include_empty: params[:registration] == "1") }
     else
       node = GenreNode.active.find(params[:parent]) if params[:parent].present?
       path = node ? Genres::Catalog.breadcrumbs(node) : []
@@ -39,7 +39,7 @@ class GenreChoicesController < ApplicationController
         end
       end
       { current: node && Genres::Catalog.serialize(node, count: Genres::Catalog.counts([node.id])[node.id].to_i), breadcrumbs: path,
-        children: Genres::Catalog.children(node), popular: node ? [] : Genres::Catalog.popular }
+        children: Genres::Catalog.children(node, include_empty: params[:registration] == "1"), popular: node ? [] : Genres::Catalog.popular }
     end
   end
 end

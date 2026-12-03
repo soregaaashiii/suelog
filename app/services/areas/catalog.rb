@@ -6,19 +6,19 @@ module Areas
         .joins("INNER JOIN area_closures ON area_closures.descendant_id = shop_area_memberships.area_node_id")
         .where(area_closures: { ancestor_id: ids }).group("area_closures.ancestor_id").distinct.count(:shop_id)
     end
-    def self.visible(nodes)
+    def self.visible(nodes, include_empty: false)
       nodes = nodes.to_a.map(&:canonical).uniq(&:id)
       counts = counts(nodes.map(&:id))
-      nodes.select { |node| counts.fetch(node.id, 0).positive? }.map { |node| serialize(node, count: counts[node.id]) }
+      nodes.select { |node| include_empty || counts.fetch(node.id, 0).positive? }.map { |node| serialize(node, count: counts[node.id]) }
     end
     def self.serialize(node, count: nil)
       node = node.canonical
       { id: node.id, name: node.name, label: node.label, kind: node.kind, count: count, priority: node.priority }
     end
-    def self.children(node)
+    def self.children(node, include_empty: false)
       node = node&.canonical
       ids = node ? AreaLink.where(parent_id: node.id, navigation: true).select(:child_id) : AreaNode.where.not(id: AreaLink.select(:child_id)).select(:id)
-      visible(AreaNode.active.where(id: ids).order(priority: :desc, name: :asc))
+      visible(AreaNode.active.where(id: ids).order(priority: :desc, name: :asc), include_empty: include_empty)
     end
     def self.breadcrumbs(node)
       node = node&.canonical
@@ -51,12 +51,17 @@ module Areas
     def self.popular
       ranked(AreaNode.active.where(kind: %w[major station]), limit: 6)
     end
-    def self.search(query)
+    def self.search(query, include_empty: false)
       terms = ShopKeywordSearch.tokens(query.to_s.first(100))
       return [] if terms.empty? || terms.any?(&:blank?)
       scope = AreaNode.active
       terms.each { |term| scope = scope.where("area_nodes.search_text LIKE ? ESCAPE '\\'", "%#{AreaNode.sanitize_sql_like(term)}%") }
-      ranked(scope, limit: 30, exact: query)
+      if include_empty
+        nodes = scope.where("COALESCE(area_nodes.context, '') NOT LIKE ?", '%"merged_into"%').order(priority: :desc, name: :asc).limit(30)
+        visible(nodes, include_empty: true)
+      else
+        ranked(scope, limit: 30, exact: query)
+      end
     end
   end
 end

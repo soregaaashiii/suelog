@@ -56,7 +56,7 @@
   </div>
 <% end %>
 
-<%= form_with model: @shop, local: true, html: { id: "shop-form", multipart: true } do |f| %>
+<%= form_with model: @shop, local: true, html: { id: "shop-form", multipart: true }, data: { controller: "registration-pickers", action: "submit->registration-pickers#validate" } do |f| %>
 
   <div style="margin:12px 0;">
     <div style="font-weight:700;">店舗名 <%= req %></div>
@@ -65,20 +65,14 @@
         style: "width:100%; padding:10px; border:1px solid #ddd; border-radius:12px;" %>
   </div>
 
-  <div style="margin:12px 0;">
+  <div class="search-field" style="margin:12px 0;">
     <div style="font-weight:700;">最寄駅 <%= req %></div>
-    <%= f.text_field :nearest_station,
-        required: true,
-        placeholder: "例：梅田駅 徒歩5分",
-        style: "width:100%; max-width:420px; padding:10px; border:1px solid #ddd; border-radius:12px;" %>
+    <%= render "shared/area_picker", registration: true, picker_id: "registration" %>
   </div>
 
-  <div style="margin:12px 0;">
+  <div class="search-field" style="margin:12px 0;">
     <div style="font-weight:700;">ジャンル <%= req %></div>
-     <%= f.select :genre,
-        Shop.genre_form_options,
-        { include_blank: "選択してください" },
-        { required: true, style: "width:100%; max-width:420px; padding:10px; border:1px solid #ddd; border-radius:12px;" } %>
+    <%= render "shared/genre_picker", registration: true, picker_id: "registration" %>
   </div>
 
   <details class="shop-registration-details" <%= "open" if @shop.errors.attribute_names.any? { |key| !%i[name nearest_station genre].include?(key) } || flash.now[:alert].present? %>>
