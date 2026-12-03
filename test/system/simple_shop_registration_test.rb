@@ -33,6 +33,7 @@ class SimpleShopRegistrationBrowserTest < ApplicationSystemTestCase
     assert_no_selector 'dialog[open]'
     find('[data-genre-picker-target="trigger"]').click
     assert_selector '[data-genre-picker-target="choices"] .genre-choice-icon', minimum: 1
+    assert_selector '[data-genre-picker-target="apply"][disabled]', text: "ジャンルを選択してください"
     FileUtils.mkdir_p(Rails.root.join("outputs/simple-registration"))
     page.save_screenshot(Rails.root.join("outputs/simple-registration/genre-picker.png"))
     find('[data-genre-picker-target="query"]').set("カフェ")

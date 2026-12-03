@@ -58,7 +58,10 @@ export default class extends AreaPickerController {
     if (this.queryTarget.value.trim()) return
     this.choicesTitleTarget.textContent = this.current ? "さらに絞り込む" : "大分類から探す"
     this.choicesTarget.classList.toggle("area-picker__choices--roots", !this.current)
-    this.applyTarget.textContent = this.current ? `${this.current.name}全体を選ぶ` : "指定なし・すべてのジャンル"
+    this.applyTarget.textContent = this.registrationValue
+      ? (this.current ? `${this.current.name}を選ぶ` : "ジャンルを選択してください")
+      : (this.current ? `${this.current.name}全体を選ぶ` : "指定なし・すべてのジャンル")
+    if (this.registrationValue) this.applyTarget.disabled = !this.current
     const all = [...this.breadcrumbsTarget.querySelectorAll("button")].find(button => button.textContent === "全国")
     if (all) all.textContent = "すべて"
   }
