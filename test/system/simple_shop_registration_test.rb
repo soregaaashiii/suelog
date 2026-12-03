@@ -54,6 +54,42 @@ class SimpleShopRegistrationBrowserTest < ApplicationSystemTestCase
     assert_equal "カフェ", shop.genre
   end
 
+  test "hours can be copied and pasted to one day or applied to all days" do
+    visit new_shop_path
+    find("details.shop-registration-details summary").click
+    monday = find('[data-hours-row="mon"]')
+    tuesday = find('[data-hours-row="tue"]')
+    wednesday = find('[data-hours-row="wed"]')
+    assert_equal ["コピー", "ペースト", "他の日に反映"], monday.all("button").map(&:text)
+    assert monday.find('[data-paste-hours]').disabled?
+    monday.find('[data-hours-start1]').select("11:30")
+    monday.find('[data-hours-end1]').select("15:00")
+    monday.find('[data-hours-start2]').select("17:00")
+    monday.find('[data-hours-end2]').select("23:00")
+    monday.find('[data-smoking-start]').select("18:00")
+    monday.find('[data-smoking-end]').select("23:00")
+    monday.click_button "コピー", exact: true
+    assert_no_selector '[data-paste-hours][disabled]'
+    assert monday.find('[data-hours-open]').checked?
+    monday.find('[data-hours-start1]').select("12:00")
+    tuesday.click_button "ペースト", exact: true
+    assert_equal "11:30", tuesday.find('[data-hours-start1]').value
+    assert_equal "17:00", tuesday.find('[data-hours-start2]').value
+    assert_equal "18:00", tuesday.find('[data-smoking-start]').value
+    assert_not tuesday.find('[data-smoking-same]').checked?
+    assert_equal "", wednesday.find('[data-hours-start1]').value
+    assert_match "火 11:30-15:00, 17:00-23:00（喫煙可：18:00-23:00）",
+      find('#shop_opening_hours_text', visible: :all).value
+    positions = monday.all("button").map { |button| button.native.rect.y }
+    assert positions.each_cons(2).all? { |a, b| a < b }
+    tuesday.click_button "他の日に反映", exact: true
+    assert_equal "11:30", wednesday.find('[data-hours-start1]').value
+    assert_equal "18:00", wednesday.find('[data-smoking-start]').value
+    FileUtils.mkdir_p(Rails.root.join("outputs/simple-registration"))
+    monday.scroll_to(:center)
+    page.save_screenshot(Rails.root.join("outputs/simple-registration/hours-copy-paste.png"))
+  end
+
   test "details can be opened and closed without losing optional input" do
     visit new_shop_path
     find("details.shop-registration-details summary").click
