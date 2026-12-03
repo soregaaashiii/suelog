@@ -1,14 +1,15 @@
-<% selected = current_area_choice %>
-<% legacy_station = (params[:station].presence || (selected ? "" : local_assigns[:station])).to_s %>
-<div class="area-picker" data-controller="area-picker" data-area-picker-endpoint-value="<%= area_choices_path %>" data-area-picker-search-root-value="<%= local_assigns[:map_picker] ? map_path : root_path %>" data-area-picker-form-action-value="<%= local_assigns[:map_picker] ? map_path : (@search_form_url || root_path) %>" data-area-picker-initial-value="<%= selected ? Areas::Catalog.serialize(selected).to_json : '{}' %>" data-area-picker-selected-value="<%= selected ? Areas::Catalog.serialize(selected).to_json : '{}'%>">
-  <%= hidden_field_tag :area_id, params[:area_id], id: (local_assigns[:map_picker] ? "map-area-id" : "area_id"), data: { area_picker_target: "value" } %>
-  <%= hidden_field_tag :station, legacy_station, id: (local_assigns[:map_picker] ? "map-station" : "station"), data: { area_picker_target: "station" } %>
-  <%= hidden_field_tag :area, params[:area_id].present? ? "" : params[:area], id: (local_assigns[:map_picker] ? "map-area" : "area"), data: { area_picker_target: "legacy" } %>
+<% registration = local_assigns[:registration] %>
+<% selected = registration ? AreaNode.active.find_by(id: params[:registration_area_id]) : current_area_choice %>
+<% legacy_station = registration ? @shop.nearest_station.to_s : (params[:station].presence || (selected ? "" : local_assigns[:station])).to_s %>
+<div class="area-picker" data-controller="area-picker" data-area-picker-registration-value="<%= !!registration %>" data-area-picker-endpoint-value="<%= area_choices_path(registration ? { registration: "1" } : {}) %>" data-area-picker-search-root-value="<%= local_assigns[:map_picker] ? map_path : root_path %>" data-area-picker-form-action-value="<%= local_assigns[:map_picker] ? map_path : (@search_form_url || root_path) %>" data-area-picker-initial-value="<%= selected ? Areas::Catalog.serialize(selected).to_json : '{}' %>" data-area-picker-selected-value="<%= selected ? Areas::Catalog.serialize(selected).to_json : '{}'%>">
+  <%= hidden_field_tag (registration ? :registration_area_id : :area_id), (registration ? selected&.id : params[:area_id]), id: (local_assigns[:map_picker] ? "map-area-id" : (registration ? "registration_area_id" : "area_id")), data: { area_picker_target: "value" } %>
+  <%= hidden_field_tag (registration ? "shop[nearest_station]" : :station), legacy_station, required: !!registration, id: (local_assigns[:map_picker] ? "map-station" : (registration ? "shop_nearest_station" : "station")), data: { area_picker_target: "station" } %>
+  <%= hidden_field_tag (registration ? :registration_area : :area), params[:area_id].present? ? "" : params[:area], id: (local_assigns[:map_picker] ? "map-area" : (registration ? "registration_area" : "area")), data: { area_picker_target: "legacy" } %>
   <button type="button" class="search-input area-picker__trigger" data-area-picker-target="trigger" data-action="area-picker#open" aria-haspopup="dialog" aria-expanded="false" title="<%= selected&.label %>">
-    <span data-area-picker-target="label"><%= selected&.name || legacy_station.presence || "エリア・駅を選ぶ" %></span><span aria-hidden="true">⌄</span>
+    <span data-area-picker-target="label"><%= selected&.name || legacy_station.presence || (registration ? "最寄駅を選ぶ" : "エリア・駅を選ぶ") %></span><span aria-hidden="true">⌄</span>
   </button>
   <dialog aria-labelledby="area-picker-title-<%= local_assigns[:picker_id] || 'main' %>" class="area-picker__dialog" data-area-picker-target="dialog" data-action="close->area-picker#closed click->area-picker#backdrop keydown.esc->area-picker#escape">
-    <div class="area-picker__head"><h2 id="area-picker-title-<%= local_assigns[:picker_id] || 'main' %>">エリア・駅を選ぶ</h2><button type="button" class="area-picker__close" data-action="area-picker#close" aria-label="エリア選択を閉じる">×</button></div>
+    <div class="area-picker__head"><h2 id="area-picker-title-<%= local_assigns[:picker_id] || 'main' %>"><%= registration ? "最寄駅を選ぶ" : "エリア・駅を選ぶ" %></h2><button type="button" class="area-picker__close" data-action="area-picker#close" aria-label="エリア選択を閉じる">×</button></div>
     <div class="area-picker__search"><label class="sr-only" for="area-picker-query-<%= local_assigns[:picker_id] || 'main' %>">エリア名・駅名</label><input id="area-picker-query-<%= local_assigns[:picker_id] || 'main' %>" type="search" autocomplete="off" placeholder="エリア名・駅名を入力" data-area-picker-target="query" data-action="input->area-picker#search keydown.enter->area-picker#enter"></div>
     <p class="area-picker__selected" data-area-picker-target="selectedLabel">現在：<%= selected&.label || legacy_station.presence || "指定なし" %></p>
     <div class="area-picker__body">
@@ -22,5 +23,5 @@
     </div>
     <div class="area-picker__footer"><button type="button" class="area-picker__apply" data-area-picker-target="apply" data-action="area-picker#apply">全エリアを選ぶ</button></div>
   </dialog>
-  <noscript><label>駅名を入力 <input type="text" name="station" value="<%= legacy_station %>" placeholder="駅名"></label></noscript>
+  <noscript><label>駅名を入力 <input type="text" name="<%= registration ? "shop[nearest_station]" : "station" %>" value="<%= legacy_station %>" placeholder="駅名"></label></noscript>
 </div>
