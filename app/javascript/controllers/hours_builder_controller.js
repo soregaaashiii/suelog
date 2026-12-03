@@ -1,9 +1,17 @@
 import { Controller } from "@hotwired/stimulus"
 
+const HOURS_FIELDS = [
+  "[data-hours-open]", "[data-hours-start1]", "[data-hours-end1]",
+  "[data-hours-start2]", "[data-hours-end2]", "[data-smoking-nonsmoking]",
+  "[data-smoking-same]", "[data-smoking-start]", "[data-smoking-end]"
+]
+const HOURS_METADATA = ["lastOrder1", "lastOrder2", "extraSmokingRanges", "smokingHoursUnknown"]
+
 export default class extends Controller {
   connect() {
-    if (this.element.dataset.hoursBuilderBound === "1") return
-    this.element.dataset.hoursBuilderBound = "1"
+    this.updatePasteButtons()
+    this.events?.abort()
+    this.events = new AbortController()
 
     this.openingText =
       this.element.querySelector("#shop_opening_hours_text") ||
@@ -23,6 +31,10 @@ export default class extends Controller {
     this.applyExistingTextToUi()
   }
 
+  disconnect() {
+    this.events?.abort()
+  }
+
   bindEvents() {
     this.element.querySelectorAll("input, select").forEach((input) => {
       input.addEventListener("change", () => {
@@ -37,14 +49,14 @@ export default class extends Controller {
           }
         }
         this.rebuild()
-      })
+      }, { signal: this.events.signal })
     })
 
     this.element.querySelectorAll("[data-copy-hours-to-all]").forEach((button) => {
       button.addEventListener("click", (event) => {
         event.preventDefault()
         this.copyHoursToAll(button.closest("[data-hours-row]"))
-      })
+      }, { signal: this.events.signal })
     })
   }
 
@@ -185,43 +197,64 @@ export default class extends Controller {
     }
   }
 
-  copyValue(fromRow, toRow, selector) {
-    const from = fromRow?.querySelector(selector)
-    const to = toRow?.querySelector(selector)
-    if (!from || !to) return
-
-    if (from.type === "checkbox") {
-      to.checked = from.checked
-    } else {
-      to.value = from.value
+  readHours(row) {
+    return {
+      fields: HOURS_FIELDS.map((selector) => {
+        const field = row.querySelector(selector)
+        return { selector, checkbox: field?.type === "checkbox",
+          value: field?.type === "checkbox" ? field.checked : (field?.value || "") }
+      }),
+      metadata: Object.fromEntries(HOURS_METADATA.map((key) => [key, row.dataset[key] || ""]))
     }
+  }
+
+  writeHours(row, hours) {
+    hours.fields.forEach(({ selector, checkbox, value }) => {
+      const field = row.querySelector(selector)
+      if (!field) return
+      if (checkbox) field.checked = value
+      else if (value) this.setSelect(row, selector, value)
+      else field.value = ""
+    })
+    Object.assign(row.dataset, hours.metadata)
+  }
+
+  copyHours(event) {
+    const row = event.currentTarget.closest("[data-hours-row]")
+    if (!row) return
+    this.copiedHours = this.readHours(row)
+    this.copiedDay = row.querySelector("span")?.textContent?.trim() || "選択した曜日"
+    this.updatePasteButtons()
+    this.copyStatus(`${this.copiedDay}の設定をコピーしました。反映したい曜日の「ペースト」を押してください。`)
+  }
+
+  pasteHours(event) {
+    const row = event.currentTarget.closest("[data-hours-row]")
+    if (!row || !this.copiedHours) return
+    this.writeHours(row, this.copiedHours)
+    this.rebuild()
+    this.copyStatus(`${row.querySelector("span")?.textContent?.trim()}に${this.copiedDay}の設定をペーストしました。`)
+  }
+
+  updatePasteButtons() {
+    this.element.querySelectorAll("[data-paste-hours]").forEach((button) => {
+      button.disabled = !this.copiedHours
+    })
+  }
+
+  copyStatus(message) {
+    const status = this.element.querySelector("[data-hours-copy-status]")
+    if (status) status.textContent = message
   }
 
   copyHoursToAll(sourceRow) {
     if (!sourceRow) return
-
-    const selectors = [
-      "[data-hours-open]",
-      "[data-hours-start1]",
-      "[data-hours-end1]",
-      "[data-hours-start2]",
-      "[data-hours-end2]",
-      "[data-smoking-nonsmoking]",
-      "[data-smoking-same]",
-      "[data-smoking-start]",
-      "[data-smoking-end]"
-    ]
-
+    const hours = this.readHours(sourceRow)
     this.element.querySelectorAll("[data-hours-row]").forEach((row) => {
-      if (row === sourceRow) return
-
-      row.dataset.extraSmokingRanges = sourceRow.dataset.extraSmokingRanges || ""
-      selectors.forEach((selector) => {
-        this.copyValue(sourceRow, row, selector)
-      })
+      if (row !== sourceRow) this.writeHours(row, hours)
     })
-
     this.rebuild()
+    this.copyStatus("他の日に設定を反映しました。")
   }
 
   rebuild() {

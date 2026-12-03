@@ -7,7 +7,7 @@ function builder(unknown) {
   const source = readFileSync(new URL('../../app/javascript/controllers/hours_builder_controller.js', import.meta.url), 'utf8')
     .replace('import { Controller } from "@hotwired/stimulus"', 'class Controller {}')
     .replace('export default class', 'globalThis.Builder = class');
-  const context = vm.createContext({});
+  const context = vm.createContext({ Option: class { constructor(text, value) { this.text = text; this.value = value; } } });
   vm.runInContext(source, context);
   const controller = new context.Builder();
   const controls = {
@@ -80,4 +80,97 @@ test('rebuilding preserves the second smoking interval across a lunch ban', () =
   controls['[data-smoking-same]'].checked = false;
   controller.rebuild();
   assert.equal(controller.smokingText.value, '月 時間未設定');
+});
+
+function copyFixture() {
+  const first = builder(false);
+  const other = builder(true);
+  const third = builder(false);
+  const all = [first, other, third];
+  all.forEach(({ row, controls }, index) => {
+    controls.span.textContent = ['月', '火', '水'][index];
+    for (const selector of ['[data-hours-start2]', '[data-hours-end2]']) controls[selector] = {value:'', options:[]};
+    controls['[data-smoking-nonsmoking]'] = {checked:false};
+    Object.entries(controls).forEach(([selector, field]) => {
+      if (selector === 'span') return;
+      field.type = 'checked' in field ? 'checkbox' : 'select-one';
+      if (field.options) field.add = option => field.options.push(option);
+    });
+    row.closest = () => row;
+  });
+  const buttons = all.map(() => ({disabled:true}));
+  const status = {textContent:''};
+  const controller = first.controller;
+  controller.element = {
+    querySelectorAll: selector => selector === '[data-hours-row]' ? all.map(x => x.row) : buttons,
+    querySelector: () => status
+  };
+  controller.holidayText = {value:''};
+  controller.closedText = {value:''};
+  controller.smokingText = {value:''};
+  const click = row => ({currentTarget:row});
+  return {controller, all, buttons, status, click};
+}
+
+test('copy is a snapshot and paste updates only the selected day including custom times and last orders', () => {
+  const {controller, all:[source, destination, untouched], buttons, status, click} = copyFixture();
+  source.controls['[data-hours-start1]'].value = '11:10';
+  source.controls['[data-hours-start2]'].value = '17:30';
+  source.controls['[data-hours-end2]'].value = '00:00';
+  source.controls['[data-smoking-same]'].checked = false;
+  source.controls['[data-smoking-start]'].value = '15:00';
+  source.controls['[data-smoking-end]'].value = '00:00';
+  Object.assign(source.row.dataset, {lastOrder1:'14:10', lastOrder2:'23:30', extraSmokingRanges:'', smokingHoursUnknown:''});
+  controller.copyHours(click(source.row));
+  assert.ok(buttons.every(button => !button.disabled));
+  assert.equal(controller.openingText.value, '');
+  source.controls['[data-hours-start1]'].value = '12:00';
+  controller.pasteHours(click(destination.row));
+  assert.equal(destination.controls['[data-hours-start1]'].value, '11:10');
+  assert.ok(destination.controls['[data-hours-start1]'].options.some(option => option.value === '11:10'));
+  assert.equal(destination.controls['[data-hours-end2]'].value, '00:00');
+  assert.equal(destination.row.dataset.lastOrder2, '23:30');
+  assert.equal(destination.controls['[data-smoking-same]'].checked, false);
+  assert.match(controller.openingText.value, /火 11:10-21:00（L.O. 14:10）, 17:30-00:00（L.O. 23:30）（喫煙可：15:00-00:00）/);
+  assert.equal(untouched.controls['[data-hours-start1]'].value, '11:00');
+  assert.match(status.textContent, /火に月/);
+  controller.pasteHours(click(untouched.row));
+  assert.equal(untouched.controls['[data-hours-start1]'].value, '11:10');
+});
+
+test('paste clears old times and metadata, and safely does nothing before copying', () => {
+  const {controller, all:[source, destination], buttons, click} = copyFixture();
+  controller.updatePasteButtons();
+  assert.ok(buttons.every(button => button.disabled));
+  controller.pasteHours(click(destination.row));
+  assert.equal(destination.controls['[data-hours-start1]'].value, '11:00');
+  source.controls['[data-hours-open]'].checked = false;
+  source.controls['[data-hours-start1]'].value = '';
+  source.controls['[data-smoking-same]'].checked = false;
+  source.row.dataset.smokingHoursUnknown = 'true';
+  destination.row.dataset.lastOrder1 = '20:30';
+  destination.row.dataset.extraSmokingRanges = '18:00-21:00';
+  controller.copyHours(click(source.row));
+  controller.pasteHours(click(destination.row));
+  assert.equal(destination.controls['[data-hours-open]'].checked, false);
+  assert.equal(destination.controls['[data-hours-start1]'].value, '');
+  assert.equal(destination.row.dataset.lastOrder1, '');
+  assert.equal(destination.row.dataset.extraSmokingRanges, '');
+  assert.equal(destination.row.dataset.smokingHoursUnknown, 'true');
+  assert.match(controller.closedText.value, /火/);
+});
+
+test('apply to other days copies smoking restrictions without replacing the clipboard', () => {
+  const {controller, all:[source, destination, third], click} = copyFixture();
+  controller.copyHours(click(source.row));
+  destination.controls['[data-smoking-nonsmoking]'].checked = true;
+  destination.controls['[data-smoking-same]'].checked = false;
+  destination.row.dataset.extraSmokingRanges = '19:00-21:00';
+  controller.copyHoursToAll(destination.row);
+  assert.equal(source.controls['[data-smoking-nonsmoking]'].checked, true);
+  assert.equal(third.row.dataset.extraSmokingRanges, '19:00-21:00');
+  assert.match(controller.smokingText.value, /水 喫煙不可/);
+  controller.pasteHours(click(destination.row));
+  assert.equal(destination.controls['[data-smoking-nonsmoking]'].checked, false);
+  assert.equal(destination.controls['[data-smoking-same]'].checked, true);
 });

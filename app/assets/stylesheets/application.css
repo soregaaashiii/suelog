@@ -3836,3 +3836,7 @@ trix-editor figure:has(.article-table), .article-body figure:has(.article-table)
 .shop-registration-details > summary { cursor:pointer; color:#dfc474; font-weight:700; min-height:28px; }
 .shop-registration-details > summary:focus-visible { outline:2px solid #dfc474; outline-offset:5px; }
 .shop-registration-details__help { color:#aaa58f; font-size:13px; line-height:1.7; }
+
+.hours-builder__action { padding:6px 10px; border:1px solid #967328; background:#e8cc80; color:#211b10; border-radius:999px; cursor:pointer; font-size:12px; font-weight:700; min-height:36px; }
+.hours-builder__action:hover:not(:disabled) { background:#f2d991; }
+.hours-builder__action:disabled { background:#ece9e1; color:#625d52; border-color:#aaa393; cursor:not-allowed; }
