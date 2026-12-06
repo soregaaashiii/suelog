@@ -14,9 +14,10 @@ class MapsController < ApplicationController
     end
 
     if params[:area_bounds] == "1" && params[:area_id].present?
-      area_scope = AreaNode.active.find(params[:area_id]).shop_scope(scope)
+      area = AreaNode.active.find(params[:area_id]).canonical
+      area_scope = area.shop_scope(Shop.public_listing.where.not(latitude: nil, longitude: nil))
       south, west, north, east = area_scope.pick(Arel.sql("MIN(latitude)"), Arel.sql("MIN(longitude)"), Arel.sql("MAX(latitude)"), Arel.sql("MAX(longitude)"))
-      return render json: { bounds: south ? { south: south, west: west, north: north, east: east } : nil }
+      return render json: { kind: area.kind, bounds: south ? { south: south, west: west, north: north, east: east } : nil }
     end
 
     begin

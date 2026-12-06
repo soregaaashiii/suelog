@@ -176,3 +176,54 @@ test('selecting an area moves the map before requesting shops with shared area a
   assert.equal(query.has('radius'), false);
   h.reply(h.requests[2]); await result;
 });
+
+test('choosing an area immediately recenters without submitting or applying unfinished other fields', async () => {
+  const h = harness();
+  const initial = h.flush(); h.reply(h.requests[0]); await initial;
+  h.nodes.get('map-genre-id').value = '15';
+  h.nodes.get('map-search-form').events.submit({preventDefault(){}});
+  const search = h.flush(); h.reply(h.requests[1]); await search;
+  h.nodes.get('map-genre-id').value = '99';
+  h.nodes.get('map-area-id').value = '42';
+  h.nodes.get('map-search-form').events['area-picker:selected']();
+  const pending = h.requests[2];
+  h.reply(pending, {kind:'station', bounds:{south:35.72,north:35.74,west:139.87,east:139.89}});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.ok(Math.abs(h.map.center.lat - 35.73) < 1e-10);
+  assert.ok(Math.abs(h.map.center.lng - 139.88) < 1e-10);
+  assert.equal(h.map.zoom, 16);
+  const searchArea = h.flush();
+  const query = new URL(h.requests[3].url, 'https://example.test').searchParams;
+  assert.equal(query.get('area_id'), '42');
+  assert.equal(query.get('genre_id'), '15');
+  assert.equal(query.has('radius'), false);
+  h.reply(h.requests[3]); await searchArea;
+});
+
+test('rapid area changes ignore a late response from the old selection', async () => {
+  const h = harness();
+  h.nodes.get('map-area-id').value = '42';
+  h.nodes.get('map-search-form').events['area-picker:selected']();
+  const old = h.requests[0];
+  h.nodes.get('map-area-id').value = '43';
+  h.nodes.get('map-search-form').events['area-picker:selected']();
+  assert.equal(old.signal.aborted, true);
+  h.reply(h.requests[1], {bounds:{south:34.7,north:34.7,west:135.5,east:135.5}});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.map.center.lat, 34.7);
+  assert.equal(h.map.zoom, 16);
+  h.reply(old, {bounds:{south:35,north:36,west:139,east:140}});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.map.center.lat, 34.7);
+});
+
+test('areas without coordinates show a clear message and allow a retry', async () => {
+  const h = harness();
+  h.nodes.get('map-area-id').value = '42';
+  h.nodes.get('map-search-form').events['area-picker:selected']();
+  h.reply(h.requests[0], {bounds:null});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(h.nodes.get('map-status').textContent, /位置情報/);
+  h.nodes.get('map-search-form').events.submit({preventDefault(){}});
+  assert.equal(h.requests.length, 2);
+});

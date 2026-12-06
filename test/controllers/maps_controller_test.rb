@@ -78,6 +78,21 @@ class MapsControllerTest < ActionDispatch::IntegrationTest
     assert_nil response.parsed_body.fetch("bounds")
   end
 
+  test "selected area location does not disappear when smoking filters have no results" do
+    Geocoder.configure(lookup: :test)
+    Geocoder::Lookup::Test.set_default_stub([])
+    node = AreaNode.create!(key: "map:non-smoking-station", name: "駅", kind: "station")
+    Areas::Graph.rebuild!
+    shop = Shop.create!(name: "禁煙の位置確認", address: "東京都", genre: "カフェ", approved: false, on_hold: true, hold_reason: "was_non_smoking",
+      last_confirmed_on: Date.current, latitude: 35.5, longitude: 139.5, smoking_area: :unknown, smoking_type: :unknown)
+    ShopAreaMembership.create!(shop: shop, area_node: node, source: "manual")
+    get map_url(format: :json), params: { area_bounds: "1", area_id: node.id,
+      smoking_area: "all_smoking", smoking_type: "paper_only", q: "一致しない", open_now_only: "1" }
+    assert_response :success
+    assert_equal "station", response.parsed_body.fetch("kind")
+    assert_equal 35.5, response.parsed_body.fetch("bounds").fetch("south")
+  end
+
   test "should get index" do
     get map_url
     assert_response :success
