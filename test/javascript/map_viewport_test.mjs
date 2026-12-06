@@ -156,7 +156,7 @@ test('map search submits current input once and camera movement ignores unfinish
   h.reply(h.requests[3]); await toggle;
 });
 
-test('selecting an area moves the map before requesting shops with shared area and genre IDs', async () => {
+test('search uses the selected area to move the camera without restricting surrounding shops', async () => {
   const h = harness();
   const initial = h.flush(); h.reply(h.requests[0]); await initial;
   h.nodes.get('map-area-id').value = '42';
@@ -164,6 +164,7 @@ test('selecting an area moves the map before requesting shops with shared area a
   h.nodes.get('map-search-form').events.submit({preventDefault(){}});
   const boundsRequest = h.requests[1];
   assert.equal(new URL(boundsRequest.url, 'https://example.test').searchParams.get('area_bounds'), '1');
+  assert.equal(new URL(boundsRequest.url, 'https://example.test').searchParams.get('area_id'), '42');
   const bounds = {south:35,west:139,north:35.1,east:139.1};
   h.reply(boundsRequest, {bounds});
   await new Promise(resolve => setImmediate(resolve));
@@ -171,7 +172,9 @@ test('selecting an area moves the map before requesting shops with shared area a
   assert.equal(h.map.bounds.ne.lng, bounds.east);
   const result = h.flush();
   const query = new URL(h.requests[2].url, 'https://example.test').searchParams;
-  assert.equal(query.get('area_id'), '42');
+  assert.equal(query.has('area_id'), false);
+  assert.equal(query.has('area'), false);
+  assert.equal(query.has('station'), false);
   assert.equal(query.get('genre_id'), '15');
   assert.equal(query.has('radius'), false);
   h.reply(h.requests[2]); await result;
@@ -197,7 +200,9 @@ test('choosing an area waits for search before recentering and applying current 
   assert.equal(h.map.zoom, 16);
   const searchArea = h.flush();
   const query = new URL(h.requests[3].url, 'https://example.test').searchParams;
-  assert.equal(query.get('area_id'), '42');
+  assert.equal(query.has('area_id'), false);
+  assert.equal(query.has('area'), false);
+  assert.equal(query.has('station'), false);
   assert.equal(query.get('genre_id'), '99');
   assert.equal(query.has('radius'), false);
   h.reply(h.requests[3]); await searchArea;

@@ -70,9 +70,16 @@ class MapsControllerTest < ActionDispatch::IntegrationTest
     get map_url(format: :json), params: { area_bounds: "1", area_id: parent.id }
     assert_response :success
     assert_equal({ "south" => 35.5, "west" => 139.5, "north" => 35.5, "east" => 139.5 }, response.parsed_body.fetch("bounds"))
-    get map_url(format: :json), params: { area_id: parent.id, south: 35.4, west: 139.4, north: 35.6, east: 139.6 }
+    nearby = Shop.create!(name: "範囲確認の周辺店", address: "東京都", genre: "カフェ", approved: true,
+      last_confirmed_on: Date.current, latitude: 35.51, longitude: 139.51, smoking_area: :all_smoking, smoking_type: :both_ok)
+    Shop.create!(name: "別ジャンルの周辺店", address: "東京都", genre: "居酒屋", approved: true,
+      last_confirmed_on: Date.current, latitude: 35.52, longitude: 139.52, smoking_area: :all_smoking, smoking_type: :both_ok)
+    Shop.create!(name: "範囲外のカフェ", address: "東京都", genre: "カフェ", approved: true,
+      last_confirmed_on: Date.current, latitude: 36.5, longitude: 140.5, smoking_area: :all_smoking, smoking_type: :both_ok)
+    get map_url(format: :json), params: { area_id: parent.id, station: "この駅以外も表示", area: "別のエリア",
+      genre: "カフェ", smoking_area: "all_smoking", south: 35.4, west: 139.4, north: 35.6, east: 139.6 }
     assert_response :success
-    assert_equal [shop.id], response.parsed_body.fetch("shops").map { |row| row["id"] }
+    assert_equal [nearby.id, shop.id], response.parsed_body.fetch("shops").map { |row| row["id"] }
     shop.update!(approved: false)
     get map_url(format: :json), params: { area_bounds: "1", area_id: parent.id }
     assert_nil response.parsed_body.fetch("bounds")
@@ -243,7 +250,7 @@ class MapsControllerTest < ActionDispatch::IntegrationTest
     get map_url(format: :json), params: bounds.merge(station: "難波")
     assert_equal [shop.id], response.parsed_body.fetch("shops").map { |row| row["id"] }
     get map_url(format: :json), params: bounds.merge(station: "-")
-    assert_empty response.parsed_body.fetch("shops")
+    assert_equal [shop.id], response.parsed_body.fetch("shops").map { |row| row["id"] }
     refute_includes response.body, "keyword_station_text"
     refute_includes response.body, "keyword_search_text"
   end
