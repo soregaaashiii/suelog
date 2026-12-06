@@ -177,7 +177,7 @@ test('selecting an area moves the map before requesting shops with shared area a
   h.reply(h.requests[2]); await result;
 });
 
-test('choosing an area immediately recenters without submitting or applying unfinished other fields', async () => {
+test('choosing an area waits for search before recentering and applying current fields', async () => {
   const h = harness();
   const initial = h.flush(); h.reply(h.requests[0]); await initial;
   h.nodes.get('map-genre-id').value = '15';
@@ -185,7 +185,10 @@ test('choosing an area immediately recenters without submitting or applying unfi
   const search = h.flush(); h.reply(h.requests[1]); await search;
   h.nodes.get('map-genre-id').value = '99';
   h.nodes.get('map-area-id').value = '42';
-  h.nodes.get('map-search-form').events['area-picker:selected']();
+  assert.equal(h.nodes.get('map-search-form').events['area-picker:selected'], undefined);
+  assert.equal(h.requests.length, 2);
+  assert.notEqual(h.map.center.lat, 35.73);
+  h.nodes.get('map-search-form').events.submit({preventDefault(){}});
   const pending = h.requests[2];
   h.reply(pending, {kind:'station', bounds:{south:35.72,north:35.74,west:139.87,east:139.89}});
   await new Promise(resolve => setImmediate(resolve));
@@ -195,7 +198,7 @@ test('choosing an area immediately recenters without submitting or applying unfi
   const searchArea = h.flush();
   const query = new URL(h.requests[3].url, 'https://example.test').searchParams;
   assert.equal(query.get('area_id'), '42');
-  assert.equal(query.get('genre_id'), '15');
+  assert.equal(query.get('genre_id'), '99');
   assert.equal(query.has('radius'), false);
   h.reply(h.requests[3]); await searchArea;
 });
@@ -203,10 +206,10 @@ test('choosing an area immediately recenters without submitting or applying unfi
 test('rapid area changes ignore a late response from the old selection', async () => {
   const h = harness();
   h.nodes.get('map-area-id').value = '42';
-  h.nodes.get('map-search-form').events['area-picker:selected']();
+  h.nodes.get('map-search-form').events.submit({preventDefault(){}});
   const old = h.requests[0];
   h.nodes.get('map-area-id').value = '43';
-  h.nodes.get('map-search-form').events['area-picker:selected']();
+  h.nodes.get('map-search-form').events.submit({preventDefault(){}});
   assert.equal(old.signal.aborted, true);
   h.reply(h.requests[1], {bounds:{south:34.7,north:34.7,west:135.5,east:135.5}});
   await new Promise(resolve => setImmediate(resolve));
@@ -220,10 +223,26 @@ test('rapid area changes ignore a late response from the old selection', async (
 test('areas without coordinates show a clear message and allow a retry', async () => {
   const h = harness();
   h.nodes.get('map-area-id').value = '42';
-  h.nodes.get('map-search-form').events['area-picker:selected']();
+  h.nodes.get('map-search-form').events.submit({preventDefault(){}});
   h.reply(h.requests[0], {bounds:null});
   await new Promise(resolve => setImmediate(resolve));
   assert.match(h.nodes.get('map-status').textContent, /位置情報/);
   h.nodes.get('map-search-form').events.submit({preventDefault(){}});
   assert.equal(h.requests.length, 2);
+});
+
+test('search recenters the same selected area again after the map has been panned', async () => {
+  const h = harness();
+  h.nodes.get('map-area-id').value = '42';
+  h.nodes.get('map-search-form').events.submit({preventDefault(){}});
+  const bounds = {south:35.7,north:35.7,west:139.8,east:139.8};
+  h.reply(h.requests[0], {kind:'station',bounds});
+  await new Promise(resolve => setImmediate(resolve));
+  h.map.setCenter({lat:34,lng:135});
+  h.nodes.get('map-search-form').events.submit({preventDefault(){}});
+  assert.equal(h.requests.length, 2);
+  h.reply(h.requests[1], {kind:'station',bounds});
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(h.map.center.lat,35.7);
+  assert.equal(h.map.center.lng,139.8);
 });

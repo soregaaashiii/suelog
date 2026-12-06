@@ -282,7 +282,6 @@ export default class extends Controller {
       try { const ids = [item.id, ...this.recentIds().filter(id => id !== item.id)].slice(0, 6); localStorage.setItem(this.recentStorageKey, JSON.stringify(ids)) } catch (_) { /* Private browsing can disable storage. */ }
     }
     this.close()
-    this.dispatch("selected", { detail: { id: item?.id || null } })
   }
   recentIds() { try { return JSON.parse(localStorage.getItem(this.recentStorageKey) || "[]").filter(id => Number.isInteger(id)).slice(0, 6) } catch (_) { return [] } }
   async loadRecent(seq) {

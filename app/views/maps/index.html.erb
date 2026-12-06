@@ -844,7 +844,6 @@ function showMyLocation() {
 }
 
 let areaBoundsRequest = null;
-let fittedAreaId = null;
 async function searchSelectedArea() {
   areaBoundsRequest?.abort();
   const request = new AbortController();
@@ -869,7 +868,6 @@ async function searchSelectedArea() {
       renderQuickActions([]);
       return;
     }
-    fittedAreaId = areaId;
     const bounds = data.bounds;
     map.setCenter({ lat: (bounds.south + bounds.north) / 2, lng: (bounds.west + bounds.east) / 2 });
     if (data.kind === "station" || (bounds.south === bounds.north && bounds.west === bounds.east)) map.setZoom(16);
@@ -888,25 +886,12 @@ function bindFilterEvents() {
   const chipList = document.getElementById("map-active-filters-list");
 
   const form = document.getElementById("map-search-form");
-  form?.addEventListener("area-picker:selected", () => {
-    const selected = getCurrentFilterValues();
-    appliedFilters = { ...(appliedFilters || selected), areaId: selected.areaId,
-      area: selected.area, station: selected.station, areaLabel: selected.areaLabel };
-    renderActiveFilterChips();
-    syncMapQuery();
-    if (appliedFilters.areaId) searchSelectedArea();
-    else {
-      areaBoundsRequest?.abort();
-      fittedAreaId = null;
-      applyFilters();
-    }
-  });
   form?.addEventListener("submit", event => {
     event.preventDefault();
     appliedFilters = getCurrentFilterValues();
     initialSearchCenter = null;
     initialSearchCircle?.setMap(null);
-    if (appliedFilters.areaId && appliedFilters.areaId !== fittedAreaId) {
+    if (appliedFilters.areaId) {
       searchSelectedArea();
     } else {
       applyFilters();
