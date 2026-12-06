@@ -84,19 +84,16 @@ class Admin::HotpepperApiBatchesController < Admin::BaseController
   def show_shop_targets
     @classification, @state, @q = params[:classification].to_s, "", params[:q].to_s.strip
     @page = [ params[:page].to_i, 1 ].max
-    @counts = @batch.targets.unregistered.group(:classification).count
-    @counts["registered"] = @batch.targets.registered.count
-    @counts["excluded"] = @batch.targets.excluded.count
-    @counts["held"] = @batch.targets.held.count
-    @url_conflict_count = @batch.targets.url_conflicts.count
-    @unregistered_count = @batch.targets.unregistered.count
+    summary = AffiliateRegistration::TargetSummary.new(@batch)
+    @counts = summary.counts
+    @url_conflict_count = summary.url_conflict_count
+    @unregistered_count = summary.unregistered_count
     @invalid_count = @batch.rows.where(classification: "invalid").count
     @executions = @batch.executions.order(id: :desc).limit(20)
     @events = @batch.events.order(id: :desc).limit(50)
     @ready_count = ready_matches.count
-    candidate_ids = HotpepperApiMatch.where(hotpepper_api_target_id: @batch.targets.select(:id)).select(:hotpepper_api_target_id)
-    @candidate_confidence_counts = @batch.targets.where(id: candidate_ids).group(:confidence).count
-    @remaining_confidence_counts = @batch.targets.unregistered.where(id: candidate_ids).group(:confidence).count
+    @candidate_confidence_counts = summary.candidate_confidence_counts
+    @remaining_confidence_counts = summary.remaining_confidence_counts
     if @classification == "invalid"
       scope = @batch.rows.where(classification: "invalid").order(:line_number)
       @total = scope.count
@@ -119,15 +116,9 @@ class Admin::HotpepperApiBatchesController < Admin::BaseController
         target_ids = batch_matches.where(hotpepper_api_row_id: source_rows).select(:hotpepper_api_target_id)
         scope = scope.where("hotpepper_api_targets.shop_id IN (#{shop_ids.to_sql}) OR hotpepper_api_targets.shop_snapshot LIKE :q OR hotpepper_api_targets.id IN (#{target_ids.to_sql})", q: like)
       end
-      @total = scope.count
+      @total = @q.present? ? scope.count : summary.total_for(@classification)
       @page = [ @page, [ (@total / 50.0).ceil, 1 ].max ].min
-      access_counts = PageView.where(is_bot: [ false, nil ]).where.not(shop_id: nil)
-        .group(:shop_id).select("shop_id, COUNT(*) AS views_count")
-      ordering = AffiliateRegistration::Ordering.call("hotpepper_api", @classification)
-      scope = scope.joins("LEFT JOIN (#{access_counts.to_sql}) csv_access ON csv_access.shop_id = hotpepper_api_targets.shop_id")
-        .select("hotpepper_api_targets.*", "COALESCE(csv_access.views_count, 0) AS access_count")
-        .order(Arel.sql(ordering))
-      @targets = scope.offset((@page - 1) * 50).limit(50).includes(matches: :hotpepper_api_row).to_a
+      @targets = AffiliateRegistration::TargetPage.call(scope, prefix: "hotpepper_api", group: @classification, page: @page)
       @shops = Shop.where(id: @targets.map(&:shop_id)).select(:id, :name, :address, :hotpepper_url, :hotpepper_affiliate_url, :updated_at).index_by(&:id)
     end
     @pages = [ (@total / 50.0).ceil, 1 ].max
