@@ -97,6 +97,7 @@ class Admin::HotpepperApiBatchesController < Admin::BaseController
     @events = @batch.events.order(id: :desc).limit(50)
     ready_started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     @ready_count = ready_matches.count
+    @exact_bulk_match_ids = exact_bulk_match_ids
     ready_elapsed = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - ready_started_at) * 1000).round(1)
     @candidate_confidence_counts = summary.candidate_confidence_counts
     @remaining_confidence_counts = summary.remaining_confidence_counts
@@ -139,9 +140,13 @@ class Admin::HotpepperApiBatchesController < Admin::BaseController
   end
   def load_batch = @batch = HotpepperApiBatch.metadata.find(params[:id])
   def batch_matches = HotpepperApiMatch.where(hotpepper_api_row_id: @batch.rows.select(:id))
+  def exact_bulk_match_ids
+    @exact_bulk_match_ids ||= AffiliateRegistration::ExactBulkCandidates.ids(@batch, prefix: "hotpepper_api")
+  end
   def ready_matches
     if @batch.shop_first?
-      return batch_matches.joins(:hotpepper_api_target).where("(hotpepper_api_matches.classification = 'bulk' AND hotpepper_api_matches.state = 'pending' AND hotpepper_api_targets.classification = 'bulk' AND hotpepper_api_targets.state = 'pending') OR (hotpepper_api_matches.state = 'confirmed' AND hotpepper_api_targets.state = 'confirmed' AND hotpepper_api_targets.selected_match_id = hotpepper_api_matches.id)")
+      standard = batch_matches.joins(:hotpepper_api_target).where("(hotpepper_api_matches.classification = 'bulk' AND hotpepper_api_matches.state = 'pending' AND hotpepper_api_targets.classification = 'bulk' AND hotpepper_api_targets.state = 'pending') OR (hotpepper_api_matches.state = 'confirmed' AND hotpepper_api_targets.state = 'confirmed' AND hotpepper_api_targets.selected_match_id = hotpepper_api_matches.id)")
+      return standard.or(batch_matches.joins(:hotpepper_api_target).where(id: exact_bulk_match_ids))
     end
     batch_matches.joins(:hotpepper_api_row).where("(hotpepper_api_matches.classification = 'bulk' AND hotpepper_api_matches.state = 'pending' AND hotpepper_api_rows.state = 'pending') OR (hotpepper_api_matches.state = 'confirmed' AND hotpepper_api_rows.state = 'confirmed' AND hotpepper_api_rows.selected_match_id = hotpepper_api_matches.id)")
   end

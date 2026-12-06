@@ -143,6 +143,7 @@ class Admin::GurunaviCsvBatchesController < Admin::BaseController
     @events = @batch.events.order(id: :desc).limit(50)
     ready_started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     @ready_count = ready_matches.count
+    @exact_bulk_match_ids = exact_bulk_match_ids
     ready_elapsed = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - ready_started_at) * 1000).round(1)
     @candidate_confidence_counts = summary.candidate_confidence_counts
     @remaining_confidence_counts = summary.remaining_confidence_counts
@@ -185,9 +186,13 @@ class Admin::GurunaviCsvBatchesController < Admin::BaseController
   end
   def load_batch = @batch = GurunaviCsvBatch.metadata.find(params[:id])
   def batch_matches = GurunaviCsvMatch.where(gurunavi_csv_row_id: @batch.rows.select(:id))
+  def exact_bulk_match_ids
+    @exact_bulk_match_ids ||= AffiliateRegistration::ExactBulkCandidates.ids(@batch, prefix: "gurunavi_csv")
+  end
   def ready_matches
     if @batch.shop_first?
-      return batch_matches.joins(:gurunavi_csv_target).where("(gurunavi_csv_matches.classification = 'bulk' AND gurunavi_csv_matches.state = 'pending' AND gurunavi_csv_targets.classification = 'bulk' AND gurunavi_csv_targets.state = 'pending') OR (gurunavi_csv_matches.state = 'confirmed' AND gurunavi_csv_targets.state = 'confirmed' AND gurunavi_csv_targets.selected_match_id = gurunavi_csv_matches.id)")
+      standard = batch_matches.joins(:gurunavi_csv_target).where("(gurunavi_csv_matches.classification = 'bulk' AND gurunavi_csv_matches.state = 'pending' AND gurunavi_csv_targets.classification = 'bulk' AND gurunavi_csv_targets.state = 'pending') OR (gurunavi_csv_matches.state = 'confirmed' AND gurunavi_csv_targets.state = 'confirmed' AND gurunavi_csv_targets.selected_match_id = gurunavi_csv_matches.id)")
+      return standard.or(batch_matches.joins(:gurunavi_csv_target).where(id: exact_bulk_match_ids))
     end
     batch_matches.joins(:gurunavi_csv_row).where("(gurunavi_csv_matches.classification = 'bulk' AND gurunavi_csv_matches.state = 'pending' AND gurunavi_csv_rows.state = 'pending') OR (gurunavi_csv_matches.state = 'confirmed' AND gurunavi_csv_rows.state = 'confirmed' AND gurunavi_csv_rows.selected_match_id = gurunavi_csv_matches.id)")
   end

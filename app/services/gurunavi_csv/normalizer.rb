@@ -45,7 +45,17 @@ module GurunaviCsv
     end
     def street(value) = parts(value).first
     def municipality(value) = RestaurantUrlSearch::Normalization.municipality(clean_address(value)).to_s
-    def complete?(value) = municipality(value).present? && parts(value).last
+    def complete?(value)
+      city = municipality(value)
+      return false if city.blank?
+      return true if parts(value).last
+      # Rural parcels may be a single lot number, without chome/block dashes.
+      local = clean_address(value).split(text(city), 2).last.to_s.strip
+      lot = local.match(/\A([^0-9]+?)([0-9]+)(.*)\z/)
+      return false unless lot && name(lot[1]).present?
+      return false if name(lot[1]).match?(/(?:ビル|マンション|タワー)\z/)
+      !lot[3].strip.match?(/\A(?:f(?:\b|[^a-z])|階|号室|室)/i)
+    end
     def grams(value)
       chars = name(value).chars.first(80)
       chars.each_cons(2).map(&:join).uniq

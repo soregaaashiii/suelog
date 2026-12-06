@@ -48,13 +48,15 @@ module HotpepperApi
       subject = match.hotpepper_api_target || row
       return conflict(match, "照合対象の店舗情報が一致しません") if @batch.shop_first? && (!match.hotpepper_api_target || subject.hotpepper_api_batch_id != @batch.id || subject.shop_id != match.shop_id)
       eligible = (match.classification == "bulk" && match.state == "pending" && subject.classification == "bulk" && subject.state == "pending") || (match.state == "confirmed" && subject.selected_match_id == match.id && subject.state == "confirmed")
+      exact_review = !eligible && AffiliateRegistration::ExactBulkCandidates.ids(@batch, prefix: "hotpepper_api", match_id: match.id).include?(match.id)
+      eligible ||= exact_review
       return conflict(match, "確認状態が変更されています。再確認してください。") unless eligible
       shop = Shop.find_by(id: match.shop_id)
       return conflict(match, "店舗が削除されています") unless shop
       shop.with_lock do
         return conflict(match, "吸えログ店舗が非公開・保留になりました") if @batch.shop_first? && !Shop.approved.where(id: shop.id).exists?
         return conflict(match, "照合後に店舗データが変更されました。登録せず競合として残します。") unless Snapshot.matches?(shop, match.shop_snapshot)
-        if match.classification == "bulk" && match.state == "pending"
+        if (match.classification == "bulk" && match.state == "pending") || exact_review
           identity = Normalizer.identity(row.csv_name, row.csv_address)
           return conflict(match, "照合後に同じ正規化キーの店舗が増えたため一対一ではありません") unless identity && Shop.where(hotpepper_api_identity_key: identity).count == 1
         end
