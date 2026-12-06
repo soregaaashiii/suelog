@@ -850,6 +850,8 @@ async function searchSelectedArea() {
   const request = new AbortController();
   areaBoundsRequest = request;
   const areaId = appliedFilters.areaId;
+  initialSearchCenter = null;
+  initialSearchCircle?.setMap(null);
   clearTimeout(requestTimer);
   activeRequest?.abort();
   ++requestVersion;
@@ -860,10 +862,18 @@ async function searchSelectedArea() {
     if (!response.ok) throw new Error("area bounds unavailable");
     const data = await response.json();
     if (request.signal.aborted || appliedFilters.areaId !== areaId) return;
-    fittedAreaId = areaId;
-    if (data.bounds) {
-      map.fitBounds(data.bounds, 40);
+    if (!data.bounds) {
+      setStatus("選択したエリアには位置情報のある公開店舗がありません。別のエリアを選んでください。");
+      clearMarkers();
+      updateVisibleCount(0);
+      renderQuickActions([]);
+      return;
     }
+    fittedAreaId = areaId;
+    const bounds = data.bounds;
+    map.setCenter({ lat: (bounds.south + bounds.north) / 2, lng: (bounds.west + bounds.east) / 2 });
+    if (data.kind === "station" || (bounds.south === bounds.north && bounds.west === bounds.east)) map.setZoom(16);
+    else map.fitBounds(bounds, 40);
     applyFilters();
   } catch (error) {
     if (error.name !== "AbortError") {
@@ -878,6 +888,19 @@ function bindFilterEvents() {
   const chipList = document.getElementById("map-active-filters-list");
 
   const form = document.getElementById("map-search-form");
+  form?.addEventListener("area-picker:selected", () => {
+    const selected = getCurrentFilterValues();
+    appliedFilters = { ...(appliedFilters || selected), areaId: selected.areaId,
+      area: selected.area, station: selected.station, areaLabel: selected.areaLabel };
+    renderActiveFilterChips();
+    syncMapQuery();
+    if (appliedFilters.areaId) searchSelectedArea();
+    else {
+      areaBoundsRequest?.abort();
+      fittedAreaId = null;
+      applyFilters();
+    }
+  });
   form?.addEventListener("submit", event => {
     event.preventDefault();
     appliedFilters = getCurrentFilterValues();
