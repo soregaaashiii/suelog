@@ -35,6 +35,8 @@ class AffiliateRegistrationContractTest < ActionDispatch::IntegrationTest
       assert_equal url, @shop.reload.public_send("#{provider}_url")
       get public_send("admin_#{prefix}_batch_path", batch, classification: "registered"), headers: @headers
       assert_response :success
+      assert_match(/affiliate_data;dur=\d/, response.headers["Server-Timing"])
+      assert_match(/affiliate_render;dur=\d/, response.headers["Server-Timing"])
       assert_select "[data-registration-spec='shared']"
       assert_select "section[data-target-shop='#{@shop.id}'] input[name='decision'][value='undo']"
       post action, headers: @headers, params: { decision: "undo", match_id: match.id }

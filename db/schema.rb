@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_040000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_010000) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -388,6 +388,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_040000) do
     t.datetime "updated_at", null: false
     t.index ["gurunavi_csv_row_id", "shop_id"], name: "index_gcsv_match_identity", unique: true
     t.index ["gurunavi_csv_row_id"], name: "index_gurunavi_csv_matches_on_gurunavi_csv_row_id"
+    t.index ["gurunavi_csv_target_id", "state"], name: "idx_gcsv_matches_target_state"
     t.index ["gurunavi_csv_target_id"], name: "index_gurunavi_csv_matches_on_gurunavi_csv_target_id"
     t.index ["shop_id"], name: "index_gurunavi_csv_matches_on_shop_id"
   end
@@ -502,6 +503,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_040000) do
     t.datetime "updated_at", null: false
     t.index ["hotpepper_api_row_id", "shop_id"], name: "index_hapi_match_identity", unique: true
     t.index ["hotpepper_api_row_id"], name: "index_hotpepper_api_matches_on_hotpepper_api_row_id"
+    t.index ["hotpepper_api_target_id", "state"], name: "idx_hapi_matches_target_state"
     t.index ["hotpepper_api_target_id"], name: "index_hotpepper_api_matches_on_hotpepper_api_target_id"
     t.index ["shop_id"], name: "index_hotpepper_api_matches_on_shop_id"
   end
@@ -567,6 +569,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_040000) do
     t.index ["created_at", "shop_id"], name: "idx_page_views_recent_shop", where: "is_bot = FALSE OR is_bot IS NULL"
     t.index ["path", "ip_hash", "created_at"], name: "index_page_views_on_daily_identity_without_shop", where: "shop_id IS NULL"
     t.index ["shop_id", "path", "ip_hash", "created_at"], name: "idx_page_views_shop_daily_identity"
+    t.index ["shop_id"], name: "idx_page_views_human_shop", where: "(is_bot = FALSE OR is_bot IS NULL) AND shop_id IS NOT NULL"
     t.index ["shop_id"], name: "index_page_views_on_shop_id"
   end
 
