@@ -694,7 +694,7 @@ function applyFilters({ preserveMarkers = false } = {}) {
     const ne = bounds.getNorthEast(), sw = bounds.getSouthWest();
     const filters = appliedFilters || getCurrentFilterValues();
     const query = new URLSearchParams({zoom: map.getZoom(), south:sw.lat(),west:Math.max(-180,sw.lng()),north:ne.lat(),east:Math.min(180,ne.lng()),
-      q:filters.keyword,area_id:filters.areaId,area:filters.area,station:filters.station,genre:filters.genre,genre_id:filters.genreId,smoking_area:filters.smokingArea,smoking_type:filters.smokingType,open_now_only:filters.openNowOnly ? "1":"0"});
+      q:filters.keyword,genre:filters.genre,genre_id:filters.genreId,smoking_area:filters.smokingArea,smoking_type:filters.smokingType,open_now_only:filters.openNowOnly ? "1":"0"});
     if (initialSearchCenter) {
       query.set("center_lat", initialSearchCenter.lat);
       query.set("center_lng", initialSearchCenter.lng);

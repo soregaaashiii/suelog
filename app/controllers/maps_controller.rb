@@ -33,7 +33,6 @@ class MapsController < ApplicationController
       scope = scope.where(id: ShopGenreMembership.where(genre_node_id: legacy_alias.genre_node_id).select(:shop_id))
       @resolved_legacy_genre = true
     end
-    scope = AreaNode.active.find(params[:area_id]).shop_scope(scope) if params[:area_id].present?
     if params[:radius].present?
       begin
         center_lat, center_lng = %i[center_lat center_lng].map { |key| Float(params.require(key)) }
@@ -50,7 +49,6 @@ class MapsController < ApplicationController
       scope = scope.where(id: ids)
     end
     scope = ShopKeywordSearch.apply(scope, params[:q]) if params[:q].present?
-    scope = ShopKeywordSearch.apply(scope, params[:station], station: true) if params[:station].present?
     columns = Shop.column_names - %w[raw_import_text import_metadata note keyword_search_text keyword_station_text]
     @shops = scope.select(*columns).order(last_confirmed_on: :desc, id: :desc).to_a
     @open_now_cache = {}
