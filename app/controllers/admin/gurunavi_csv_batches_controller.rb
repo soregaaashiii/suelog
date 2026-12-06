@@ -128,6 +128,7 @@ class Admin::GurunaviCsvBatchesController < Admin::BaseController
   end
   private
   def show_shop_targets
+    data_started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     @classification, @state, @q = params[:classification].to_s, "", params[:q].to_s.strip
     @page = [ params[:page].to_i, 1 ].max
     summary = AffiliateRegistration::TargetSummary.new(@batch)
@@ -169,7 +170,11 @@ class Admin::GurunaviCsvBatchesController < Admin::BaseController
     end
     @pages = [ (@total / 50.0).ceil, 1 ].max
     response.headers["Cache-Control"] = "no-store"
+    data_elapsed = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - data_started_at) * 1000).round(1)
+    render_started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     render :show
+    render_elapsed = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - render_started_at) * 1000).round(1)
+    response.headers["Server-Timing"] = "affiliate_data;dur=#{data_elapsed}, affiliate_render;dur=#{render_elapsed}"
   end
   def load_batch = @batch = GurunaviCsvBatch.metadata.find(params[:id])
   def batch_matches = GurunaviCsvMatch.where(gurunavi_csv_row_id: @batch.rows.select(:id))

@@ -49,7 +49,7 @@ module AffiliateRegistration
 
     def table = "#{@prefix}_targets"
     def row_association = "#{@prefix}_row".to_sym
-    def views = PageView.where(is_bot: [false, nil]).where.not(shop_id: nil)
+    def views = PageView.where("page_views.is_bot = FALSE OR page_views.is_bot IS NULL").where.not(shop_id: nil)
     def candidate_rank
       "CASE WHEN EXISTS (SELECT 1 FROM #{@prefix}_matches WHERE #{@prefix}_matches.#{@prefix}_target_id = #{table}.id) THEN 0 ELSE 1 END"
     end
