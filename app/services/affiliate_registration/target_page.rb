@@ -38,7 +38,12 @@ module AffiliateRegistration
       return [] if selected.empty?
 
       eligible = @scope.where(selected.join(" OR "))
-      access = views.where(shop_id: eligible.select(:shop_id)).group(:shop_id).select("shop_id, COUNT(*) AS views_count")
+      # Materialize this small priority tier once. Keeping its correlated
+      # candidate/status predicates inside the PageView subquery can make the
+      # database repeat them while scanning the much larger access table.
+      shop_ids = eligible.pluck(:shop_id)
+      return [] if shop_ids.empty?
+      access = views.where(shop_id: shop_ids).group(:shop_id).select("shop_id, COUNT(*) AS views_count")
       eligible.joins("LEFT JOIN (#{access.to_sql}) csv_access ON csv_access.shop_id = #{table}.shop_id")
         .select("#{table}.*", "COALESCE(csv_access.views_count, 0) AS access_count")
         .order(Arel.sql(@ordering)).offset(@offset - first_offset).limit(50)
