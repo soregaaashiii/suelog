@@ -63,7 +63,10 @@ class AffiliateRegistrationPerformanceTest < ActiveSupport::TestCase
           ActiveSupport::Notifications.subscribed(->(*args) { view_queries << args.last[:sql] if args.last[:sql].include?('FROM "page_views"') }, "sql.active_record") do
             current = AffiliateRegistration::TargetPage.call(scope, prefix:, group: group == "unregistered" ? "" : group, page:)
           end
-          view_queries.each { |sql| assert_includes sql, '"page_views"."shop_id" IN', "view aggregation must be limited to relevant shops" }
+          view_queries.each do |sql|
+            assert_includes sql, '"page_views"."shop_id" IN', "view aggregation must be limited to relevant shops"
+            refute_match(/"page_views"\."shop_id" IN \(SELECT/, sql, "do not rerun target eligibility inside access aggregation")
+          end
           assert_equal old.map { |t| [t.id, t.access_count.to_i] }, current.map { |t| [t.id, t.access_count.to_i] }, "#{group} page #{page}"
           assert current.all? { |target| target.association(:matches).loaded? }
         end

@@ -28,14 +28,20 @@ module AffiliateRegistration
       conflict_reason = connection.quote("同じ#{klass.registration_provider_label}URLが他店舗に登録済みです")
       batch_column = "#{prefix}_batch_id"
       rows = connection.select_all(<<~SQL)
-        WITH target_facts AS (
-          SELECT id, state, classification, confidence,
-            EXISTS (SELECT 1 FROM #{prefix}_matches m WHERE m.#{prefix}_target_id = #{table}.id) AS has_candidates,
-            EXISTS (SELECT 1 FROM #{prefix}_matches m WHERE m.#{prefix}_target_id = #{table}.id
-              AND m.state IN ('applied', 'skipped', 'rollback_conflict')) AS registered_match,
-            EXISTS (SELECT 1 FROM #{prefix}_matches m WHERE m.#{prefix}_target_id = #{table}.id
-              AND m.state = 'conflict' AND m.reason = #{conflict_reason}) AS conflict_match
-          FROM #{table} WHERE #{batch_column} = #{Integer(@batch.id)}
+        WITH match_facts AS (
+          SELECT #{prefix}_target_id AS target_id,
+            MAX(CASE WHEN state IN ('applied', 'skipped', 'rollback_conflict') THEN 1 ELSE 0 END) AS registered_match,
+            MAX(CASE WHEN state = 'conflict' AND reason = #{conflict_reason} THEN 1 ELSE 0 END) AS conflict_match
+          FROM #{prefix}_matches
+          WHERE #{prefix}_target_id IN (SELECT id FROM #{table} WHERE #{batch_column} = #{Integer(@batch.id)})
+          GROUP BY #{prefix}_target_id
+        ), target_facts AS (
+          SELECT t.id, t.state, t.classification, t.confidence,
+            m.target_id IS NOT NULL AS has_candidates,
+            COALESCE(m.registered_match, 0) = 1 AS registered_match,
+            COALESCE(m.conflict_match, 0) = 1 AS conflict_match
+          FROM #{table} t LEFT JOIN match_facts m ON m.target_id = t.id
+          WHERE t.#{batch_column} = #{Integer(@batch.id)}
         ), target_groups AS (
           SELECT classification, confidence, has_candidates,
             CASE

@@ -85,14 +85,19 @@ class Admin::HotpepperApiBatchesController < Admin::BaseController
     data_started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     @classification, @state, @q = params[:classification].to_s, "", params[:q].to_s.strip
     @page = [ params[:page].to_i, 1 ].max
+    summary_started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     summary = AffiliateRegistration::TargetSummary.new(@batch)
+    summary_elapsed = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - summary_started_at) * 1000).round(1)
+    page_elapsed = 0.0
     @counts = summary.counts
     @url_conflict_count = summary.url_conflict_count
     @unregistered_count = summary.unregistered_count
     @invalid_count = @batch.rows.where(classification: "invalid").count
     @executions = @batch.executions.order(id: :desc).limit(20)
     @events = @batch.events.order(id: :desc).limit(50)
+    ready_started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     @ready_count = ready_matches.count
+    ready_elapsed = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - ready_started_at) * 1000).round(1)
     @candidate_confidence_counts = summary.candidate_confidence_counts
     @remaining_confidence_counts = summary.remaining_confidence_counts
     if @classification == "invalid"
@@ -119,7 +124,9 @@ class Admin::HotpepperApiBatchesController < Admin::BaseController
       end
       @total = @q.present? ? scope.count : summary.total_for(@classification)
       @page = [ @page, [ (@total / 50.0).ceil, 1 ].max ].min
+      page_started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       @targets = AffiliateRegistration::TargetPage.call(scope, prefix: "hotpepper_api", group: @classification, page: @page)
+      page_elapsed = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - page_started_at) * 1000).round(1)
       @shops = Shop.where(id: @targets.map(&:shop_id)).select(:id, :name, :address, :hotpepper_url, :hotpepper_affiliate_url, :updated_at).index_by(&:id)
     end
     @pages = [ (@total / 50.0).ceil, 1 ].max
@@ -128,7 +135,7 @@ class Admin::HotpepperApiBatchesController < Admin::BaseController
     render_started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     render :show
     render_elapsed = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - render_started_at) * 1000).round(1)
-    response.headers["Server-Timing"] = "affiliate_data;dur=#{data_elapsed}, affiliate_render;dur=#{render_elapsed}"
+    response.headers["Server-Timing"] = "affiliate_data;dur=#{data_elapsed}, affiliate_render;dur=#{render_elapsed}, affiliate_summary;dur=#{summary_elapsed}, affiliate_ready;dur=#{ready_elapsed}, affiliate_page;dur=#{page_elapsed}"
   end
   def load_batch = @batch = HotpepperApiBatch.metadata.find(params[:id])
   def batch_matches = HotpepperApiMatch.where(hotpepper_api_row_id: @batch.rows.select(:id))
