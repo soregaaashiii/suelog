@@ -16,6 +16,10 @@ class AffiliateRegistrationPerformanceTest < ActiveSupport::TestCase
         target.matches.create!("#{prefix}_row_id" => batch.rows.create!(line_number: index + 2).id,
           shop_id: target.shop_id, classification: "review", state: states[(index + 3) % states.size])
       end
+      legacy = legacy_scopes(batch, prefix)
+      legacy.each do |group, scope|
+        assert_equal scope.order(:id).pluck(:id), batch.targets.public_send(group).order(:id).pluck(:id), group
+      end
       queries = []
       summary = nil
       ActiveSupport::Notifications.subscribed(->(*args) { queries << args.last[:sql] if args.last[:sql].include?("target_facts") }, "sql.active_record") do
@@ -68,6 +72,19 @@ class AffiliateRegistrationPerformanceTest < ActiveSupport::TestCase
   end
 
   private
+
+  # Retain the pre-optimization queries as an independent equivalence oracle.
+  def legacy_scopes(batch, prefix)
+    table = "#{prefix}_targets"
+    scope = batch.targets
+    registered = scope.where("#{table}.state IN ('applied', 'skipped', 'rollback_conflict') OR (#{table}.classification = 'registered' AND #{table}.state != 'rolled_back') OR EXISTS (SELECT 1 FROM #{prefix}_matches WHERE #{prefix}_matches.#{prefix}_target_id = #{table}.id AND #{prefix}_matches.state IN ('applied', 'skipped', 'rollback_conflict'))")
+    matches = scope.klass.reflect_on_association(:matches).klass
+    old_conflicts = matches.where(state: "conflict", reason: "同じ#{scope.klass.registration_provider_label}URLが他店舗に登録済みです").select("#{prefix}_target_id")
+    url_conflicts = scope.where(state: "url_conflict").or(scope.where(id: old_conflicts)).where.not(state: %w[excluded held]).where.not(id: registered.select(:id))
+    {registered: registered, held: scope.where(state: "held").where.not(id: registered.select(:id)),
+      excluded: scope.where(state: "excluded").where.not(id: registered.select(:id)), url_conflicts: url_conflicts,
+      unregistered: scope.where.not(id: registered.select(:id)).where.not(state: %w[excluded held]).where.not(id: url_conflicts.select(:id))}
+  end
 
   def original_page(scope, prefix, group, page)
     access = PageView.where(is_bot: [false, nil]).where.not(shop_id: nil).group(:shop_id).select("shop_id, COUNT(*) AS views_count")
