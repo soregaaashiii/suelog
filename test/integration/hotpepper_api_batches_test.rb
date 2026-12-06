@@ -234,4 +234,13 @@ class HotpepperApiBatchesTest < ActionDispatch::IntegrationTest
     assert HotpepperApiTarget.unregistered.exists?(target.id)
   end
 
+  test "new exact single-lot API matches are directly classified for bulk registration" do
+    @shop.update!(address: "大阪府大阪市北区中崎町11")
+    batch = collect
+    target = batch.targets.find_by!(shop_id: @shop.id)
+    assert_equal "bulk", target.classification
+    assert_equal "bulk", target.matches.sole.classification
+    assert_equal 400, target.confidence
+  end
+
 end

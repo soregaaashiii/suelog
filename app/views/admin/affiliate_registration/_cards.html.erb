@@ -2,7 +2,7 @@
     <% candidates = target.matches.to_a.sort_by { |m| [-m.confidence.to_i, m.id] }; snapshot = target.shop_snapshot; current = @shops[target.shop_id]; applied = candidates.any? { |m| %w[applied rollback_conflict].include?(m.state) } %>
     <section id="shop-<%= target.shop_id %>" data-target-shop="<%= target.shop_id %>" data-confidence="<%= target.confidence %>" style="border:1px solid #aaa; border-radius:8px; margin:18px 0; padding:12px;">
       <h2 style="font-size:18px;">吸えログ 店舗ID <%= target.shop_id %>：<%= snapshot["name"] %></h2>
-      <p><strong><%= target.state == "applied" ? "登録済み" : target.state == "confirmed" ? "登録待ち" : target_class::CLASSIFICATIONS.fetch(target.classification, target.classification) %></strong> ／ <%= registration_namespace::Confidence.label(target.confidence) %> ／ アクセス数：<%= number_with_delimiter(target.access_count.to_i) %></p>
+      <p><strong><%= target.state == "applied" ? "登録済み" : target.state == "confirmed" ? "登録待ち" : (candidates.any? { |candidate| Array(@exact_bulk_match_ids).include?(candidate.id) } ? "一括登録候補" : target_class::CLASSIFICATIONS.fetch(target.classification, target.classification)) %></strong> ／ <%= registration_namespace::Confidence.label(target.confidence) %> ／ アクセス数：<%= number_with_delimiter(target.access_count.to_i) %></p>
       <% if @batch.state == "ready" && !applied && @classification != "registered" %>
         <%= form_with url: affiliate_registration_path(prefix, :review_target, target_id: target.id), local: true, data: { turbo: false } do %>
           <%= hidden_field_tag :classification, @classification %><%= hidden_field_tag :q, @q %><%= hidden_field_tag :page, @page %>
@@ -47,6 +47,8 @@
                 <p><%= registration_namespace::Confidence.label(match.confidence) %></p>
                 <% if @batch.state == "ready" %>
                   <% eligible = (target.classification == "bulk" && match.classification == "bulk" && match.state == "pending" && target.state == "pending") || (match.state == "confirmed" && target.state == "confirmed" && target.selected_match_id == match.id) %>
+                  <% exact_bulk = Array(@exact_bulk_match_ids).include?(match.id); eligible ||= exact_bulk %>
+                  <% if exact_bulk %><p>完全一致・重複なしを再確認済みです。まとめて登録できます。</p><% end %>
                   <% if %w[applied rollback_conflict].include?(match.state) %>
                     <strong>登録済み</strong>
                     <%= button_to "取り消す", affiliate_registration_path(prefix, :review_target, target_id: target.id), params: { match_id: match.id, decision: "undo", classification: @classification, state: @state, q: @q, page: @page }, form: { data: { turbo: false } } %>
