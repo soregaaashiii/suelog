@@ -159,10 +159,30 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     HomeController::SORT_OPTIONS.each do |sort|
       full = controller.send(:sort_shop_records, records, sort, open_map)
       [30, 60, 100, 1000, 1100].each do |limit|
-        partial = controller.send(:sort_shop_records, records, sort, open_map, limit: limit)
+        candidates = ShopListingOrder.new(sort).candidates(records, limit: limit)
+        partial = controller.send(:sort_shop_records, candidates, sort, open_map, limit: limit)
         assert_equal full.first(limit).map(&:id), partial.map(&:id), "#{sort}: #{limit}"
       end
     end
+  end
+
+  test "opening status only evaluates candidates that can reach the requested page" do
+    now = Time.current
+    insert_shops(*Array.new(130) { |i| shop_attributes(name: "判定件数#{i}", created_at: now - i.minutes, last_confirmed_on: Date.current - i.days) })
+    original = ShopOpeningStatus.instance_method(:for_row)
+    calls = 0
+    ShopOpeningStatus.define_method(:for_row) { |row| calls += 1; original.bind_call(self, row) }
+    get root_url(sort: "recommended"), headers: request_headers
+    assert_response :success
+    assert_equal 30, calls
+    assert_select ".result-hit-text", text: "130件ヒット"
+    assert_equal 30, rendered_shop_names.size
+    calls = 0
+    get root_url(sort: "recommended", page: 2), headers: request_headers
+    assert_equal 60, calls
+    assert_equal "判定件数30", rendered_shop_names.first
+  ensure
+    ShopOpeningStatus.define_method(:for_row, original) if original
   end
 
   test "renders the empty state when no shops exist" do
