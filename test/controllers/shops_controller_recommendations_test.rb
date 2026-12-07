@@ -17,7 +17,7 @@ class ShopsControllerRecommendationsTest < ActiveSupport::TestCase
   test "related article cards retain the slug used by public links" do
     now = Time.current
     Article.insert_all!([{ title: "梅田のバー", slug: "umeda-bar-regression", summary: "梅田", published: true, published_at: now, created_at: now, updated_at: now }])
-    shop = insert_shop(genre: "バー", nearest_station: "梅田駅")
+    shop = insert_shop(genre: "バー")
     articles = @controller.send(:related_articles_for, shop)
     assert articles.any?
     assert_equal "umeda-bar-regression", articles.first.to_param
