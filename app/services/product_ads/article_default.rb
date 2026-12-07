@@ -8,7 +8,7 @@ module ProductAds
         existing = AffiliateAd.find_by(key: KEY)
         return existing if existing
         ad = AffiliateAd.create!(key: KEY, ad_type: "ec_auto", active: true,
-          placements: ["footer"], page_types: ["article"], devices: %w[desktop mobile],
+          placements: ["footer", "sidebar"], page_types: ["article"], devices: %w[desktop mobile],
           optimization_enabled: true, frequency: 100, advertiser_name: "記事標準・EC自動最適化",
           optimization_settings: {
             "providers" => %w[linkshare yahoo], "revenue_first" => true,

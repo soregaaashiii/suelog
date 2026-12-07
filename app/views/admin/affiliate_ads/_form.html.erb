@@ -7,7 +7,7 @@
     <legend>広告タイプ・配信条件</legend>
     <p><%= f.label :advertiser_name, "集計用の広告主名（任意）" %> <%= f.text_field :advertiser_name %><br><small>同じ広告主名の広告をまとめて集計します。空欄の場合は広告キーと登録先を表示します。</small></p>
     <p><%= f.label :ad_type, "種類" %> <%= f.select :ad_type, [["通常広告", "fixed"], ["⟳ 楽天市場・自動最適化広告", "rakuten_auto"], ["⟳ Yahoo!ショッピング・自動最適化広告", "yahoo_auto"], ["⟳ EC横断・自動最適化広告", "ec_auto"]] %></p>
-    <% { placements: { "manual" => "記事ショートコード", "footer" => "コンテンツ下部" }, page_types: { "shop" => "店舗詳細", "listing" => "店舗一覧", "article" => "記事" }, devices: { "desktop" => "PC", "mobile" => "モバイル" } }.each do |field, options| %>
+    <% { placements: { "manual" => "記事ショートコード", "footer" => "コンテンツ下部", "sidebar" => "記事サイドバー" }, page_types: { "shop" => "店舗詳細", "listing" => "店舗一覧", "article" => "記事" }, devices: { "desktop" => "PC", "mobile" => "モバイル" } }.each do |field, options| %>
       <p><%= field %>: <%= f.collection_check_boxes(field, options.to_a, :first, :last) %></p>
     <% end %>
     <p><%= f.label :priority, "優先順位（-100〜100）" %> <%= f.number_field :priority, min: -100, max: 100 %></p>
