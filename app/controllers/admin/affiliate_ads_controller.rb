@@ -2,7 +2,7 @@ class Admin::AffiliateAdsController < Admin::BaseController
   before_action :set_affiliate_ad, only: [:edit, :update, :destroy, :maintain, :product, :candidate, :import_conversions]
 
   def index
-    @affiliate_ads = AffiliateAd.order(created_at: :desc)
+    @affiliate_ads = AffiliateAd.with_attached_image.order(created_at: :desc)
     since = 30.days.ago
     clicks = AffiliateClickEvent.where(created_at: since..)
     @recent_affiliate_clicks = clicks.order(id: :desc).limit(50)

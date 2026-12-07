@@ -14,4 +14,6 @@ class Admin::BaseController < ApplicationController
     }
   end
 
+  include Admin::QueryProfiling
+
 end
