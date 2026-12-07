@@ -101,6 +101,54 @@ class EcProductAdsTest < ActionDispatch::IntegrationTest
     assert_select "[data-controller='product-ad']", count: 0
   end
 
+  test "separate ad keys on one page exclude shared products and run out without duplication" do
+    first = AffiliateAd.create!(key: "page-first", ad_type: "yahoo_auto", placements: ["manual"])
+    second = AffiliateAd.create!(key: "page-second", ad_type: "ec_auto", placements: ["sidebar"], optimization_settings: { "display_count" => 2 })
+    products = %w[a b].map { |code| product(first, code) }
+    products.each { |p| second.ad_candidates.create!(ad_product: p) }
+    context = ->(ad, placement, page = "/articles/unique") { ProductAds::Context.token({ "key" => ad.key, "page_type" => "article", "page_key" => page, "category" => "カフェ", "placement" => placement }) }
+    headers = { "HTTP_USER_AGENT" => "Mozilla/5.0 browser" }
+    post "/product_ads/serve", params: { context: context.call(first, "manual") }, headers: headers
+    assert_response :success
+    one = response.parsed_body.fetch("token")
+    selected = AdExposure.order(:id).last.ad_product_id
+    post "/product_ads/serve", params: { context: context.call(second, "sidebar"), exclude_tokens: [one] }, headers: headers
+    assert_response :success
+    two = response.parsed_body.fetch("token")
+    assert_not_equal selected, AdExposure.order(:id).last.ad_product_id
+    assert_equal 2, AdExposure.count
+    assert_no_difference -> { AdExposure.count } do
+      post "/product_ads/serve", params: { context: context.call(second, "sidebar"), exclude_tokens: [one, two] }, headers: headers
+      assert_response :no_content
+    end
+    # Exclusions are page-local and cannot be invented with a raw product ID.
+    post "/product_ads/serve", params: { context: context.call(first, "manual", "/articles/other"), exclude_tokens: [one, two, "forged", selected.to_s] }, headers: headers
+    assert_response :success
+    post "/product_ads/serve", params: { context: context.call(first, "manual"), exclude_tokens: ["forged", selected.to_s] }, headers: headers
+    assert_response :success
+    post "/product_ads/serve", params: { context: context.call(first, "manual"), exclude_tokens: [one, two] }, headers: { "HTTP_USER_AGENT" => "Mozilla/5.0 another visitor" }
+    assert_response :success
+  end
+
+  test "identical visible product names are excluded across EC providers" do
+    saved = ENV["LINKSHARE_MERCHANT_ID"]
+    ENV["LINKSHARE_MERCHANT_ID"] = "999"
+    first = AffiliateAd.create!(key: "same-name-yahoo", ad_type: "yahoo_auto", placements: ["manual"])
+    second = AffiliateAd.create!(key: "same-name-rakuten", ad_type: "rakuten_auto", placements: ["sidebar"])
+    yahoo = product(first, "same")
+    yahoo.update!(name: "Portable Case 123")
+    rakuten = AdProduct.create!(provider: "linkshare", external_id: "same", merchant_id: "999", name: "Ｐｏｒｔａｂｌｅ　Ｃａｓｅ 123", available: true, expires_at: 1.hour.from_now, image_url: "https://example.com/image.jpg", affiliate_url: "https://click.linksynergy.com/fs-bin/click?id=publisher&mid=999")
+    second.ad_candidates.create!(ad_product: rakuten)
+    context = ->(ad, placement) { ProductAds::Context.token({ "key" => ad.key, "page_type" => "article", "page_key" => "/articles/same-name", "category" => "カフェ", "placement" => placement }) }
+    headers = { "HTTP_USER_AGENT" => "Mozilla/5.0 browser" }
+    post "/product_ads/serve", params: { context: context.call(first, "manual") }, headers: headers
+    token = response.parsed_body.fetch("token")
+    post "/product_ads/serve", params: { context: context.call(second, "sidebar"), exclude_tokens: [token] }, headers: headers
+    assert_response :no_content
+  ensure
+    saved.nil? ? ENV.delete("LINKSHARE_MERCHANT_ID") : ENV["LINKSHARE_MERCHANT_ID"] = saved
+  end
+
   test "invalid ranges providers and product counts are rejected" do
     ad = AffiliateAd.new(key: "invalid", ad_type: "ec_auto", optimization_settings: { "providers" => [], "price_min" => 200, "price_max" => 100, "display_count" => 9 })
     assert_not ad.valid?

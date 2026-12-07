@@ -1,9 +1,19 @@
 import { Controller } from "@hotwired/stimulus"
 
+// Scope reservations and the request queue to the current Turbo body, not the
+// visitor/session. Reloading or navigating starts a fresh selection.
+const pagePools = new WeakMap()
+function pagePool() {
+  const body = document.body
+  if (!pagePools.has(body)) pagePools.set(body, { queue: Promise.resolve(), tokens: new Set() })
+  return pagePools.get(body)
+}
+
 export default class extends Controller {
   static values = { context: String }
   connect() {
     this.items = []
+    this.loading = false
     if (!this.element.children.length) this.element.appendChild(document.createElement("span"))
     this.abort = new AbortController()
     this.observer = new IntersectionObserver(entries => {
@@ -16,13 +26,24 @@ export default class extends Controller {
     this.visibility = () => this.scheduleView()
     document.addEventListener("visibilitychange", this.visibility)
   }
-  async load() {
+  load() {
+    if (this.loading) return
+    this.loading = true
+    this.pool = pagePool()
+    const pool = this.pool
+    const abort = this.abort
+    pool.queue = pool.queue.catch(() => {}).then(() => this.loadUnique(pool, abort))
+    return this.pool.queue
+  }
+  async loadUnique(pool, abort) {
+    if (abort.signal.aborted || !this.element.isConnected) return
     try {
-      const response = await fetch("/product_ads/serve", { method: "POST", signal: this.abort.signal, credentials: "same-origin",
+      const response = await fetch("/product_ads/serve", { method: "POST", signal: abort.signal, credentials: "same-origin",
         headers: { "Content-Type": "application/json", "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content || "" },
-        body: JSON.stringify({ context: this.contextValue }) })
+        body: JSON.stringify({ context: this.contextValue, exclude_tokens: [...pool.tokens] }) })
       if (response.status === 204 || !response.ok) { this.element.hidden = true; return }
       const data = await response.json()
+      if (abort.signal.aborted || !this.element.isConnected) return
       this.element.replaceChildren()
       for (const result of (data.items || [data])) {
         const container = document.createElement("div")
@@ -30,6 +51,7 @@ export default class extends Controller {
         this.element.appendChild(container)
         const item = { element: container, token: result.token, viewed: false, isViewable: false }
         this.items.push(item)
+        pool.tokens.add(item.token)
         this.event("display", item)
       }
       this.viewObserver = new IntersectionObserver(entries => {
@@ -60,6 +82,7 @@ export default class extends Controller {
     } catch (_) { /* Never interrupt navigation or the page for ad measurement. */ }
   }
   disconnect() {
+    this.items?.forEach(item => this.pool?.tokens.delete(item.token))
     this.abort?.abort(); this.observer?.disconnect(); this.viewObserver?.disconnect(); this.items?.forEach(item => clearTimeout(item.timer))
     document.removeEventListener("visibilitychange", this.visibility)
     this.element.replaceChildren()

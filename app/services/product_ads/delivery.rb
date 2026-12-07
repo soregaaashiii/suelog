@@ -41,8 +41,16 @@ module ProductAds
     def text = [@context["title"], @context["content"], @context["category"]].join(" ").downcase
     def category = "#{@context['page_type']}:#{@context['category']}".first(150)
 
+    def normalized_product_name(name) = name.to_s.unicode_normalize(:nfkc).downcase.gsub(/[[:space:][:punct:]]+/, "")
+
     def select_product(ad, exclude_ids: [])
       candidates = ad.ad_candidates.enabled.includes(:ad_product).joins(:ad_product).merge(AdProduct.deliverable).where(ad_products: { provider: ad.product_providers }).where.not(ad_product_id: exclude_ids).order(:id).limit(100).to_a.select { |c| Providers.allowed?(c.ad_product, ad) && Providers.valid_link?(c.ad_product) }.first(ad.settings.fetch("pool_size"))
+      # The shared catalog covers repeated products across ad keys. Also avoid
+      # identical visible names across EC sites without guessing product identity.
+      if exclude_ids.any?
+        names = AdProduct.where(id: exclude_ids).pluck(:name).map { |name| normalized_product_name(name) }.reject(&:empty?)
+        candidates.reject! { |candidate| names.include?(normalized_product_name(candidate.ad_product.name)) }
+      end
       unless ad.optimization_enabled?
         total = candidates.sum(&:delivery_weight)
         draw = rand * (total.positive? ? total : candidates.size)
