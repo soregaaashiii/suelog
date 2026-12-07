@@ -22,7 +22,7 @@ module ProductAds
           product.fetched_at = Time.current
           product.expires_at = 23.5.hours.from_now
           product.save!
-          @ad.ad_candidates.find_or_create_by!(ad_product: product)
+          @ad.ad_candidates.find_or_create_by!(ad_product: product) if Providers.allowed?(product, @ad)
           count += 1
         end
       end
@@ -36,7 +36,7 @@ module ProductAds
       currency = item.at_xpath("saleprice")&.[]("currency") || item.at_xpath("price")&.[]("currency")
       { external_id: read.call("sku"), sku: read.call("sku"), name: read.call("productname"), affiliate_url: url,
         image_url: read.call("imageurl"), price: price && BigDecimal(price), currency: currency,
-        category: search.fetch("category"), keywords: search.fetch("keyword"), item_url: destination(url), merchant_id: @mid }
+        category: search.fetch("category"), keywords: ([search.fetch("keyword")] + Array(search["contexts"])).join(" "), item_url: destination(url), merchant_id: @mid }
     end
 
     def destination(url)

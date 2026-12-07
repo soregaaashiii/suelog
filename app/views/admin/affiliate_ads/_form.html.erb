@@ -6,7 +6,7 @@
   <fieldset style="margin-bottom:16px;padding:16px">
     <legend>広告タイプ・配信条件</legend>
     <p><%= f.label :advertiser_name, "集計用の広告主名（任意）" %> <%= f.text_field :advertiser_name %><br><small>同じ広告主名の広告をまとめて集計します。空欄の場合は広告キーと登録先を表示します。</small></p>
-    <p><%= f.label :ad_type, "種類" %> <%= f.select :ad_type, [["通常広告", "fixed"], ["⟳ 楽天市場・自動最適化広告", "rakuten_auto"]] %></p>
+    <p><%= f.label :ad_type, "種類" %> <%= f.select :ad_type, [["通常広告", "fixed"], ["⟳ 楽天市場・自動最適化広告", "rakuten_auto"], ["⟳ Yahoo!ショッピング・自動最適化広告", "yahoo_auto"], ["⟳ EC横断・自動最適化広告", "ec_auto"]] %></p>
     <% { placements: { "manual" => "記事ショートコード", "footer" => "コンテンツ下部" }, page_types: { "shop" => "店舗詳細", "listing" => "店舗一覧", "article" => "記事" }, devices: { "desktop" => "PC", "mobile" => "モバイル" } }.each do |field, options| %>
       <p><%= field %>: <%= f.collection_check_boxes(field, options.to_a, :first, :last) %></p>
     <% end %>
@@ -14,8 +14,15 @@
     <p><%= f.label :frequency, "表示頻度（%）" %> <%= f.number_field :frequency, min: 0, max: 100 %></p>
     <p><%= f.label :display_keywords, "表示条件：ページ内キーワード（改行・カンマ区切り、空欄は全対象）" %><br><%= f.text_area :display_keywords %></p>
     <p><%= f.check_box :optimization_enabled %> 自動評価・入れ替えを有効にする</p>
+    <details open><summary>商品の取得・表示設定</summary>
+      <p>EC横断広告で利用するサイト：<% [["linkshare", "楽天市場"], ["yahoo", "Yahoo!ショッピング"]].each do |value, label| %><label><%= check_box_tag "affiliate_ad[ec_settings][providers][]", value, affiliate_ad.settings["providers"].include?(value), id: "ec-provider-#{value}" %> <%= label %></label> <% end %><%= hidden_field_tag "affiliate_ad[ec_settings][providers][]", "" %></p>
+      <p><label>表示商品数 <%= number_field_tag "affiliate_ad[ec_settings][display_count]", affiliate_ad.settings["display_count"], min: 1, max: 3 %></label> <label>更新間隔（時間）<%= number_field_tag "affiliate_ad[ec_settings][refresh_hours]", affiliate_ad.settings["refresh_hours"], min: 1, max: 6 %></label></p>
+      <p>価格 <%= number_field_tag "affiliate_ad[ec_settings][price_min]", affiliate_ad.settings["price_min"], min: 0, aria: { label: "最低価格" } %>〜<%= number_field_tag "affiliate_ad[ec_settings][price_max]", affiliate_ad.settings["price_max"], min: 0, aria: { label: "最高価格" } %>円</p>
+      <p><label>除外キーワード（改行区切り）<br><%= text_area_tag "affiliate_ad[ec_settings][excluded_keywords]", affiliate_ad.settings["excluded_keywords"].join("\n") %></label></p>
+      <p><label>除外商品ID（改行区切り、yahoo:商品ID / linkshare:商品ID）<br><%= text_area_tag "affiliate_ad[ec_settings][excluded_products]", affiliate_ad.settings["excluded_products"].join("\n") %></label></p>
+    </details>
     <details><summary>商品検索条件・評価基準・配信割合</summary>
-      <p>JSON形式。searchesは検索キーワード・カテゴリー、winner/collecting/new_shareは配信割合、ctr/cvr/rpm_weightは評価比率です。</p>
+      <p>JSON形式。searchesはkeyword（検索語）、category（集計分類）、yahoo_category_id（任意の公式カテゴリーID）、contexts（関連するページの語句配列）。winner/collecting/new_shareは配信割合、ctr/cvr/rpm_weightは評価比率です。上の通常入力欄の値が優先されます。</p>
       <%= text_area_tag "affiliate_ad[settings_json]", JSON.pretty_generate(affiliate_ad.settings), rows: 24, style: "width:100%;font-family:monospace", aria: { label: "自動最適化設定JSON" } %>
     </details>
   </fieldset>

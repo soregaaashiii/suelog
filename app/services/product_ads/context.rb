@@ -11,7 +11,7 @@ module ProductAds
         content = [article.summary, view.strip_tags(article.rich_text_body&.body&.to_html.to_s).first(3000)].join(" ")
       else
         type, page, title, category = "listing", view.request.path, view.instance_variable_get(:@page_title).to_s, "一覧"
-        content = [view.params[:genre], view.params[:smoking_area], view.params[:smoking_type], view.params[:q]].join(" ")
+        content = [view.instance_variable_get(:@forced_area_label), view.instance_variable_get(:@forced_genre_label), view.params[:genre], view.params[:smoking_area], view.params[:smoking_type], view.params[:q]].join(" ")
       end
       { "page_type" => type, "page_key" => page.first(255), "title" => title.to_s.first(200), "category" => category.first(120), "content" => content.first(3500), "placement" => placement, "key" => key }
     end

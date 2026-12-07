@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_010000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_021000) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -85,6 +85,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_010000) do
     t.string "provider", default: "linkshare", null: false
     t.integer "quantity", default: 1, null: false
     t.string "sku"
+    t.datetime "source_updated_at"
     t.string "status", null: false
     t.datetime "updated_at", null: false
     t.index ["ad_product_id"], name: "index_ad_conversions_on_ad_product_id"
@@ -135,6 +136,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_010000) do
     t.index ["uid"], name: "index_ad_exposures_on_uid", unique: true
   end
 
+  create_table "ad_maintenance_leases", force: :cascade do |t|
+    t.datetime "expires_at"
+    t.string "key", null: false
+    t.string "token"
+    t.index ["key"], name: "index_ad_maintenance_leases_on_key", unique: true
+  end
+
   create_table "ad_optimization_runs", force: :cascade do |t|
     t.integer "affiliate_ad_id", null: false
     t.datetime "created_at", null: false
@@ -156,6 +164,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_010000) do
     t.string "commission_source"
     t.datetime "created_at", null: false
     t.string "currency", default: "JPY", null: false
+    t.text "description"
     t.datetime "expires_at"
     t.string "external_id", null: false
     t.datetime "fetched_at"
@@ -164,6 +173,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_010000) do
     t.text "keywords"
     t.string "merchant_id", null: false
     t.string "name", null: false
+    t.integer "popularity_rank"
     t.decimal "price", precision: 14, scale: 2
     t.string "provider", default: "linkshare", null: false
     t.string "rakuten_item_code"

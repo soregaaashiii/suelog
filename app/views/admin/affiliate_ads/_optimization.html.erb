@@ -1,44 +1,57 @@
 <section style="margin-top:24px;border:1px solid #b42332;padding:16px;background:#fff;color:#222">
-  <h2 style="color:#b42332">⟳ 楽天市場・自動最適化</h2>
-  <p>配信マスター：<strong><%= ProductAds::Settings.enabled? ? "有効" : "無効（PRODUCT_ADS_ENABLED未設定）" %></strong> ／ APIキー：<%= ProductAds::Settings.api_ready? ? "設定あり（利用権限は実行結果で確認）" : "未設定" %> ／ Signature：<%= ProductAds::Settings.signature? ? "有効" : "無効・URL改変なし" %></p>
-  <p>外部APIはページ表示時に呼びません。在庫未確認・期限切れの商品は掲載しません。APIの利用権限がない場合は確認済み商品・成果CSVを利用できます。</p>
+  <h2 style="color:#b42332">⟳ <%= ad.type_label %></h2>
+  <p>配信マスター：<strong><%= ProductAds::Settings.enabled? ? "有効" : "無効（PRODUCT_ADS_ENABLED未設定）" %></strong> ／ APIキー：<%= ad.product_providers.map { |p| "#{p}: #{ProductAds::Providers.ready?(p) ? '設定あり（権限は実行結果で確認）' : '未設定'}" }.join(" ／ ") %> ／ Signature：<%= ProductAds::Settings.signature? ? "有効" : "無効・URL改変なし" %></p>
+  <p>外部APIはページ表示時に呼びません。配信割合は基準値で、ページとの関連性・在庫に応じて調整されます。在庫未確認・期限切れの商品は掲載しません。APIの利用権限がない場合は確認済み商品・成果CSVを利用できます。</p>
   <%= button_to "商品取得・評価を実行", maintain_admin_affiliate_ad_path(ad), method: :post %>
-  <% performance = ProductAds::Performance.new(ad) %>
-  <% candidates = ad.ad_candidates.includes(:ad_product).order(score: :desc, id: :asc).limit(200) %>
-  <h3>商品別実績（直近30日）</h3>
+  <p>自動更新：<%= ENV["PRODUCT_ADS_SCHEDULER_ENABLED"] == "true" ? (ProductAds::Scheduler.running? ? "既存サーバーのタイマー稼働中" : "タイマー未稼働・再起動を確認") : "タイマー未設定（PRODUCT_ADS_SCHEDULER_ENABLED）" %> ／ 間隔：<%= ad.settings["refresh_hours"] %>時間</p>
+  <%= form_with url: edit_admin_affiliate_ad_path(ad), method: :get do |f| %>
+    <label>期間 <%= select_tag :days, options_for_select([["7日",7],["30日",30],["90日",90]], params[:days].to_i.in?([7,30,90]) ? params[:days].to_i : 30) %></label>
+    <label>並び順 <%= select_tag :sort, options_for_select([["評価順","score"],["更新順","updated"],["商品名順","name"]], params[:sort]) %></label><%= f.submit "集計" %>
+  <% end %>
+  <% days = params[:days].to_i.in?([7,30,90]) ? params[:days].to_i : 30; performance = ProductAds::Performance.new(ad, days: days) %>
+  <% candidates = ad.ad_candidates.includes(:ad_product).joins(:ad_product).order(Arel.sql({ "updated" => "ad_products.fetched_at DESC", "name" => "ad_products.name ASC" }.fetch(params[:sort], "ad_candidates.score DESC, ad_candidates.id ASC"))).limit(200) %>
+  <h3>商品別実績（選択期間）</h3>
   <% metrics = performance.metrics(nodes: [["site", "all"]]) %>
-  <div style="overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><% %w[商品 状態・理由 評価 配信割合 表示 視認 クリック CTR 購入 CVR 発生報酬 確定報酬 RPM 操作].each do |heading| %><th style="padding:8px;border:1px solid #ccc"><%= heading %></th><% end %></tr></thead><tbody>
+  <div style="overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><% %w[商品 状態・理由 評価 基準配信割合 表示 視認 クリック CTR 紐付け済購入 紐付け済CVR 発生報酬 確定報酬 EPC RPM 操作].each do |heading| %><th style="padding:8px;border:1px solid #ccc"><%= heading %></th><% end %></tr></thead><tbody>
     <% candidates.each do |candidate| %>
       <% product = candidate.ad_product; metric = metrics.fetch([product.id, "site", "all"], { impressions: 0, viewed: 0, clicks: 0 }); revenue = performance.outcome(product.id) %>
       <tr>
-        <td style="padding:8px;border:1px solid #ccc"><%= product.name %><br><small><%= product.category %>・在庫<%= product.available.nil? ? "不明" : (product.available? ? "あり" : "なし") %>／期限 <%= product.expires_at %><br>レビュー <%= product.review_rating || "不明" %> (<%= product.review_count || "不明" %>)／契約報酬率 <%= product.commission_rate || "不明" %></small></td>
+        <td style="padding:8px;border:1px solid #ccc"><strong><%= product.provider_label %></strong><br><%= product.name %><br><small><%= product.category %>・在庫<%= product.available.nil? ? "不明" : (product.available? ? "あり" : "なし") %>／期限 <%= product.expires_at %><br>最終取得 <%= product.fetched_at %><br>レビュー <%= product.review_rating || "不明" %> (<%= product.review_count || "不明" %>)／契約報酬率 <%= product.commission_rate || "不明" %></small></td>
         <td><%= candidate.state %><br><%= candidate.reason %></td><td><%= candidate.score&.round(4) %></td>
         <td><%= number_to_percentage(candidate.delivery_weight * 100, precision: 1) unless %w[stopped candidate].include?(candidate.state) || candidate.control == "paused" || !product.expires_at&.future? || !product.available? %></td>
         <td><%= metric[:impressions] %></td><td><%= metric[:viewed] %></td><td><%= metric[:clicks] %></td>
         <td><%= number_to_percentage(metric[:impressions].positive? ? 100.0 * metric[:clicks] / metric[:impressions] : 0, precision: 2) %></td><td><%= revenue[:orders] %></td>
         <td><%= number_to_percentage(metric[:clicks].positive? ? 100.0 * revenue[:orders] / metric[:clicks] : 0, precision: 2) %></td>
-        <td>¥<%= revenue[:generated] %></td><td>¥<%= revenue[:confirmed] %></td><td>¥<%= metric[:impressions].positive? ? (revenue[:generated] * 1000 / metric[:impressions]).round(2) : 0 %></td>
-        <td><% { "paused" => "停止", "active" => "再開", "auto" => "自動管理" }.each do |control, label| %><%= button_to label, candidate_admin_affiliate_ad_path(ad), method: :patch, params: { candidate_id: candidate.id, control: control } %><% end %></td>
+        <td>¥<%= revenue[:generated] %></td><td>¥<%= revenue[:confirmed] %></td><td>¥<%= metric[:clicks].positive? ? (revenue[:generated] / metric[:clicks]).round(2) : 0 %></td><td>¥<%= metric[:impressions].positive? ? (revenue[:generated] * 1000 / metric[:impressions]).round(2) : 0 %></td>
+        <td><% { "paused" => "停止", "active" => "採用を固定", "auto" => "自動管理" }.each do |control, label| %><%= button_to label, candidate_admin_affiliate_ad_path(ad), method: :patch, params: { candidate_id: candidate.id, control: control } %><% end %></td>
       </tr>
     <% end %>
   </tbody></table></div>
-  <h3>階層・掲載場所・端末別実績（直近30日）</h3>
+  <h3>ECサイト別実績（選択期間・実測）</h3>
+  <p>CTR・CVR・EPC・RPMは実測から計算。商品評価と配信割合は推定です。紐付けがない購入を0件と断定せず、未紐付けとして別表示します。Yahooのページ別成果は現時点では取得しません。</p>
+  <% all_metrics = performance.metrics(nodes: [["site", "all"]]); products_by_provider = ad.ad_products.group(:provider).pluck(:provider, Arel.sql("COUNT(*)")) %>
+  <ul><% products_by_provider.each do |provider, count| %>
+    <% product_ids = ad.ad_products.where(provider: provider).pluck(:id); totals = all_metrics.select { |(id,_,_),_| product_ids.include?(id) }.values; valid_clicks = totals.sum { |m| m[:clicks] }; impressions = totals.sum { |m| m[:impressions] }; outcomes = product_ids.map { |id| performance.outcome(id) }; generated = outcomes.sum { |o| o[:generated] }; invalid = AffiliateClickEvent.where(affiliate_ad_id: ad.id, ad_product_id: product_ids, created_at: days.days.ago..).where.not(classification: "estimated_valid").count %>
+    <li><%= provider %> 商品<%= count %> ／表示<%= impressions %> ／視認<%= totals.sum { |m| m[:viewed] } %> ／有効クリック<%= valid_clicks %> ／除外<%= invalid %> ／CTR <%= number_to_percentage(impressions.positive? ? valid_clicks.fdiv(impressions)*100 : 0, precision: 2) %> ／紐付け済報酬 ¥<%= generated %> ／未紐付け成果 <%= AdConversion.where(provider: provider, affiliate_ad_id: nil, occurred_at: days.days.ago..).count %>件（発生 ¥<%= AdConversion.where(provider: provider, affiliate_ad_id: nil, occurred_at: days.days.ago..).where.not(status: %w[rejected cancelled]).sum(:commission) %> ／確定 ¥<%= AdConversion.where(provider: provider, affiliate_ad_id: nil, occurred_at: days.days.ago.., status: "confirmed").sum(:commission) %>）</li>
+  <% end %></ul>
+  <h3>階層・掲載場所・端末別実績（選択期間）</h3>
   <div style="max-height:300px;overflow:auto"><table><thead><tr><th>階層</th><th>ページ・分類</th><th>掲載位置</th><th>端末</th><th>表示</th><th>視認</th><th>クリック</th></tr></thead><tbody>
-  <% AdDailyMetric.where(affiliate_ad: ad, day: 30.days.ago.to_date..Date.current).group(:level, :context_key, :placement, :device).order(:level, :context_key).limit(300).pluck(:level, :context_key, :placement, :device, Arel.sql("SUM(impressions)"), Arel.sql("SUM(viewed)"), Arel.sql("SUM(clicks)")).each do |row| %><tr><% row.each do |value| %><td style="padding:6px"><%= value %></td><% end %></tr><% end %>
+  <% AdDailyMetric.where(affiliate_ad: ad, day: days.days.ago.to_date..Date.current).group(:level, :context_key, :placement, :device).order(:level, :context_key).limit(300).pluck(:level, :context_key, :placement, :device, Arel.sql("SUM(impressions)"), Arel.sql("SUM(viewed)"), Arel.sql("SUM(clicks)")).each do |row| %><tr><% row.each do |value| %><td style="padding:6px"><%= value %></td><% end %></tr><% end %>
   </tbody></table></div>
-  <h3>収益推移（直近30日・JPY）</h3>
+  <h3>収益推移（選択期間・JPY）</h3>
   <p>発生成果と確定成果は別集計です。確定報酬は支払完了を意味しません。商品・ページを特定できない成果は評価に配分しません。</p>
   <ul><% performance.conversions.group_by { |row| row.occurred_at.to_date }.sort.each do |date, rows| %><li><%= date %> 発生 ¥<%= rows.sum(&:commission) %> ／ 確定 ¥<%= rows.select { |row| row.status == "confirmed" }.sum(&:commission) %></li><% end %></ul>
-  <p>未紐付け成果（全広告共通・直近30日）：<%= AdConversion.where(affiliate_ad_id: nil, occurred_at: 30.days.ago..).count %>件</p>
+  <p>未紐付け成果（全広告共通・選択期間）：<%= AdConversion.where(affiliate_ad_id: nil, occurred_at: days.days.ago..).count %>件</p>
   <h3>実行履歴</h3><ul><% ad.ad_optimization_runs.order(created_at: :desc).limit(20).each do |run| %><li><%= run.created_at %> <%= run.state %> <%= run.message %> <%= run.details %></li><% end %></ul>
   <details><summary>確認済み商品の手動追加・更新</summary>
     <p>承認済み広告主の正規リンクを登録してください。価格・在庫を確認した商品だけ配信します。有効期限は登録から24時間です。取得できない項目は空欄にしてください。</p>
     <%= form_with url: product_admin_affiliate_ad_path(ad), scope: :product do |f| %>
+      <p><%= f.label :provider, "ECサイト" %> <%= f.select :provider, ad.product_providers.map { |p| [p, p] } %></p>
       <% %i[external_id merchant_id sku name image_url affiliate_url category keywords price review_rating review_count commission_rate commission_source].each do |field| %><p><%= f.label field %> <%= f.text_field field %></p><% end %>
       <p><%= f.check_box :available %> 在庫ありを確認済み</p><%= f.submit "登録・更新" %>
     <% end %>
   </details>
-  <details><summary>成果CSVの取り込み</summary><p>UTF-8・5MB以内。external_id,order_id,merchant_id,sku,u1,status,currency,commission,quantity,occurred_at。statusはpending/confirmed/rejected、currencyはJPY、日時はISO8601。返品は負の数量・報酬。確定時は同じexternal_idを更新します。</p>
-    <%= form_with url: import_conversions_admin_affiliate_ad_path(ad), multipart: true do |f| %><%= f.file_field :csv, accept: ".csv" %><%= f.submit "取り込む" %><% end %>
+  <details><summary>成果CSVの取り込み</summary><p>UTF-8・5MB以内。external_id,order_id,merchant_id,sku,u1,status,currency,commission,quantity,occurred_at。statusはpending/confirmed/rejected/cancelled、currencyはJPY、日時はISO8601。返品は負の数量・報酬。確定時は同じexternal_idを更新します。</p>
+    <%= form_with url: import_conversions_admin_affiliate_ad_path(ad), multipart: true do |f| %><%= select_tag :provider, options_for_select(ad.product_providers.map { |p| [p, p] }) %><%= f.file_field :csv, accept: ".csv" %><%= f.submit "取り込む" %><% end %>
   </details>
 </section>

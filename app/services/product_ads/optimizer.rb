@@ -7,19 +7,22 @@ module ProductAds
 
     def rankings(candidates, nodes: [["site", "all"]], placement: nil, device: nil)
       metrics = @performance.metrics(nodes: nodes, placement: placement, device: device)
-      global = @performance.metrics(nodes: [["site", "all"]])
+      global = @performance.metrics(nodes: [["site", "all"]], global: true)
       metrics.merge!(global)
-      totals = candidates.sum { |c| @performance.outcome(c.ad_product_id)[:orders] }
-      weights = if totals >= @config.fetch("mature_conversions") then [20, 20, 60]
-      elsif totals >= @config.fetch("revenue_conversions") then [50, 20, 30]
-      else %w[ctr cvr rpm].map { |key| @config.fetch("#{key}_weight").to_f }
-      end
+      totals = candidates.sum { |c| @performance.outcome(c.ad_product_id, global: true)[:orders] }
+      confidence = ((totals - @config.fetch("revenue_conversions")).fdiv(@config.fetch("mature_conversions") - @config.fetch("revenue_conversions"))).clamp(0, 1)
+      initial = %w[ctr cvr rpm].map { |key| @config.fetch("#{key}_weight").to_f }
+      weights = initial.zip([20, 20, 60]).map { |base, mature| base * (1 - confidence) + mature * confidence }
+      # When only one ASP exposes product-level revenue, use comparable CTR
+      # evidence across EC sites rather than treating unobservable sales as zero.
+      provider_orders = candidates.group_by { |c| c.ad_product.provider }.transform_values { |list| list.sum { |c| @performance.outcome(c.ad_product_id, global: true)[:orders] } }
+      weights = [100, 0, 0] if provider_orders.size > 1 && provider_orders.values.any? { |orders| orders < @config.fetch("revenue_conversions") }
       rows = candidates.map do |candidate|
         ctr, cvr, rpm = 0.02, 0.02, 0.0
         selected = {}
         nodes.each do |level, key|
           data = metrics.fetch([candidate.ad_product_id, level, key], { impressions: 0, viewed: 0, clicks: 0 })
-          outcome = @performance.outcome(candidate.ad_product_id, level, key, placement: level == "site" ? nil : placement, device: level == "site" ? nil : device)
+          outcome = @performance.outcome(candidate.ad_product_id, level, key, placement: level == "site" ? nil : placement, device: level == "site" ? nil : device, global: level == "site")
           strength = @config.fetch("prior_strength").to_f
           ctr = (data[:clicks] + ctr * strength) / (data[:impressions] + strength)
           cvr = (outcome[:orders] + cvr * 20) / (data[:clicks] + 20)
@@ -42,7 +45,7 @@ module ProductAds
     end
 
     def optimize!
-      candidates = @ad.ad_candidates.includes(:ad_product).where.not(control: "paused").where.not(state: "stopped").to_a.select { |c| c.ad_product.active? && c.ad_product.available? && c.ad_product.image_url.present? && c.ad_product.expires_at&.future? }
+      candidates = @ad.ad_candidates.includes(:ad_product).where.not(control: "paused").where.not(state: "stopped").to_a.select { |c| c.ad_product.active? && c.ad_product.available? && c.ad_product.image_url.present? && c.ad_product.expires_at&.future? && Providers.allowed?(c.ad_product, @ad) }
       ranked = rankings(candidates)
       pool = @config.fetch("pool_size")
       live = ranked.reject { |r| r[:candidate].state == "candidate" }.first(pool)
@@ -60,6 +63,15 @@ module ProductAds
         tests = untested.sort_by { |row| [row[:data][:impressions], -row[:candidate].id] }.first(reserve)
         live = (ranked.reject { |row| tests.include?(row) || untested.include?(row) }.first(pool - reserve) + tests)
         live += ranked.reject { |row| live.include?(row) }.first(pool - live.size)
+      end
+      pinned = ranked.select { |row| row[:candidate].control == "active" }.first(pool)
+      live = (pinned + live.reject { |row| pinned.include?(row) }).first(pool)
+      # A new EC provider must have a test seat even when the other EC fills the pool.
+      ranked.group_by { |row| row[:candidate].ad_product.provider }.each_value do |rows|
+        next if rows.any? { |row| live.include?(row) }
+        test = rows.select { |row| row[:data][:impressions] < @config.fetch("min_impressions") }.min_by { |row| row[:data][:impressions] }
+        replace = live.reverse.find { |row| row[:candidate].control != "active" }
+        live[live.index(replace)] = test if test && replace
       end
       best = live.max_by { |r| r[:ctr] }
       stop_budget = [live.size - 5, 0].max
@@ -90,7 +102,7 @@ module ProductAds
     end
 
     def replenish!
-      all = @ad.ad_candidates.includes(:ad_product).where.not(control: "paused").to_a.select { |c| c.ad_product.active? && c.ad_product.available? && c.ad_product.image_url.present? && c.ad_product.expires_at&.future? }
+      all = @ad.ad_candidates.includes(:ad_product).where.not(control: "paused").to_a.select { |c| c.ad_product.active? && c.ad_product.available? && c.ad_product.image_url.present? && c.ad_product.expires_at&.future? && Providers.allowed?(c.ad_product, @ad) }
       active_count = all.count { |c| !%w[candidate stopped].include?(c.state) }
       all.select { |c| c.state == "candidate" }.first([@config.fetch("pool_size") - active_count, 0].max).each { |c| c.update!(state: "new", reason: "停止・在庫切れ商品の代替テスト") }
     end
@@ -106,10 +118,24 @@ module ProductAds
       shares = { "winner" => @config.fetch("winner_share"), "collecting" => @config.fetch("collecting_share"), "new" => @config.fetch("new_share") }
       total = groups.sum { |state, list| list.any? ? shares.fetch(state, 0) : 0 }
       return candidates.to_h { |c| [c, 1.0 / candidates.size] } if total.zero?
-      groups.flat_map do |state, list|
+      weights = groups.flat_map do |state, list|
         sum = list.sum { |c| state == "winner" ? scores.fetch(c.id) : 1.0 }
         list.map { |c| [c, shares.fetch(state, 0).fdiv(total) * (state == "winner" ? scores.fetch(c.id) : 1.0) / sum] }
       end.to_h
+      # Reserve a provider-level exploration floor, not only a product floor.
+      providers = candidates.group_by { |c| c.ad_product.provider }
+      if providers.size > 1
+        floor = @config.fetch("new_share").fdiv(100 * providers.size)
+        providers.each_value do |list|
+          next unless list.any? { |c| c.state == "new" }
+          share = list.sum { |c| weights.fetch(c, 0) }
+          next if share >= floor
+          outside = candidates - list
+          outside.each { |c| weights[c] *= (1 - floor) / (1 - share) }
+          list.each { |c| weights[c] = floor * (share.positive? ? weights[c] / share : 1.0 / list.size) }
+        end
+      end
+      weights
     end
   end
 end

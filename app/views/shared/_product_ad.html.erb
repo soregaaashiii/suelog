@@ -1,10 +1,11 @@
 <% if product %>
-  <aside data-affiliate-click-url="<%= affiliate_ad_click_url(product.affiliate_url, exposure: exposure) %>" data-turbo="false" data-turbo-prefetch="false" aria-label="広告" style="margin:24px 0;padding:16px;border:1px solid #62552e;border-radius:8px;background:#181714;color:#eee">
-    <small>PR・楽天市場</small>
-    <a data-product-ad-link href="<%= ProductAds::Links.with_signature(product.affiliate_url, exposure.uid) %>" target="_blank" rel="sponsored nofollow noopener" style="display:flex;gap:16px;align-items:center;color:inherit;text-decoration:none">
+  <aside data-turbo="false" data-turbo-prefetch="false" aria-label="広告" style="margin:24px 0;padding:16px;border:1px solid #62552e;border-radius:8px;background:#181714;color:#eee">
+    <small>PR・<%= product.provider_label %></small>
+    <a data-product-ad-link data-affiliate-click href="<%= affiliate_ad_click_url(product.affiliate_url, exposure: exposure) %>" target="_blank" rel="sponsored nofollow noopener" style="display:flex;gap:16px;align-items:center;color:inherit;text-decoration:none">
       <%= image_tag product.image_url, alt: "", width: 96, height: 96, loading: "lazy", referrerpolicy: "no-referrer", style: "object-fit:contain;background:#fff;border-radius:6px" %>
       <span><strong><%= product.name %></strong><br><%= number_to_currency(product.price, unit: "¥", precision: 0) if product.price %><br><small>価格・在庫は取得時点の情報です。購入前に販売ページでご確認ください。</small></span>
     </a>
+    <% if product.provider == "yahoo" %><span style="margin:15px 15px 15px 15px"><a href="https://developer.yahoo.co.jp/sitemap/">Webサービス by Yahoo! JAPAN</a></span><% end %>
   </aside>
 <% else %>
   <div data-product-ad-link><%= render_ad_link_html(image_path: ad.display_image_path, url: ad.url, ad: ad, exposure: exposure) %></div>
