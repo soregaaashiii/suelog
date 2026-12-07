@@ -51,8 +51,9 @@ module AffiliateClicks
         return unless exposure && exposure.affiliate_ad.active?
         product = exposure.ad_product
         return if product && !AdProduct.deliverable.where(id: product.id).exists?
-        url = product ? ProductAds::Links.with_signature(product.affiliate_url, exposure.uid) : exposure.affiliate_ad.url
-        { destination: url, advertiser: exposure.affiliate_ad.advertiser_name.presence || (product ? "rakuten" : "#{exposure.affiliate_ad.key} / #{advertiser(url)}"), affiliate_ad_id: exposure.affiliate_ad_id,
+        return if product && (!ProductAds::Providers.valid_link?(product) || !ProductAds::Providers.allowed?(product, exposure.affiliate_ad))
+        url = product ? product.click_url(exposure.uid) : exposure.affiliate_ad.url
+        { destination: url, advertiser: exposure.affiliate_ad.advertiser_name.presence || (product ? (product.provider == "yahoo" ? "yahoo" : "rakuten") : "#{exposure.affiliate_ad.key} / #{advertiser(url)}"), affiliate_ad_id: exposure.affiliate_ad_id,
           ad_product_id: product&.id, exposure_uid: exposure.uid } if safe?(url)
       when "article"
         article = Article.published.find_by(id: data["id"])

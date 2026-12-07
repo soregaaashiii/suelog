@@ -3,8 +3,7 @@ import { Controller } from "@hotwired/stimulus"
 export default class extends Controller {
   static values = { context: String }
   connect() {
-    this.token = null
-    this.viewRecorded = false
+    this.items = []
     if (!this.element.children.length) this.element.appendChild(document.createElement("span"))
     this.abort = new AbortController()
     this.observer = new IntersectionObserver(entries => {
@@ -24,33 +23,44 @@ export default class extends Controller {
         body: JSON.stringify({ context: this.contextValue }) })
       if (response.status === 204 || !response.ok) { this.element.hidden = true; return }
       const data = await response.json()
-      this.token = data.token
-      this.element.innerHTML = data.html
-      this.event("display")
+      this.element.replaceChildren()
+      for (const result of (data.items || [data])) {
+        const container = document.createElement("div")
+        container.innerHTML = result.html
+        this.element.appendChild(container)
+        const item = { element: container, token: result.token, viewed: false, isViewable: false }
+        this.items.push(item)
+        this.event("display", item)
+      }
       this.viewObserver = new IntersectionObserver(entries => {
-        this.isViewable = entries.some(entry => entry.intersectionRatio >= 0.5)
+        for (const entry of entries) {
+          const item = this.items.find(item => item.element === entry.target)
+          if (item) item.isViewable = entry.intersectionRatio >= 0.5
+        }
         this.scheduleView()
       }, { threshold: [0, 0.5] })
-      this.viewObserver.observe(this.element)
+      this.items.forEach(item => this.viewObserver.observe(item.element))
     } catch (error) { if (error.name !== "AbortError") this.element.hidden = true }
   }
   scheduleView() {
-    clearTimeout(this.timer)
-    if (this.isViewable && !document.hidden && !this.viewRecorded) this.timer = setTimeout(() => this.event("view"), 1100)
+    for (const item of this.items) {
+      clearTimeout(item.timer)
+      if (item.isViewable && !document.hidden && !item.viewed) item.timer = setTimeout(() => this.event("view", item), 1100)
+    }
   }
-  async event(kind) {
-    if (!this.token) return
+  async event(kind, item) {
+    if (!item?.token) return
     try {
       const response = await fetch("/product_ads/events", { method: "POST", credentials: "same-origin", keepalive: true,
         headers: { "Content-Type": "application/json", "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content || "" },
-        body: JSON.stringify({ token: this.token, kind }) })
+        body: JSON.stringify({ token: item.token, kind }) })
       const result = await response.json()
-      if (kind === "view" && result.accepted) this.viewRecorded = true
+      if (kind === "view" && result.accepted) item.viewed = true
       if (result.accepted && typeof window.gtag === "function") window.gtag("event", `product_ad_${kind}`, { ...result.dimensions, transport_type: "beacon" })
     } catch (_) { /* Never interrupt navigation or the page for ad measurement. */ }
   }
   disconnect() {
-    this.abort?.abort(); this.observer?.disconnect(); this.viewObserver?.disconnect(); clearTimeout(this.timer)
+    this.abort?.abort(); this.observer?.disconnect(); this.viewObserver?.disconnect(); this.items?.forEach(item => clearTimeout(item.timer))
     document.removeEventListener("visibilitychange", this.visibility)
     this.element.replaceChildren()
   }

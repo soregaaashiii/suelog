@@ -48,15 +48,17 @@ class Admin::AffiliateAdsController < Admin::BaseController
   end
 
   def product
-    attributes = params.require(:product).permit(:external_id, :merchant_id, :sku, :name, :image_url, :affiliate_url, :category, :keywords, :price, :review_rating, :review_count, :commission_rate, :commission_source, :available)
-    product = AdProduct.find_or_initialize_by(provider: "linkshare", merchant_id: attributes[:merchant_id], external_id: attributes[:external_id])
-    raise ArgumentError unless product.merchant_id == ENV["LINKSHARE_MERCHANT_ID"] && @affiliate_ad.automated?
+    attributes = params.require(:product).permit(:provider, :external_id, :merchant_id, :sku, :name, :image_url, :affiliate_url, :category, :keywords, :price, :review_rating, :review_count, :commission_rate, :commission_source, :available)
+    provider = attributes.delete(:provider).presence || "linkshare"
+    raise ArgumentError unless @affiliate_ad.product_providers.include?(provider)
+    product = AdProduct.find_or_initialize_by(provider: provider, merchant_id: attributes[:merchant_id], external_id: attributes[:external_id])
+    raise ArgumentError unless product.merchant_id == ENV[provider == "yahoo" ? "VALUECOMMERCE_PID" : "LINKSHARE_MERCHANT_ID"] && @affiliate_ad.automated?
     product.assign_attributes(attributes)
     product.currency = "JPY"
-    product.fetched_at, product.expires_at = Time.current, 24.hours.from_now
+    product.fetched_at, product.expires_at = Time.current, (provider == "yahoo" ? 6.hours : 24.hours).from_now
     product.save!
     @affiliate_ad.ad_candidates.find_or_create_by!(ad_product: product)
-    redirect_to edit_admin_affiliate_ad_path(@affiliate_ad), notice: "確認済み商品を登録しました。在庫・価格は24時間で失効します"
+    redirect_to edit_admin_affiliate_ad_path(@affiliate_ad), notice: "確認済み商品を登録しました。在庫・価格は楽天24時間、Yahoo6時間で失効します"
   rescue ActiveRecord::RecordInvalid, ArgumentError
     redirect_to edit_admin_affiliate_ad_path(@affiliate_ad), alert: "商品情報・公式リンク・承認済み広告主IDを確認してください"
   end
@@ -65,6 +67,9 @@ class Admin::AffiliateAdsController < Admin::BaseController
     candidate = @affiliate_ad.ad_candidates.find(params[:candidate_id])
     control = params[:control].to_s
     raise ActionController::BadRequest unless %w[auto active paused].include?(control)
+    if control == "active" && @affiliate_ad.ad_candidates.where(control: "active").where.not(id: candidate.id).count >= @affiliate_ad.settings["pool_size"]
+      return redirect_to edit_admin_affiliate_ad_path(@affiliate_ad), alert: "採用固定は配信候補数までです。固定を解除してから指定してください"
+    end
     candidate.update!(control: control, state: control == "paused" ? "stopped" : "new", reason: "管理者が変更")
     redirect_to edit_admin_affiliate_ad_path(@affiliate_ad)
   end
@@ -72,7 +77,7 @@ class Admin::AffiliateAdsController < Admin::BaseController
   def import_conversions
     upload = params[:csv]
     raise ProductAds::ConversionImport::Error, "CSVを選択してください" unless upload && upload.size <= 5.megabytes
-    count = ProductAds::ConversionImport.call(upload.read)
+    count = ProductAds::ConversionImport.call(upload.read, provider: params[:provider].presence || "linkshare")
     redirect_to edit_admin_affiliate_ad_path(@affiliate_ad), notice: "#{count}件の成果を取り込みました。特定できない成果は広告に割り当てません"
   rescue ProductAds::ConversionImport::Error => e
     redirect_to edit_admin_affiliate_ad_path(@affiliate_ad), alert: e.message
@@ -104,6 +109,14 @@ class Admin::AffiliateAdsController < Admin::BaseController
       rescue JSON::ParserError
         attributes[:optimization_settings] = "invalid"
       end
+    end
+    if params[:affiliate_ad][:ec_settings].present? && attributes[:optimization_settings] != "invalid"
+      settings = attributes[:optimization_settings].is_a?(Hash) ? attributes[:optimization_settings] : (@affiliate_ad || AffiliateAd.new).settings
+      input = params[:affiliate_ad].require(:ec_settings).permit(:display_count, :refresh_hours, :price_min, :price_max, :excluded_keywords, :excluded_products, providers: [])
+      settings["providers"] = Array(input[:providers]).reject(&:blank?)
+      %w[display_count refresh_hours price_min price_max].each { |k| settings[k] = input[k].blank? ? nil : (Integer(input[k], exception: false) || input[k]) if input.key?(k) }
+      %w[excluded_keywords excluded_products].each { |k| settings[k] = input[k].to_s.lines.map(&:strip).reject(&:blank?).uniq }
+      attributes[:optimization_settings] = settings
     end
     attributes
   end

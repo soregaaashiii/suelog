@@ -1,6 +1,8 @@
 module ProductAds
   class Settings
     DEFAULTS = {
+      "providers" => %w[linkshare yahoo], "refresh_hours" => 6, "display_count" => 1,
+      "price_min" => nil, "price_max" => nil, "excluded_keywords" => [], "excluded_products" => [],
       "searches" => ["携帯灰皿", "ライター", "シガレットケース", "消臭用品", "空気清浄機"].map { |s| { "keyword" => s, "category" => s, "genre_id" => nil } },
       "pool_size" => 10, "min_impressions" => 200, "min_viewed" => 50,
       "prior_strength" => 100, "winner_share" => 60, "collecting_share" => 20, "new_share" => 20,

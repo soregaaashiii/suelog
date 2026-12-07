@@ -4,6 +4,17 @@ class ProductAdsController < ApplicationController
     context = ProductAds::Context.decode(params[:context].to_s)
     result = ProductAds::Delivery.new(context, request, cookies).serve
     return head :no_content unless result
+    results = [result]
+    if result[:ad].automated?
+      (result[:ad].settings.fetch("display_count") - 1).times do
+        extra = ProductAds::Delivery.new(context, request, cookies).serve(ad: result[:ad], exclude_ids: results.map { |r| r[:product].id })
+        results << extra if extra
+      end
+    end
+    if results.size > 1
+      items = results.map { |item| { html: render_to_string(partial: "shared/product_ad", formats: [:html], locals: item), token: item[:token] } }
+      return render json: { items: items }
+    end
     html = render_to_string(partial: "shared/product_ad", formats: [:html], locals: result)
     render json: { html: html, token: result[:token] }
   end
