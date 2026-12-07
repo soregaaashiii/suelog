@@ -17,7 +17,12 @@ module ProductAds
       # When only one ASP exposes product-level revenue, use comparable CTR
       # evidence across EC sites rather than treating unobservable sales as zero.
       provider_orders = candidates.group_by { |c| c.ad_product.provider }.transform_values { |list| list.sum { |c| @performance.outcome(c.ad_product_id, global: true)[:orders] } }
-      weights = [100, 0, 0] if provider_orders.size > 1 && provider_orders.values.any? { |orders| orders < @config.fetch("revenue_conversions") }
+      comparable_revenue = provider_orders.values.all? { |orders| orders >= @config.fetch("revenue_conversions") }
+      weights = [100, 0, 0] if provider_orders.size > 1 && !comparable_revenue
+      # The article default exploits smoothed earnings per impression once both
+      # providers have observable purchase evidence. Missing reports are not zero.
+      revenue_first = @config["revenue_first"] == true && comparable_revenue
+      weights = [0, 0, 100] if revenue_first
       rows = candidates.map do |candidate|
         ctr, cvr, rpm = 0.02, 0.02, 0.0
         selected = {}
@@ -30,7 +35,7 @@ module ProductAds
           rpm = (outcome[:generated] * 1000 + rpm * strength) / (data[:impressions] + strength)
           selected = data.merge(outcome)
         end
-        { candidate: candidate, ctr: ctr, cvr: cvr, rpm: [rpm, 0].max, data: selected }
+        { candidate: candidate, ctr: ctr, cvr: cvr, rpm: [rpm, 0].max, data: selected, revenue_first: revenue_first }
       end
       ranges = %i[ctr cvr rpm].to_h { |key| [key, rows.map { |r| r[key] }.minmax] }
       rows.each do |row|
@@ -42,7 +47,10 @@ module ProductAds
           normalized * weights[index] / 100.0
         end
       end
-      rows.sort_by { |row| [-row[:score], row[:candidate].id] }
+      rows.sort_by do |row|
+        yahoo_tie = @config["revenue_first"] == true && row[:candidate].ad_product.provider == "yahoo" ? 0 : 1
+        [-row[:score], yahoo_tie, row[:candidate].id]
+      end
     end
 
     def optimize!
@@ -86,7 +94,7 @@ module ProductAds
           upper = row[:ctr] + 1.96 * Math.sqrt(row[:ctr] * (1 - row[:ctr]).clamp(0, 1) / n)
           best_n = best[:data][:impressions] + @config.fetch("prior_strength")
           lower = best[:ctr] - 1.96 * Math.sqrt(best[:ctr] * (1 - best[:ctr]).clamp(0, 1) / best_n)
-          if candidate.control == "auto" && upper < lower * @config.fetch("stop_ratio") && stop_budget.positive? && live.include?(row)
+          if !row[:revenue_first] && candidate.control == "auto" && upper < lower * @config.fetch("stop_ratio") && stop_budget.positive? && live.include?(row)
             stop_budget -= 1
             state, reason = "stopped", "十分な表示・視認後、CTRの信頼区間が上位商品を下回った"
           elsif live.first((pool * 0.6).ceil).include?(row)
@@ -111,7 +119,7 @@ module ProductAds
     def delivery_weights(candidates, ranked: nil)
       return {} if candidates.empty?
       # With insufficient evidence all eligible initial products have equal opportunity.
-      return candidates.to_h { |c| [c, 1.0 / candidates.size] } unless candidates.any? { |c| c.state == "winner" }
+      return candidates.to_h { |c| [c, 1.0 / candidates.size] } unless @config["revenue_first"] == true || candidates.any? { |c| c.state == "winner" }
       ranked ||= rankings(candidates)
       scores = ranked.to_h { |r| [r[:candidate].id, [r[:score], 0.01].max] }
       groups = candidates.group_by(&:state)
@@ -123,6 +131,22 @@ module ProductAds
         sum = list.sum { |c| state == "winner" ? scores.fetch(c.id) : 1.0 }
         list.map { |c| [c, shares.fetch(state, 0).fdiv(total) * (state == "winner" ? scores.fetch(c.id) : 1.0) / sum] }
       end.to_h
+      if @config["revenue_first"] == true
+        # Prefer the best EC within each tier, without spending its new-product
+        # budget on established products. Ties follow rankings (Yahoo first).
+        groups.each_value do |list|
+          by_provider = list.group_by { |c| c.ad_product.provider }
+          next unless by_provider.size > 1
+          best = ranked.find { |row| list.include?(row[:candidate]) }[:candidate].ad_product.provider
+          budget = list.sum { |c| weights.fetch(c, 0) }
+          exploration = @config.fetch("new_share").fdiv(100)
+          by_provider.each do |provider, products|
+            share = provider == best ? 1 - exploration : exploration / (by_provider.size - 1)
+            current = products.sum { |c| weights.fetch(c, 0) }
+            products.each { |c| weights[c] = budget * share * (current.positive? ? weights[c] / current : 1.0 / products.size) }
+          end
+        end
+      end
       # Reserve a provider-level exploration floor, not only a product floor.
       providers = candidates.group_by { |c| c.ad_product.provider }
       if providers.size > 1

@@ -1,3 +1,6 @@
+<% if ad.key == ProductAds::ArticleDefault::KEY %>
+  <p>記事の標準広告：本文・サイドバーに広告指定がない記事へ自動配信します。楽天・Yahooの比較可能な購入実績が各30件以上になると、補正後RPM（1,000表示あたりの発生報酬）を優先します。それまではCTRで比較し、未取得の成果を0円とみなしません。初期配分は上位60%・継続評価20%・新商品20%。同評価ならYahooを優先します。API・成果レポート未設定のECは収益比較できません。</p>
+<% end %>
 <section style="margin-top:24px;border:1px solid #b42332;padding:16px;background:#fff;color:#222">
   <h2 style="color:#b42332">⟳ <%= ad.type_label %></h2>
   <p>配信マスター：<strong><%= ProductAds::Settings.enabled? ? "有効" : "無効（PRODUCT_ADS_ENABLED未設定）" %></strong> ／ APIキー：<%= ad.product_providers.map { |p| "#{p}: #{ProductAds::Providers.ready?(p) ? '設定あり（権限は実行結果で確認）' : '未設定'}" }.join(" ／ ") %> ／ Signature：<%= ProductAds::Settings.signature? ? "有効" : "無効・URL改変なし" %></p>
