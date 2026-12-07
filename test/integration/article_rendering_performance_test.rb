@@ -30,6 +30,39 @@ class ArticleRenderingPerformanceTest < ActionDispatch::IntegrationTest
     assert_select ".refine-article-shop-card h3", text: "更新後の店舗名"
   end
 
+  test "index loads display fields only and keeps every published article" do
+    queries = []
+    ActiveSupport::Notifications.subscribed(->(*args) { queries << ActiveSupport::Notifications::Event.new(*args).payload[:sql] }, "sql.active_record") do
+      get articles_path
+    end
+    assert_response :success
+    rows = queries.select { |sql| sql.match?(/SELECT.*FROM "articles"/i) }
+    assert rows.any?
+    assert rows.none? { |sql| sql.include?('"articles".*') || sql.include?('"admin_note"') || sql.include?('"content"') }
+    assert_select ".article-list-item__title a", count: Article.published.count
+    index = Article.connection.indexes(:articles).find { |entry| entry.name == "idx_articles_public_listing" }
+    assert_equal %w[published published_at created_at], index.columns
+  end
+
+  test "list fragment cache is batched and article edits appear immediately" do
+    old_enabled, old_store = ArticlesController.perform_caching, ActionView::PartialRenderer.collection_cache
+    ArticlesController.perform_caching = true
+    ActionView::PartialRenderer.collection_cache = ActiveSupport::Cache::MemoryStore.new
+    get articles_path
+    events = []
+    ActiveSupport::Notifications.subscribed(->(*args) { events << ActiveSupport::Notifications::Event.new(*args).payload }, "render_collection.action_view") do
+      get articles_path
+    end
+    assert_response :success
+    assert events.any? { |event| event[:cache_hits].to_i.positive? }
+    @article.update!(title: "キャッシュ更新後のタイトル", summary: "更新後の紹介文")
+    get articles_path
+    assert_select ".article-list-item__title a", text: "キャッシュ更新後のタイトル"
+    assert_select ".article-list-item__summary", text: "更新後の紹介文"
+  ensure
+    ArticlesController.perform_caching, ActionView::PartialRenderer.collection_cache = old_enabled, old_store
+  end
+
   test "article search still matches body and excludes drafts and future publications" do
     @article.update!(body: "本文だけの検索ワード")
     Article.create!(title: "下書き", slug: "draft-search", published: false, body: "本文だけの検索ワード")

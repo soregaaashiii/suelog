@@ -74,6 +74,26 @@ class ArticlePageLinksTest < ActiveSupport::TestCase
     assert_operator queries.size, :<=, 6
   end
 
+  test "article geography matches the full directory without constructing discovery facets" do
+    visible = article("narrow-geography", "[shop id=#{@shop.id}]")
+    full = GeographicDirectory.new
+    expected = %w[region station].flat_map { |kind| full.published(kind) }.filter_map do |entry|
+      ids = full.stats(entry).fetch("ids")
+      next unless ids.include?(@shop.id)
+      { path: full.path(entry), label: "#{entry.fetch('label')}の店舗一覧", matches: 1 }
+    end.sort_by { |row| [-row[:matches], row[:path]] }.first(6)
+    directory = GeographicDirectory.new
+    directory.define_singleton_method(:statistics) { raise "Article must not build full discovery facets" }
+    queries = []
+    ActiveSupport::Notifications.subscribed(->(*args) { queries << ActiveSupport::Notifications::Event.new(*args).payload[:sql] }, "sql.active_record") do
+      assert_equal expected, ArticlePageLinks.new(directory).for_article(visible)
+    end
+    assert queries.none? { |sql| sql.include?("opening_hours") }
+    empty = article("no-geography", "店舗紹介なし")
+    directory.define_singleton_method(:article_statistics) { raise "No references: skip global membership" }
+    assert_empty ArticlePageLinks.new(directory).for_article(empty)
+  end
+
   private
 
   def article(slug, body, **attrs)

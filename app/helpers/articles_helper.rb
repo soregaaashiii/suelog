@@ -156,13 +156,12 @@ def rewrite_article_shop_links!(fragment)
 end
 
 def popular_shops_for_article(limit: 3)
-  Shop.approved
-      .preload(food_photos_attachments: :blob, interior_photos_attachments: :blob, exterior_photos_attachments: :blob, menu_photos_attachments: :blob)
-      .left_joins(:shop_clicks)
-      .select("shops.*, COUNT(shop_clicks.id) AS clicks_count")
-      .group("shops.id")
-      .order(Arel.sql("COUNT(shop_clicks.id) DESC, shops.last_confirmed_on DESC"))
-      .limit(limit)
+  ids = Shop.approved.left_joins(:shop_clicks).group("shops.id")
+    .order(Arel.sql("COUNT(shop_clicks.id) DESC, shops.last_confirmed_on DESC")).limit(limit).pluck(:id)
+  records = Shop.select(*Shop.public_display_columns).where(id: ids)
+    .preload(food_photos_attachments: :blob, interior_photos_attachments: :blob,
+      exterior_photos_attachments: :blob, menu_photos_attachments: :blob).index_by(&:id)
+  ids.filter_map { |id| records[id] }
 end
 
 def render_related_articles_shortcode(attrs_text)
@@ -353,7 +352,7 @@ def replace_shop_shortcodes(text)
     return if missing.empty?
 
     missing.each { |id| @article_shop_records[id] = nil }
-    Shop.where(id: missing).preload(food_photos_attachments: :blob, interior_photos_attachments: :blob,
+    Shop.select(*Shop.public_display_columns).where(id: missing).preload(food_photos_attachments: :blob, interior_photos_attachments: :blob,
       exterior_photos_attachments: :blob, menu_photos_attachments: :blob).each do |shop|
       @article_shop_records[shop.id] = shop
     end
@@ -365,7 +364,8 @@ def replace_shop_shortcodes(text)
 
     return missing_shop_card_html(shop_id) if shop.blank?
 
-    render(partial: "articles/shop_card", locals: { shop: shop })
+    @article_shop_card_html ||= {}
+    @article_shop_card_html[shop_id] ||= render(partial: "articles/shop_card", locals: { shop: shop })
   rescue StandardError => e
     Rails.logger.error("[ArticlesHelper] shop card render failed for shop_id=#{shop_id}: #{e.class}: #{e.message}")
     %(<div style="margin:16px 0; padding:12px; border:1px solid #f1c7c7; border-radius:10px; color:#a33;">店舗カードの表示に失敗しました（shop_id=#{shop_id}）</div>)

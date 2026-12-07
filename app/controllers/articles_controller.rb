@@ -2,7 +2,7 @@ class ArticlesController < ApplicationController
   def index
     @q = params[:q].to_s.strip
 
-    @articles = Article.published.with_attached_eyecatch
+    @articles = Article.published.select(:id, :slug, :title, :summary, :published_at, :created_at, :updated_at).with_attached_eyecatch
 
     if @q.present?
       @articles = @articles.left_joins(:rich_text_body).where(
@@ -13,7 +13,7 @@ class ArticlesController < ApplicationController
   end
 
   def show
-    @article = Article.published.find_by!(slug: params[:id])
+    @article = Article.published.with_rich_text_body_and_embeds.with_attached_eyecatch.find_by!(slug: params[:id])
     @geographic_article_links = ArticlePageLinks.new.for_article(@article)
   end
 
