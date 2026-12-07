@@ -156,8 +156,17 @@ def rewrite_article_shop_links!(fragment)
 end
 
 def popular_shops_for_article(limit: 3)
-  rank_ids = -> { Shop.approved.left_joins(:shop_clicks).group("shops.id")
-    .order(Arel.sql("COUNT(shop_clicks.id) DESC, shops.last_confirmed_on DESC")).limit(limit).pluck(:id) }
+  rank_ids = lambda do
+    # Clicked shops always precede zero-click shops. Aggregate the sparse click
+    # set first instead of left-joining every public shop into the GROUP BY.
+    selected = ShopClick.joins(:shop).merge(Shop.approved).group("shops.id")
+      .order(Arel.sql("COUNT(shop_clicks.id) DESC, shops.last_confirmed_on DESC")).limit(limit).pluck("shops.id")
+    if selected.size < limit
+      selected += Shop.approved.where.not(id: ShopClick.select(:shop_id)).order(last_confirmed_on: :desc)
+        .limit(limit - selected.size).pluck(:id)
+    end
+    selected
+  end
   key = ["article-popular-ids/v1", limit, Time.current.to_i / 60]
   ids = Rails.cache.fetch(key, expires_in: 1.minute) { rank_ids.call }
   load_records = ->(selected) { Shop.approved.select(*Shop.public_display_columns).where(id: selected)

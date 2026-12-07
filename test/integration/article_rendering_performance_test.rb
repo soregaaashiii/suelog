@@ -84,6 +84,21 @@ class ArticleRenderingPerformanceTest < ActionDispatch::IntegrationTest
     Rails.cache = previous_store
   end
 
+  test "sparse click ranking retains count order and fills remaining places with zero click shops" do
+    [8, 5, 2, 1].each_with_index do |count, index|
+      count.times { @shops[index].shop_clicks.create!(kind: "article_shop_click", article: @article) }
+    end
+    get article_path(@article)
+    assert_response :success
+    names = css_select(".refine-article-shop-list__card h3").map(&:text)
+    assert_equal @shops.first(3).map(&:name), names
+    ShopClick.where(shop_id: @shops.drop(1).map(&:id)).delete_all
+    get article_path(@article)
+    names = css_select(".refine-article-shop-list__card h3").map(&:text)
+    assert_equal 3, names.size
+    assert_equal @shops.first.name, names.first
+  end
+
   test "article search still matches body and excludes drafts and future publications" do
     @article.update!(body: "本文だけの検索ワード")
     Article.create!(title: "下書き", slug: "draft-search", published: false, body: "本文だけの検索ワード")
