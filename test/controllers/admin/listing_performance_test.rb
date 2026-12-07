@@ -98,6 +98,21 @@ class Admin::ListingPerformanceTest < ActionDispatch::IntegrationTest
     assert_equal 1, queries.count { |sql| sql.match?(/SELECT .*FROM "shops"/) }
   end
 
+  test "view summary keeps shopless views in total and excludes them from ranking" do
+    PageView.delete_all
+    assert_equal({ total: 0, shops: [] }, Admin::PageViewSummary.new.call)
+    2.times { PageView.create!(path: "/") }
+    PageView.create!(path: "/shops/#{@shops.first.id}", shop: @shops.first)
+    queries = []
+    result = nil
+    ActiveSupport::Notifications.subscribed(->(*args) { queries << ActiveSupport::Notifications::Event.new(*args).payload[:sql] }, "sql.active_record") do
+      result = Admin::PageViewSummary.new.call
+    end
+    assert_equal 3, result[:total]
+    assert_equal [[@shops.first.id, 1]], result[:shops].map { |shop| [shop.id, shop.views.to_i] }
+    assert_equal 1, queries.count { |sql| sql.include?("FROM page_views") }
+  end
+
   test "analytics preserves global views article clicks destinations and rates" do
     @shops.first.shop_clicks.create!(kind: "article_shop_click", article: @article)
     4.times { @shops.first.shop_clicks.create!(kind: "affiliate_click") }

@@ -2,14 +2,9 @@
 
 class Admin::AnalyticsController < Admin::BaseController
   def index
-    # 全体
-    @total_views = PageView.count
-
-    # 店舗別（上位50）
-    view_counts = PageView.where.not(shop_id: nil).group(:shop_id).select("shop_id, COUNT(*) AS views")
-    @by_shop = Shop.joins("INNER JOIN (#{view_counts.to_sql}) admin_page_view_counts ON admin_page_view_counts.shop_id = shops.id")
-      .select("shops.id, shops.name, admin_page_view_counts.views AS views")
-      .order(Arel.sql("views DESC")).limit(50).load
+    summary = Admin::PageViewSummary.new.call
+    @total_views = summary[:total]
+    @by_shop = summary[:shops]
 
     # 直近7日（日別）
     @daily = PageView
