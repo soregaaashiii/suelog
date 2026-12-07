@@ -2,12 +2,13 @@ class ProductAdsController < ApplicationController
   def show
     response.headers["Cache-Control"] = "private, no-store"
     context = ProductAds::Context.decode(params[:context].to_s)
-    result = ProductAds::Delivery.new(context, request, cookies).serve
+    excluded_ids = ProductAds::PageExclusions.ids(params[:exclude_tokens], context: context, request: request)
+    result = ProductAds::Delivery.new(context, request, cookies).serve(exclude_ids: excluded_ids)
     return head :no_content unless result
     results = [result]
     if result[:ad].automated?
       (result[:ad].settings.fetch("display_count") - 1).times do
-        extra = ProductAds::Delivery.new(context, request, cookies).serve(ad: result[:ad], exclude_ids: results.map { |r| r[:product].id })
+        extra = ProductAds::Delivery.new(context, request, cookies).serve(ad: result[:ad], exclude_ids: excluded_ids + results.map { |r| r[:product].id })
         results << extra if extra
       end
     end
