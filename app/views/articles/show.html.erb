@@ -18,12 +18,14 @@ meta_description =
 raw_article_body = @article_body_source = @article.body.to_s
 
 sidebar_items = []
+sidebar_ad_configured = false
 
 sidebar_ad_regex = /\[sidebar_ad\](.*?)\[\/sidebar_ad\]/im
 article_body_source = raw_article_body.to_s.dup
 
 article_body_source.gsub!(sidebar_ad_regex) do
   sidebar_ad_body = Regexp.last_match(1).to_s.strip
+  sidebar_ad_configured ||= sidebar_ad_body.present?
 
   sidebar_ad_html = render_article_body(sidebar_ad_body, include_article_footer: false)
   # Hidden ads may leave empty rich-text wrappers; do not reserve a sidebar slot.
@@ -44,6 +46,11 @@ end
 article_body_source.gsub!(/\[sidebar\]/i) do
   sidebar_items << { type: :links }
   ""
+end
+
+unless sidebar_ad_configured
+  default_sidebar_ad = product_ad_slot(placement: "sidebar", key: ProductAds::ArticleDefault::KEY)
+  sidebar_items << { type: :ad, html: default_sidebar_ad, automatic: true } if default_sidebar_ad.present?
 end
 
 sidebar_enabled = sidebar_items.present?
@@ -230,7 +237,7 @@ article_body_html =
     <aside class="article-sidebar">
       <% sidebar_items.sort_by { |item| item[:type] == :ad ? 1 : 0 }.each do |item| %>
         <% if item[:type] == :ad %>
-          <div class="sidebar-box sidebar-box--ad">
+          <div class="sidebar-box sidebar-box--ad<%= " sidebar-box--auto-ad" if item[:automatic] %>">
             <%= item[:html] %>
           </div>
         <% elsif item[:type] == :links %>
@@ -315,6 +322,15 @@ article_body_html =
 .sidebar-box--ad {
   overflow: hidden;
 }
+
+/* Keep the shared product card readable in the narrow sidebar. */
+.sidebar-box--auto-ad {
+  padding: 0;
+  background: #181714;
+  border-color: #62552e;
+}
+.sidebar-box--auto-ad aside[aria-label="広告"] { margin: 0 !important; border: 0 !important; }
+.sidebar-box--auto-ad a[data-product-ad-link] { flex-direction: column; align-items: flex-start !important; overflow-wrap: anywhere; }
 
 .sidebar-box--ad img {
   max-width: 100%;
@@ -822,5 +838,3 @@ html {
   });
 })();
 </script>
-
-<%= article_product_ad_slot %>

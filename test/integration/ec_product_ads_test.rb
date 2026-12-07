@@ -63,13 +63,15 @@ class EcProductAdsTest < ActionDispatch::IntegrationTest
   end
   test "unconfigured articles use only the cross EC default and explicit ads keep their placement" do
     default = AffiliateAd.find_or_initialize_by(key: ProductAds::ArticleDefault::KEY)
-    default.update!(ad_type: "ec_auto", active: true, placements: ["footer"], page_types: ["article"])
+    default.update!(ad_type: "ec_auto", active: true, placements: ["footer", "sidebar"], page_types: ["article"])
     manual = AffiliateAd.create!(key: "explicit-article-ad", ad_type: "yahoo_auto", placements: ["manual"])
     article = Article.create!(title: "標準広告の記事", slug: "default-ad-test", published: true, body: "本文のみ")
     get article_path(article)
     assert_response :success
     tokens = Nokogiri::HTML(response.body).css("[data-product-ad-context-value]").map { |node| ProductAds::Context.decode(node["data-product-ad-context-value"]) }
     assert_equal [default.key], tokens.map { |context| context["key"] }
+    assert_equal ["sidebar"], tokens.map { |context| context["placement"] }
+    assert_select ".article-sidebar .sidebar-box--ad [data-controller='product-ad']", count: 1
     product(default, "article-default")
     AffiliateAd.create!(key: "fixed-higher-priority", url: "https://example.com/ad", priority: 100)
     with_product_http(->(*) { flunk "Article fallback must not call external APIs" }) do
@@ -81,7 +83,18 @@ class EcProductAdsTest < ActionDispatch::IntegrationTest
     article.update!(body: "[ad key=explicit-article-ad]")
     get article_path(article)
     tokens = Nokogiri::HTML(response.body).css("[data-product-ad-context-value]").map { |node| ProductAds::Context.decode(node["data-product-ad-context-value"]) }
+    assert_equal [manual.key, default.key].sort, tokens.map { |context| context["key"] }.sort
+    article.update!(body: "[sidebar_links][sidebar_ad][ad key=explicit-article-ad][/sidebar_ad]")
+    get article_path(article)
+    tokens = Nokogiri::HTML(response.body).css("[data-product-ad-context-value]").map { |node| ProductAds::Context.decode(node["data-product-ad-context-value"]) }
     assert_equal [manual.key], tokens.map { |context| context["key"] }
+    assert_select ".sidebar-links", count: 1
+    manual.update!(active: false)
+    get article_path(article)
+    assert_select "[data-controller='product-ad']", count: 0
+    article.update!(body: "[sidebar_links][sidebar_ad][/sidebar_ad]")
+    get article_path(article)
+    assert_select ".article-sidebar [data-controller='product-ad']", count: 1
     default.update!(active: false)
     article.update!(body: "本文のみ")
     get article_path(article)

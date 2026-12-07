@@ -31,7 +31,7 @@ class AffiliateAd < ApplicationRecord
   def settings = ProductAds::Settings.for(self)
 
   def validate_delivery_settings
-    { placements: %w[manual footer], page_types: %w[shop listing article], devices: %w[desktop mobile] }.each do |field, allowed|
+    { placements: %w[manual footer sidebar], page_types: %w[shop listing article], devices: %w[desktop mobile] }.each do |field, allowed|
       values = public_send(field)
       values = values.reject(&:blank?) if values.is_a?(Array)
       public_send("#{field}=", values)

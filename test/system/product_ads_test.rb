@@ -44,17 +44,18 @@ class EcProductAdsBrowserTest < ApplicationSystemTestCase
     saved = ENV.to_h.slice(*keys)
     ENV.update("PRODUCT_ADS_ENABLED" => "true", "VALUECOMMERCE_SID" => "123", "VALUECOMMERCE_PID" => "456")
     AffiliateAd.update_all(active: false)
-    ad = AffiliateAd.create!(key: "browser-yahoo", ad_type: "yahoo_auto", active: true, placements: ["manual"], optimization_settings: { "display_count" => 2 })
+    ad = AffiliateAd.create!(key: ProductAds::ArticleDefault::KEY, ad_type: "ec_auto", active: true, placements: ["sidebar"], page_types: ["article"], optimization_settings: { "display_count" => 2 })
     %w[one two].each do |code|
       product = AdProduct.create!(provider: "yahoo", external_id: code, merchant_id: "456", name: "Yahoo商品#{code}", affiliate_url: "https://ck.jp.ap.valuecommerce.com/servlet/referral?sid=123&pid=456&vc_url=https%3A%2F%2Fstore.shopping.yahoo.co.jp%2Fshop%2F#{code}.html", image_url: "https://example.com/product.png", available: true, expires_at: 1.hour.from_now, price: 1200)
       ad.ad_candidates.create!(ad_product: product)
     end
-    article = Article.create!(title: "Yahoo商品確認", slug: "yahoo-product-test", published: true, body: "[ad key=browser-yahoo]")
+    article = Article.create!(title: "Yahoo商品確認", slug: "yahoo-product-test", published: true, body: "[sidebar_links]<p>サイドバー広告未指定の記事</p>")
     visit article_path(article)
     assert_selector "[data-controller='product-ad']", visible: :all
     page.execute_script("document.querySelector('[data-controller=product-ad]').scrollIntoView()")
-    assert_selector "[data-product-ad-link]", count: 2
-    assert_selector "aside", text: "PR・Yahoo!ショッピング", count: 2
+    assert_selector ".article-sidebar [data-product-ad-link]", count: 2
+    assert_equal ["sidebar"], AdExposure.where(affiliate_ad: ad).distinct.pluck(:placement)
+    assert_selector "aside[aria-label='広告']", text: "PR・Yahoo!ショッピング", count: 2
     assert_equal 2, AdExposure.where(affiliate_ad: ad).count
     assert page.evaluate_script("[...document.querySelectorAll('[data-product-ad-link]')].every(a => new URL(a.href).pathname === '/affiliate_clicks')")
     assert page.evaluate_script("[...document.querySelectorAll('a[href=\"https://developer.yahoo.co.jp/sitemap/\"]')].every(a => !a.closest('[data-affiliate-click-url]'))")

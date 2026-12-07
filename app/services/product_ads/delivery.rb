@@ -15,7 +15,7 @@ module ProductAds
 
     def serve(ad: nil, exclude_ids: [])
       return unless Settings.enabled? && @context.is_a?(Hash)
-      return unless %w[manual footer].include?(@context["placement"]) && %w[shop listing article].include?(@context["page_type"])
+      return unless %w[manual footer sidebar].include?(@context["placement"]) && %w[shop listing article].include?(@context["page_type"])
       ads = AffiliateAd.active.order(priority: :desc, id: :asc)
       ads = ads.where(key: @context["key"]) if @context["key"].present?
       ads = ads.where(id: ad.id) if ad
