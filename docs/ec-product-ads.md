@@ -149,3 +149,7 @@ RAILS_ENV=test bundle exec rails zeitwerk:check
 - `test/services/product_ads/value_commerce_report_test.rb`
 - `test/services/product_ads/yahoo_test.rb`
 - `test/system/product_ads_test.rb`
+
+## GitHub CIの既存環境問題
+
+PR #285のGitHub Actionsは、既存の `.ruby-version`（3.2.2）を `ubuntu-latest`（現在26.04）でセットアップする段階で停止。`Unavailable version 3.2.2 for ruby on ubuntu-26.04` が原因で、アプリのテストには到達していない。ローカルの成功と区別する。今回の拡張で本番Rubyや全体のCI設定は変更していない。
