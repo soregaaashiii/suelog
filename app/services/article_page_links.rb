@@ -27,13 +27,17 @@ class ArticlePageLinks
     refs = extract(article.rich_text_body&.body&.to_html.to_s)
     # Current approval state is rechecked independently of the directory cache.
     shop_ids = Shop.approved.where(id: refs[:shops]).pluck(:id)
-    entries = %w[region station].flat_map { |kind| @directory.published(kind) }
-    links = entries.filter_map do |entry|
-      matches = (@directory.stats(entry).fetch("ids") & shop_ids).size
-      path = @directory.path(entry)
-      next unless matches.positive?
-      next if refs[:pages].include?(path)
-      { path: path, label: "#{entry.fetch('label')}の店舗一覧", matches: matches }
+    return [] if shop_ids.empty?
+    links = @directory.article_statistics.flat_map do |kind, entries|
+      entries.filter_map do |slug, ids|
+        next if ids.size < GeographicDirectory::MIN_SHOPS
+        matches = (ids & shop_ids).size
+        next unless matches.positive?
+        entry = @directory.definition(kind, slug)
+        path = @directory.path(entry)
+        next if refs[:pages].include?(path)
+        { path: path, label: "#{entry.fetch('label')}の店舗一覧", matches: matches }
+      end
     end
     links.uniq { |link| link[:path] }.sort_by { |link| [-link[:matches], link[:path]] }.first(limit)
   end

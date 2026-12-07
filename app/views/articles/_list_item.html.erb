@@ -1,0 +1,17 @@
+    <article class="article-list-item">
+      <% if article.eyecatch.attached? %>
+        <%= link_to article_path(article), class: "article-list-item__image", tabindex: -1, aria: { hidden: true } do %>
+          <%= image_tag(article.eyecatch.variable? ? article.eyecatch.variant(resize_to_limit: [640, 480]) : article.eyecatch, alt: "", loading: "lazy", decoding: "async") %>
+        <% end %>
+      <% end %>
+
+      <div class="article-list-item__content">
+        <h2 class="article-list-item__title"><%= link_to article.title, article_path(article) %></h2>
+        <% if article.summary.present? %>
+          <p class="article-list-item__summary"><%= article.summary %></p>
+        <% end %>
+        <% if article.published_at.present? %>
+          <p class="article-list-item__date">公開日: <%= l(article.published_at.to_date) %></p>
+        <% end %>
+      </div>
+    </article>

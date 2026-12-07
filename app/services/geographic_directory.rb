@@ -32,6 +32,24 @@ class GeographicDirectory
     @statistics ||= Rails.cache.fetch(CACHE_KEY, expires_in: 5.minutes) { build_statistics }
   end
 
+  # Article links need membership and publication counts, not smoking, budget,
+  # business-hour or genre facets. Keep the cold path narrow as well as warm.
+  def article_statistics
+    @article_statistics ||= Rails.cache.fetch(["article-geographies/v1", CACHE_KEY], expires_in: 5.minutes) do
+      result = { "region" => {}, "station" => {} }
+      Shop.approved.reorder(nil).pluck(:id, :address, :nearest_station).each do |id, address, raw_station|
+        region = region_key(address)
+        next unless region
+        station = station_key(raw_station, region)
+        [["region", region], ["station", station]].each do |kind, slug|
+          next unless slug
+          (result[kind][slug] ||= []) << id
+        end
+      end
+      result
+    end
+  end
+
   def stats(entry)
     statistics.fetch(entry.fetch("kind")).fetch(entry.fetch("slug"))
   end

@@ -15,7 +15,7 @@ meta_description =
 <% content_for :meta_description, meta_description %>
 
 <%
-raw_article_body = @article.body.to_s
+raw_article_body = @article_body_source = @article.body.to_s
 
 sidebar_items = []
 
@@ -166,7 +166,7 @@ article_body_html =
 
       <% if @article.respond_to?(:eyecatch) && @article.eyecatch.attached? %>
         <div style="margin-bottom:16px; text-align:center;">
-          <%= image_tag @article.eyecatch, style: "max-width:100%; border-radius:8px;" %>
+          <%= image_tag(@article.eyecatch.variable? ? @article.eyecatch.variant(resize_to_limit: [1600, 1200]) : @article.eyecatch, decoding: "async", fetchpriority: "high", style: "max-width:100%; border-radius:8px;") %>
         </div>
       <% end %>
 

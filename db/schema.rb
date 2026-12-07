@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_030000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_040000) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -276,6 +276,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_030000) do
     t.string "title"
     t.boolean "toc_enabled", default: false, null: false
     t.datetime "updated_at", null: false
+    t.index ["published", "published_at", "created_at"], name: "idx_articles_public_listing"
   end
 
   create_table "booking_provider_settings", force: :cascade do |t|
