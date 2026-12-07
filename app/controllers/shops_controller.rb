@@ -482,7 +482,7 @@ class ShopsController < ApplicationController
       area_keywords << "なんば"
     end
 
-    articles = Article.published.select(:id, :title, :summary, :admin_note, :published_at, :created_at).with_attached_eyecatch.limit(30).to_a
+    articles = Article.published.select(:id, :slug, :title, :summary, :admin_note, :published_at, :created_at).with_attached_eyecatch.limit(30).to_a
 
     scored_articles =
       articles.map do |article|
