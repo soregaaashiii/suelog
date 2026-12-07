@@ -90,7 +90,7 @@ class ArticlePageLinksTest < ActiveSupport::TestCase
     end
     assert queries.none? { |sql| sql.include?("opening_hours") }
     empty = article("no-geography", "店舗紹介なし")
-    directory.define_singleton_method(:article_statistics) { raise "No references: skip global membership" }
+    directory.define_singleton_method(:article_links_for) { |_| raise "No references: skip geography lookup" }
     assert_empty ArticlePageLinks.new(directory).for_article(empty)
   end
 

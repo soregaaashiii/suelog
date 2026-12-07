@@ -32,21 +32,43 @@ class GeographicDirectory
     @statistics ||= Rails.cache.fetch(CACHE_KEY, expires_in: 5.minutes) { build_statistics }
   end
 
-  # Article links need membership and publication counts, not smoking, budget,
-  # business-hour or genre facets. Keep the cold path narrow as well as warm.
-  def article_statistics
-    @article_statistics ||= Rails.cache.fetch(["article-geographies/v1", CACHE_KEY], expires_in: 5.minutes) do
-      result = { "region" => {}, "station" => {} }
-      Shop.approved.reorder(nil).pluck(:id, :address, :nearest_station).each do |id, address, raw_station|
-        region = region_key(address)
-        next unless region
-        station = station_key(raw_station, region)
-        [["region", region], ["station", station]].each do |kind, slug|
-          next unless slug
-          (result[kind][slug] ||= []) << id
+  # Only classify shops actually introduced in this article. Publication needs
+  # ten matches, so stop checking as soon as that threshold is proven.
+  def article_links_for(rows)
+    counts = Hash.new(0)
+    rows.each do |_id, address, raw_station|
+      region = region_key(address)
+      next unless region
+      counts[["region", region]] += 1
+      station = station_key(raw_station, region)
+      counts[["station", station]] += 1 if station
+    end
+    counts.filter_map do |(kind, slug), matches|
+      entry = definition(kind, slug)
+      next unless article_published?(entry)
+      { path: path(entry), label: "#{entry.fetch('label')}の店舗一覧", matches: matches }
+    end
+  end
+
+  def article_published?(entry)
+    Rails.cache.fetch(["article-publication/v1", CACHE_KEY, entry.fetch("kind"), entry.fetch("slug")], expires_in: 5.minutes) do
+      if entry.fetch("kind") == "region"
+        scope(entry).limit(MIN_SHOPS).pluck(:id).size >= MIN_SHOPS
+      else
+        keys = entry.fetch("regions")
+        conditions = keys.map { "(#{ADDRESS_SQL} LIKE ? OR #{ADDRESS_SQL} LIKE ?)" }
+        bindings = keys.flat_map do |key|
+          label = ActiveRecord::Base.sanitize_sql_like(regions.fetch(key).fetch("label"))
+          ["大阪府#{label}%", "#{label}%"]
         end
+        count = 0
+        Shop.approved.where(conditions.join(" OR "), *bindings).select(:id, :address, :nearest_station).find_each(batch_size: 200) do |shop|
+          region = region_key(shop.address)
+          count += 1 if region && station_key(shop.nearest_station, region) == entry.fetch("slug")
+          break if count >= MIN_SHOPS
+        end
+        count >= MIN_SHOPS
       end
-      result
     end
   end
 

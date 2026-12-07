@@ -26,19 +26,9 @@ class ArticlePageLinks
   def for_article(article, limit: 6)
     refs = extract(article.rich_text_body&.body&.to_html.to_s)
     # Current approval state is rechecked independently of the directory cache.
-    shop_ids = Shop.approved.where(id: refs[:shops]).pluck(:id)
-    return [] if shop_ids.empty?
-    links = @directory.article_statistics.flat_map do |kind, entries|
-      entries.filter_map do |slug, ids|
-        next if ids.size < GeographicDirectory::MIN_SHOPS
-        matches = (ids & shop_ids).size
-        next unless matches.positive?
-        entry = @directory.definition(kind, slug)
-        path = @directory.path(entry)
-        next if refs[:pages].include?(path)
-        { path: path, label: "#{entry.fetch('label')}の店舗一覧", matches: matches }
-      end
-    end
+    rows = Shop.approved.where(id: refs[:shops]).pluck(:id, :address, :nearest_station)
+    return [] if rows.empty?
+    links = @directory.article_links_for(rows).reject { |link| refs[:pages].include?(link[:path]) }
     links.uniq { |link| link[:path] }.sort_by { |link| [-link[:matches], link[:path]] }.first(limit)
   end
 
