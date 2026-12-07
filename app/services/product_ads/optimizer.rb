@@ -17,7 +17,12 @@ module ProductAds
       # When only one ASP exposes product-level revenue, use comparable CTR
       # evidence across EC sites rather than treating unobservable sales as zero.
       provider_orders = candidates.group_by { |c| c.ad_product.provider }.transform_values { |list| list.sum { |c| @performance.outcome(c.ad_product_id, global: true)[:orders] } }
-      weights = [100, 0, 0] if provider_orders.size > 1 && provider_orders.values.any? { |orders| orders < @config.fetch("revenue_conversions") }
+      comparable_revenue = provider_orders.values.all? { |orders| orders >= @config.fetch("revenue_conversions") }
+      weights = [100, 0, 0] if provider_orders.size > 1 && !comparable_revenue
+      # The article default exploits smoothed earnings per impression once both
+      # providers have observable purchase evidence. Missing reports are not zero.
+      revenue_first = @config["revenue_first"] == true && comparable_revenue
+      weights = [0, 0, 100] if revenue_first
       rows = candidates.map do |candidate|
         ctr, cvr, rpm = 0.02, 0.02, 0.0
         selected = {}
@@ -30,7 +35,7 @@ module ProductAds
           rpm = (outcome[:generated] * 1000 + rpm * strength) / (data[:impressions] + strength)
           selected = data.merge(outcome)
         end
-        { candidate: candidate, ctr: ctr, cvr: cvr, rpm: [rpm, 0].max, data: selected }
+        { candidate: candidate, ctr: ctr, cvr: cvr, rpm: [rpm, 0].max, data: selected, revenue_first: revenue_first }
       end
       ranges = %i[ctr cvr rpm].to_h { |key| [key, rows.map { |r| r[key] }.minmax] }
       rows.each do |row|
@@ -42,7 +47,10 @@ module ProductAds
           normalized * weights[index] / 100.0
         end
       end
-      rows.sort_by { |row| [-row[:score], row[:candidate].id] }
+      rows.sort_by do |row|
+        yahoo_tie = @config["revenue_first"] == true && row[:candidate].ad_product.provider == "yahoo" ? 0 : 1
+        [-row[:score], yahoo_tie, row[:candidate].id]
+      end
     end
 
     def optimize!
@@ -86,7 +94,7 @@ module ProductAds
           upper = row[:ctr] + 1.96 * Math.sqrt(row[:ctr] * (1 - row[:ctr]).clamp(0, 1) / n)
           best_n = best[:data][:impressions] + @config.fetch("prior_strength")
           lower = best[:ctr] - 1.96 * Math.sqrt(best[:ctr] * (1 - best[:ctr]).clamp(0, 1) / best_n)
-          if candidate.control == "auto" && upper < lower * @config.fetch("stop_ratio") && stop_budget.positive? && live.include?(row)
+          if !row[:revenue_first] && candidate.control == "auto" && upper < lower * @config.fetch("stop_ratio") && stop_budget.positive? && live.include?(row)
             stop_budget -= 1
             state, reason = "stopped", "十分な表示・視認後、CTRの信頼区間が上位商品を下回った"
           elsif live.first((pool * 0.6).ceil).include?(row)
