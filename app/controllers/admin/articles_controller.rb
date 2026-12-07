@@ -46,9 +46,9 @@ end
 private
 
 def set_article
-@article =
-Article.find_by(slug: params[:id]) ||
-Article.find_by(id: params[:id])
+scope = Article.all
+scope = scope.with_rich_text_body_and_embeds.with_attached_eyecatch if %w[edit show].include?(action_name)
+@article = scope.find_by(slug: params[:id]) || scope.find_by(id: params[:id])
 
 raise ActiveRecord::RecordNotFound, "Article not found" unless @article
 end

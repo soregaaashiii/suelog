@@ -6,12 +6,10 @@ class Admin::AnalyticsController < Admin::BaseController
     @total_views = PageView.count
 
     # 店舗別（上位50）
-    @by_shop = PageView
-      .joins(:shop)
-      .group("shops.id")
-      .select("shops.id, shops.name, COUNT(page_views.id) AS views")
-      .order(Arel.sql("views DESC"))
-      .limit(50)
+    view_counts = PageView.where.not(shop_id: nil).group(:shop_id).select("shop_id, COUNT(*) AS views")
+    @by_shop = Shop.joins("INNER JOIN (#{view_counts.to_sql}) admin_page_view_counts ON admin_page_view_counts.shop_id = shops.id")
+      .select("shops.id, shops.name, admin_page_view_counts.views AS views")
+      .order(Arel.sql("views DESC")).limit(50).load
 
     # 直近7日（日別）
     @daily = PageView
@@ -35,19 +33,11 @@ class Admin::AnalyticsController < Admin::BaseController
             base_scope
           end
 
-        ranking_scope
-          .joins(:article)
-          .left_joins(:shop)
-          .group("articles.id", "articles.title", "articles.slug")
-          .select(
-            "articles.id AS article_id",
-            "articles.title AS article_title",
-            "articles.slug AS article_slug",
-            "COUNT(shop_clicks.id) AS clicks_count",
-            "COUNT(DISTINCT shop_clicks.shop_id) AS shops_count"
-          )
-          .order(Arel.sql("clicks_count DESC"))
-          .limit(30)
+        totals = ranking_scope.group(:article_id).select("article_id, COUNT(*) AS clicks_count, COUNT(DISTINCT shop_id) AS shops_count")
+        Article.joins("INNER JOIN (#{totals.to_sql}) admin_article_click_counts ON admin_article_click_counts.article_id = articles.id")
+          .select("articles.id AS article_id", "articles.title AS article_title", "articles.slug AS article_slug",
+            "admin_article_click_counts.clicks_count AS clicks_count", "admin_article_click_counts.shops_count AS shops_count")
+          .order(Arel.sql("clicks_count DESC")).limit(30)
       else
         []
       end
@@ -90,17 +80,10 @@ class Admin::AnalyticsController < Admin::BaseController
 
     @article_shop_click_destinations =
       if defined?(ShopClick) && article_ids.present?
-        rows = ShopClick
-          .where(kind: "article_shop_click", article_id: article_ids)
-          .where.not(shop_id: nil)
-          .joins(:shop)
-          .group("shop_clicks.article_id", "shops.id", "shops.name")
-          .select(
-            "shop_clicks.article_id AS article_id",
-            "shops.id AS shop_id",
-            "shops.name AS shop_name",
-            "COUNT(shop_clicks.id) AS clicks_count"
-          )
+        totals = ShopClick.where(kind: "article_shop_click", article_id: article_ids).where.not(shop_id: nil)
+          .group(:article_id, :shop_id).select("article_id, shop_id, COUNT(*) AS clicks_count")
+        rows = Shop.joins("INNER JOIN (#{totals.to_sql}) admin_destinations ON admin_destinations.shop_id = shops.id")
+          .select("admin_destinations.article_id AS article_id", "shops.id AS shop_id", "shops.name AS shop_name", "admin_destinations.clicks_count AS clicks_count")
           .order(Arel.sql("clicks_count DESC"))
 
         rows.group_by { |row| row.article_id.to_i }

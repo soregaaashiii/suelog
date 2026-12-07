@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_050000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_010000) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -606,6 +606,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_050000) do
     t.integer "status", default: 0, null: false
     t.datetime "updated_at", null: false
     t.index ["review_id"], name: "index_review_reports_on_review_id"
+    t.index ["status"], name: "idx_review_reports_status"
   end
 
   create_table "reviews", force: :cascade do |t|
@@ -621,6 +622,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_050000) do
     t.datetime "updated_at", null: false
     t.index ["edit_token"], name: "index_reviews_on_edit_token", unique: true
     t.index ["shop_id"], name: "index_reviews_on_shop_id"
+    t.index ["status"], name: "idx_reviews_status"
   end
 
   create_table "search_console_imports", force: :cascade do |t|
@@ -710,6 +712,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_050000) do
     t.index ["article_id", "shop_id", "kind"], name: "index_shop_clicks_on_article_id_and_shop_id_and_kind"
     t.index ["article_id"], name: "index_shop_clicks_on_article_id"
     t.index ["created_at"], name: "index_shop_clicks_on_created_at"
+    t.index ["kind", "created_at", "shop_id", "article_id"], name: "idx_shop_clicks_admin_metrics"
     t.index ["kind"], name: "index_shop_clicks_on_kind"
     t.index ["shop_id"], name: "index_shop_clicks_on_shop_id"
   end
@@ -746,6 +749,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_050000) do
     t.datetime "updated_at", null: false
     t.index ["proposed_opening_hours_json"], name: "index_shop_edit_requests_on_proposed_opening_hours_json"
     t.index ["shop_id"], name: "index_shop_edit_requests_on_shop_id"
+    t.index ["status"], name: "idx_shop_edit_requests_status"
     t.index ["status_report_type"], name: "index_shop_edit_requests_on_status_report_type"
   end
 
@@ -767,6 +771,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_050000) do
     t.integer "status", default: 0, null: false
     t.datetime "updated_at", null: false
     t.index ["shop_id"], name: "index_shop_reports_on_shop_id"
+    t.index ["status"], name: "idx_shop_reports_status"
   end
 
   create_table "shop_verification_submissions", force: :cascade do |t|
@@ -866,6 +871,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_050000) do
     t.string "thumbnail_kind"
     t.datetime "updated_at", null: false
     t.index ["address"], name: "index_shops_on_address"
+    t.index ["approved", "rejected", "on_hold", "created_at", "id"], name: "idx_shops_admin_pending"
     t.index ["approved", "rejected"], name: "index_shops_on_approved_and_rejected"
     t.index ["created_at", "id", "duplicate_normalized_name", "duplicate_normalized_address"], name: "index_shops_on_registration_duplicate_candidates"
     t.index ["duplicate_normalized_address"], name: "index_shops_on_duplicate_normalized_address"
@@ -882,6 +888,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_050000) do
     t.index ["on_hold"], name: "index_shops_on_on_hold"
     t.index ["phone_check_on_hold"], name: "index_shops_on_phone_check_on_hold"
     t.index ["place_id"], name: "index_shops_on_place_id", unique: true
+    t.index ["rejected", "created_at", "id"], name: "idx_shops_admin_rejected"
+    t.index ["smoking_unverified", "created_at", "id"], name: "idx_shops_admin_unverified"
     t.index ["source"], name: "index_shops_on_source"
   end
 

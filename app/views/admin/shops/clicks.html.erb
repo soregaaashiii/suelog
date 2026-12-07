@@ -196,10 +196,11 @@
             </td>
 
             <td style="padding:8px 12px 8px 0; min-width:220px;">
-              <% article_clicks = (@article_shop_clicks_by_shop_id || {})[shop.id] || [] %>
+              <% article_clicks = (@article_shop_click_summaries || {})[shop.id] || [] %>
 
               <% if article_clicks.present? %>
-                <% article_clicks.group_by(&:article).sort_by { |_article, clicks| -clicks.size }.first(3).each do |article, clicks| %>
+                <% article_clicks.each do |summary| %>
+                  <% article = summary[:article] %>
                   <div style="font-size:12px; line-height:1.5; margin-bottom:4px;">
                     <% if article.present? %>
                       <%= link_to article.title,
@@ -210,7 +211,7 @@
                     <% else %>
                       <span style="color:#777;">記事不明</span>
                     <% end %>
-                    <span style="color:#777;">（<%= clicks.size %>件）</span>
+                    <span style="color:#777;">（<%= summary[:count] %>件）</span>
                   </div>
                 <% end %>
               <% else %>

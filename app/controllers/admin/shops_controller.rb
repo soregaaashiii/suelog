@@ -78,13 +78,14 @@ class Admin::ShopsController < Admin::BaseController
       )
     end
 
-    @total_count = scope.count
+    @total_count = scope.except(:order, :joins).count
 
     @total_pages = (@total_count.to_f / @per).ceil
     @total_pages = 1 if @total_pages <= 0
 
     offset = (@page - 1) * @per
-    scope = scope.select("shops.*", "COALESCE(affiliate_access.views_count, 0) AS affiliate_access_count") if @affiliate_setup
+    scope = scope.select(*Shop.public_display_columns)
+    scope = scope.select("COALESCE(affiliate_access.views_count, 0) AS affiliate_access_count") if @affiliate_setup
     @shops = scope.offset(offset).limit(@per)
 
     if request.format.json?
@@ -151,73 +152,24 @@ class Admin::ShopsController < Admin::BaseController
       )
     end
 
-    shop_ids = scope.pluck(:id)
-
-    @shop_click_counts = {}
-    @article_shop_clicks_by_shop_id = {}
-    click_totals_by_shop_id = {}
-
-    if defined?(ShopClick) && shop_ids.present?
-      raw_click_counts = ShopClick
-        .where(shop_id: shop_ids)
-        .group(:shop_id, :kind)
-        .count
-
-      @article_shop_clicks_by_shop_id =
-        ShopClick
-          .where(shop_id: shop_ids, kind: "article_shop_click")
-          .includes(:article)
-          .group_by(&:shop_id)
-
-      shop_ids.each do |shop_id|
-        phone = raw_click_counts[[shop_id, "phone_click"]].to_i
-        map = raw_click_counts[[shop_id, "map_click"]].to_i
-        affiliate = raw_click_counts[[shop_id, "affiliate_click"]].to_i
-        article_shop = raw_click_counts[[shop_id, "article_shop_click"]].to_i
-        total = phone + map + affiliate + article_shop
-
-        article_flow_rate =
-          if total.positive?
-            ((article_shop.to_f / total) * 100).round(1)
-          else
-            0.0
-          end
-
-        @shop_click_counts[shop_id] = {
-          total: total,
-          phone_click: phone,
-          map_click: map,
-          affiliate_click: affiliate,
-          article_shop_click: article_shop,
-          article_flow_rate: article_flow_rate
-        }
-
-        click_totals_by_shop_id[shop_id] = total
-      end
+    @total_count = scope.except(:order).count
+    @total_pages = [(@total_count.to_f / @per).ceil, 1].max
+    ranked = case @sort
+    when "name_asc" then scope.reorder(name: :asc, id: :desc)
+    when "newest" then scope.reorder(created_at: :desc, id: :desc)
+    when "oldest" then scope.reorder(created_at: :asc, id: :asc)
+    else
+      totals = ShopClick.where(kind: ShopClick::KINDS).group(:shop_id).select("shop_id, COUNT(*) AS total_clicks")
+      direction = @sort == "clicks_asc" ? "ASC" : "DESC"
+      scope.joins("LEFT JOIN (#{totals.to_sql}) admin_click_totals ON admin_click_totals.shop_id = shops.id")
+        .reorder(Arel.sql("COALESCE(admin_click_totals.total_clicks, 0) #{direction}, shops.id DESC"))
     end
-
-    sorted_ids =
-      case @sort
-      when "clicks_asc"
-        shop_ids.sort_by { |id| [click_totals_by_shop_id[id].to_i, -id] }
-      when "name_asc"
-        scope.reorder(name: :asc, id: :desc).pluck(:id)
-      when "newest"
-        scope.reorder(created_at: :desc, id: :desc).pluck(:id)
-      when "oldest"
-        scope.reorder(created_at: :asc, id: :asc).pluck(:id)
-      else
-        shop_ids.sort_by { |id| [-click_totals_by_shop_id[id].to_i, -id] }
-      end
-
-    @total_count = sorted_ids.size
-    @total_pages = (@total_count.to_f / @per).ceil
-    @total_pages = 1 if @total_pages <= 0
-
-    paged_ids = sorted_ids.slice((@page - 1) * @per, @per) || []
-
-    shops_by_id = Shop.where(id: paged_ids).index_by(&:id)
-    @shops = paged_ids.map { |id| shops_by_id[id] }.compact
+    paged_ids = ranked.offset((@page - 1) * @per).limit(@per).pluck("shops.id")
+    shops_by_id = Shop.select(*Shop.public_display_columns).where(id: paged_ids).index_by(&:id)
+    @shops = paged_ids.filter_map { |id| shops_by_id[id] }
+    page_stats = Admin::ShopClickPage.new(paged_ids).call
+    @shop_click_counts = page_stats[:counts]
+    @article_shop_click_summaries = page_stats[:articles]
 
     render :clicks
   end
@@ -1457,32 +1409,17 @@ class Admin::ShopsController < Admin::BaseController
     addresses = shops.map { |shop| shop.address.presence }.compact.uniq
 
     grouped = {}
-
-    if place_id_available && place_ids.present?
-      scope.where(place_id: place_ids).pluck(:id, :place_id, :approved, :rejected).each do |candidate_id, place_id, approved, rejected|
-        grouped[[:place_id, place_id]] ||= []
-        grouped[[:place_id, place_id]] << [candidate_id, approved, rejected]
-      end
-    end
-
-    if normalized_phones.present?
-      scope.where(normalized_phone: normalized_phones).pluck(:id, :normalized_phone, :approved, :rejected).each do |candidate_id, normalized_phone, approved, rejected|
-        grouped[[:normalized_phone, normalized_phone]] ||= []
-        grouped[[:normalized_phone, normalized_phone]] << [candidate_id, approved, rejected]
-      end
-    end
-
-    if names.present?
-      scope.where(name: names).pluck(:id, :name, :approved, :rejected).each do |candidate_id, name, approved, rejected|
-        grouped[[:name, name]] ||= []
-        grouped[[:name, name]] << [candidate_id, approved, rejected]
-      end
-    end
-
-    if addresses.present?
-      scope.where(address: addresses).pluck(:id, :address, :approved, :rejected).each do |candidate_id, address, approved, rejected|
-        grouped[[:address, address]] ||= []
-        grouped[[:address, address]] << [candidate_id, approved, rejected]
+    keys = { normalized_phone: normalized_phones, name: names, address: addresses }
+    keys[:place_id] = place_ids if place_id_available
+    matching = keys.reject { |_, values| values.empty? }.map { |key, values| scope.where(key => values) }
+    if matching.any?
+      combined = matching.reduce { |left, right| left.or(right) }
+      fields = [:id, :approved, :rejected, *keys.keys]
+      combined.pluck(*fields).each do |candidate_id, approved, rejected, *values|
+        keys.keys.zip(values).each do |key, value|
+          next if value.blank?
+          (grouped[[key, value]] ||= []) << [candidate_id, approved, rejected]
+        end
       end
     end
 
