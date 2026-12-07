@@ -119,7 +119,7 @@ module ProductAds
     def delivery_weights(candidates, ranked: nil)
       return {} if candidates.empty?
       # With insufficient evidence all eligible initial products have equal opportunity.
-      return candidates.to_h { |c| [c, 1.0 / candidates.size] } unless candidates.any? { |c| c.state == "winner" }
+      return candidates.to_h { |c| [c, 1.0 / candidates.size] } unless @config["revenue_first"] == true || candidates.any? { |c| c.state == "winner" }
       ranked ||= rankings(candidates)
       scores = ranked.to_h { |r| [r[:candidate].id, [r[:score], 0.01].max] }
       groups = candidates.group_by(&:state)
@@ -131,6 +131,22 @@ module ProductAds
         sum = list.sum { |c| state == "winner" ? scores.fetch(c.id) : 1.0 }
         list.map { |c| [c, shares.fetch(state, 0).fdiv(total) * (state == "winner" ? scores.fetch(c.id) : 1.0) / sum] }
       end.to_h
+      if @config["revenue_first"] == true
+        # Prefer the best EC within each tier, without spending its new-product
+        # budget on established products. Ties follow rankings (Yahoo first).
+        groups.each_value do |list|
+          by_provider = list.group_by { |c| c.ad_product.provider }
+          next unless by_provider.size > 1
+          best = ranked.find { |row| list.include?(row[:candidate]) }[:candidate].ad_product.provider
+          budget = list.sum { |c| weights.fetch(c, 0) }
+          exploration = @config.fetch("new_share").fdiv(100)
+          by_provider.each do |provider, products|
+            share = provider == best ? 1 - exploration : exploration / (by_provider.size - 1)
+            current = products.sum { |c| weights.fetch(c, 0) }
+            products.each { |c| weights[c] = budget * share * (current.positive? ? weights[c] / current : 1.0 / products.size) }
+          end
+        end
+      end
       # Reserve a provider-level exploration floor, not only a product floor.
       providers = candidates.group_by { |c| c.ad_product.provider }
       if providers.size > 1

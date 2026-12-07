@@ -47,7 +47,15 @@ class ProductAdsArticleDefaultTest < ActiveSupport::TestCase
   test "equal comparable revenue prefers Yahoo and unobserved sales remain CTR evidence" do
     evidence(@rakuten, commission: 100)
     evidence(@yahoo, commission: 100)
-    assert_equal @yahoo, ProductAds::Optimizer.new(@ad).rankings([@rakuten, @yahoo]).first[:candidate]
+    optimizer = ProductAds::Optimizer.new(@ad)
+    assert_equal @yahoo, optimizer.rankings([@rakuten, @yahoo]).first[:candidate]
+    weights = optimizer.delivery_weights([@rakuten, @yahoo])
+    assert_operator weights[@yahoo], :>, weights[@rakuten]
+    @rakuten.update!(state: "new")
+    @yahoo.update!(state: "new")
+    weights = optimizer.delivery_weights([@rakuten, @yahoo])
+    assert_operator weights[@yahoo], :>, weights[@rakuten]
+    assert_operator weights[@rakuten], :>, 0
     AdConversion.where(ad_product_id: @yahoo.ad_product_id).delete_all
     rows = ProductAds::Optimizer.new(@ad).rankings([@rakuten, @yahoo])
     assert rows.none? { |row| row[:revenue_first] }
