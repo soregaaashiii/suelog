@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_030000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_040000) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -400,6 +400,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_030000) do
     t.index ["gurunavi_csv_row_id", "shop_id"], name: "index_gcsv_match_identity", unique: true
     t.index ["gurunavi_csv_row_id"], name: "index_gurunavi_csv_matches_on_gurunavi_csv_row_id"
     t.index ["gurunavi_csv_target_id", "state"], name: "idx_gcsv_matches_target_state"
+    t.index ["gurunavi_csv_target_id"], name: "idx_gurunavi_csv_conflict_targets", where: "state = 'conflict'"
     t.index ["gurunavi_csv_target_id"], name: "index_gurunavi_csv_matches_on_gurunavi_csv_target_id"
     t.index ["shop_id"], name: "index_gurunavi_csv_matches_on_shop_id"
   end
@@ -441,6 +442,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_030000) do
     t.string "state", default: "pending", null: false
     t.datetime "updated_at", null: false
     t.index ["gurunavi_csv_batch_id", "classification"], name: "index_gcsv_target_class"
+    t.index ["gurunavi_csv_batch_id", "id", "state", "classification", "confidence"], name: "idx_gurunavi_csv_summary_facts"
     t.index ["gurunavi_csv_batch_id", "shop_id"], name: "index_gcsv_target_shop", unique: true
     t.index ["gurunavi_csv_batch_id"], name: "index_gurunavi_csv_targets_on_gurunavi_csv_batch_id"
   end
@@ -515,6 +517,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_030000) do
     t.index ["hotpepper_api_row_id", "shop_id"], name: "index_hapi_match_identity", unique: true
     t.index ["hotpepper_api_row_id"], name: "index_hotpepper_api_matches_on_hotpepper_api_row_id"
     t.index ["hotpepper_api_target_id", "state"], name: "idx_hapi_matches_target_state"
+    t.index ["hotpepper_api_target_id"], name: "idx_hotpepper_api_conflict_targets", where: "state = 'conflict'"
     t.index ["hotpepper_api_target_id"], name: "index_hotpepper_api_matches_on_hotpepper_api_target_id"
     t.index ["shop_id"], name: "index_hotpepper_api_matches_on_shop_id"
   end
@@ -556,6 +559,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_030000) do
     t.string "state", default: "pending", null: false
     t.datetime "updated_at", null: false
     t.index ["hotpepper_api_batch_id", "classification"], name: "index_hapi_target_class"
+    t.index ["hotpepper_api_batch_id", "id", "state", "classification", "confidence"], name: "idx_hotpepper_api_summary_facts"
     t.index ["hotpepper_api_batch_id", "shop_id"], name: "index_hapi_target_shop", unique: true
     t.index ["hotpepper_api_batch_id"], name: "index_hotpepper_api_targets_on_hotpepper_api_batch_id"
   end

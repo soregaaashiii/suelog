@@ -62,6 +62,23 @@ class AffiliateExactBulkTest < ActionDispatch::IntegrationTest
       assert_empty AffiliateRegistration::ExactBulkCandidates.ids(batch, prefix:)
     end
 
+    test "#{provider} exact eligibility uses bounded queries for many candidates" do
+      batch, _, first, _ = candidate(prefix, namespace, url)
+      expected = [first.id]
+      20.times do |i|
+        next_url = provider == "hotpepper" ? "https://www.hotpepper.jp/strJ#{i.to_s.rjust(9, '0')}/" : "https://r.gnavi.co.jp/lot#{i}/"
+        _, _, match, _ = candidate(prefix, namespace, next_url, batch: batch, suffix: i.to_s, address: "大阪府阪南市鳥取中#{100 + i}")
+        expected << match.id
+      end
+      queries = []
+      ids = nil
+      ActiveSupport::Notifications.subscribed(->(*args) { queries << args.last[:sql] if args.last[:sql].start_with?("SELECT") }, "sql.active_record") do
+        ids = AffiliateRegistration::ExactBulkCandidates.ids(batch, prefix:)
+      end
+      assert_equal expected.sort, ids.sort
+      assert_operator queries.size, :<=, 11
+    end
+
     test "#{provider} full textual match without a parcel is not bulk eligible" do
       batch, target, match, shop = candidate(prefix, namespace, url, address: "大阪府阪南市鳥取中")
       assert_empty AffiliateRegistration::ExactBulkCandidates.ids(batch, prefix:)
@@ -84,11 +101,11 @@ class AffiliateExactBulkTest < ActionDispatch::IntegrationTest
 
   private
 
-  def candidate(prefix, namespace, url, address: "大阪府阪南市鳥取中11")
+  def candidate(prefix, namespace, url, address: "大阪府阪南市鳥取中11", batch: nil, suffix: "")
     normalizer, snapshotter = "#{namespace}::Normalizer".constantize, "#{namespace}::Snapshot".constantize
-    shop = Shop.create!(name: "完全一致の#{prefix}店", address:, genre: "居酒屋", approved: true, last_confirmed_on: Date.current)
-    batch = "#{namespace}Batch".constantize.create!(filename: "exact", sha256: "test", source_bytes: "", matching_basis: "shop", state: "ready")
-    row = batch.rows.create!(line_number: 1, csv_name: shop.name, csv_address: shop.address, csv_url: url, canonical_url: url,
+    shop = Shop.create!(name: "完全一致の#{prefix}店#{suffix}", address:, genre: "居酒屋", approved: true, last_confirmed_on: Date.current)
+    batch ||= "#{namespace}Batch".constantize.create!(filename: "exact", sha256: "test", source_bytes: "", matching_basis: "shop", state: "ready")
+    row = batch.rows.create!(line_number: batch.rows.count + 1, csv_name: shop.name, csv_address: shop.address, csv_url: url, canonical_url: url,
       normalized_name: normalizer.name(shop.name), normalized_address: normalizer.address(shop.address))
     target = batch.targets.create!(shop_id: shop.id, classification: "review", confidence: 400, shop_snapshot: snapshotter.call(shop))
     match = target.matches.create!("#{prefix}_row_id" => row.id, shop_id: shop.id, classification: "review", confidence: 400, shop_snapshot: snapshotter.call(shop))

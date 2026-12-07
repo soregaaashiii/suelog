@@ -30,17 +30,21 @@ module AffiliateRegistration
       rows = connection.select_all(<<~SQL)
         WITH match_facts AS (
           SELECT #{prefix}_target_id AS target_id,
-            MAX(CASE WHEN state IN ('applied', 'skipped', 'rollback_conflict') THEN 1 ELSE 0 END) AS registered_match,
-            MAX(CASE WHEN state = 'conflict' AND reason = #{conflict_reason} THEN 1 ELSE 0 END) AS conflict_match
+            MAX(CASE WHEN state IN ('applied', 'skipped', 'rollback_conflict') THEN 1 ELSE 0 END) AS registered_match
           FROM #{prefix}_matches
           WHERE #{prefix}_target_id IN (SELECT id FROM #{table} WHERE #{batch_column} = #{Integer(@batch.id)})
           GROUP BY #{prefix}_target_id
+        ), conflict_facts AS (
+          SELECT DISTINCT #{prefix}_target_id AS target_id FROM #{prefix}_matches
+          WHERE state = 'conflict' AND reason = #{conflict_reason}
+            AND #{prefix}_target_id IN (SELECT id FROM #{table} WHERE #{batch_column} = #{Integer(@batch.id)})
         ), target_facts AS (
           SELECT t.id, t.state, t.classification, t.confidence,
             m.target_id IS NOT NULL AS has_candidates,
             COALESCE(m.registered_match, 0) = 1 AS registered_match,
-            COALESCE(m.conflict_match, 0) = 1 AS conflict_match
+            c.target_id IS NOT NULL AS conflict_match
           FROM #{table} t LEFT JOIN match_facts m ON m.target_id = t.id
+          LEFT JOIN conflict_facts c ON c.target_id = t.id
           WHERE t.#{batch_column} = #{Integer(@batch.id)}
         ), target_groups AS (
           SELECT classification, confidence, has_candidates,
