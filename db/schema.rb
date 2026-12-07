@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_010000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_020000) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -578,6 +578,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_010000) do
     t.string "utm_medium"
     t.string "utm_source"
     t.index ["created_at", "shop_id"], name: "idx_page_views_recent_shop", where: "is_bot = FALSE OR is_bot IS NULL"
+    t.index ["created_at"], name: "idx_page_views_admin_date"
     t.index ["path", "ip_hash", "created_at"], name: "index_page_views_on_daily_identity_without_shop", where: "shop_id IS NULL"
     t.index ["shop_id", "path", "ip_hash", "created_at"], name: "idx_page_views_shop_daily_identity"
     t.index ["shop_id"], name: "idx_page_views_human_shop", where: "(is_bot = FALSE OR is_bot IS NULL) AND shop_id IS NOT NULL"
@@ -714,6 +715,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_010000) do
     t.index ["created_at"], name: "index_shop_clicks_on_created_at"
     t.index ["kind", "created_at", "shop_id", "article_id"], name: "idx_shop_clicks_admin_metrics"
     t.index ["kind"], name: "index_shop_clicks_on_kind"
+    t.index ["shop_id", "kind", "article_id", "id"], name: "idx_shop_clicks_admin_page"
     t.index ["shop_id"], name: "index_shop_clicks_on_shop_id"
   end
 
