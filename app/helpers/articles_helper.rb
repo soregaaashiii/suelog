@@ -159,8 +159,9 @@ def popular_shops_for_article(limit: 3)
   rank_ids = lambda do
     # Clicked shops always precede zero-click shops. Aggregate the sparse click
     # set first instead of left-joining every public shop into the GROUP BY.
-    selected = ShopClick.joins(:shop).merge(Shop.approved).group("shops.id")
-      .order(Arel.sql("COUNT(shop_clicks.id) DESC, shops.last_confirmed_on DESC")).limit(limit).pluck("shops.id")
+    counts = ShopClick.group(:shop_id).select("shop_clicks.shop_id, COUNT(*) AS clicks_count")
+    selected = Shop.approved.joins("INNER JOIN (#{counts.to_sql}) article_click_counts ON article_click_counts.shop_id = shops.id")
+      .order(Arel.sql("article_click_counts.clicks_count DESC, shops.last_confirmed_on DESC")).limit(limit).pluck("shops.id")
     if selected.size < limit
       selected += Shop.approved.where.not(id: ShopClick.select(:shop_id)).order(last_confirmed_on: :desc)
         .limit(limit - selected.size).pluck(:id)

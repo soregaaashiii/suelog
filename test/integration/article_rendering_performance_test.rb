@@ -73,7 +73,7 @@ class ArticleRenderingPerformanceTest < ActionDispatch::IntegrationTest
     ActiveSupport::Notifications.subscribed(->(*args) { queries << ActiveSupport::Notifications::Event.new(*args).payload[:sql] }, "sql.active_record") do
       get article_path(@article)
     end
-    assert queries.none? { |sql| sql.include?("COUNT(shop_clicks.id)") }
+    assert queries.none? { |sql| sql.include?("GROUP BY") && sql.include?("shop_clicks") }
     revoked = Shop.find(ids.first)
     revoked.update_columns(approved: false)
     get article_path(@article)
