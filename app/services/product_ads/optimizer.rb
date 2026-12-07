@@ -6,6 +6,7 @@ module ProductAds
     end
 
     def rankings(candidates, nodes: [["site", "all"]], placement: nil, device: nil)
+      @performance = Performance.new(@ad, product_ids: candidates.map(&:ad_product_id))
       metrics = @performance.metrics(nodes: nodes, placement: placement, device: device)
       global = @performance.metrics(nodes: [["site", "all"]], global: true)
       metrics.merge!(global)

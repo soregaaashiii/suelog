@@ -29,7 +29,7 @@ module ProductAds
       end
       return unless ad
       identity = self.class.identity(@request)
-      return if AdExposure.where(identity_hash: identity, created_at: 1.hour.ago..).count >= 120
+      return if AdExposure.where(identity_hash: identity, created_at: 1.hour.ago..).limit(120).count >= 120
       exposure = AdExposure.create!(uid: SecureRandom.hex(16), affiliate_ad: ad, ad_product: product,
         page_key: @context.fetch("page_key"), page_type: @context.fetch("page_type"), category_key: category,
         placement: @context.fetch("placement"), device: @device, identity_hash: identity,

@@ -571,16 +571,16 @@ end
     )
     .group("shops.id")
 
-  # Ranking needs scalar values only. Instantiate full models for the visible
-  # page, and evaluate each distinct schedule only once in this request.
+  # Rank scalar rows first. Opening status cannot promote a row ahead of a
+  # better leading key, so only the page prefix (including ties) needs evaluation.
   opening_status = ShopOpeningStatus.new
   open_now_map = {}
-  records = Shop.connection.select_all(ranking_scope.to_sql).map do |row|
-    open_now_map[row.fetch("id")] = opening_status.for_row(row)
-    ListingRankedShop.new(row)
+  records = Shop.connection.select_all(ranking_scope.to_sql).map { |row| ListingRankedShop.new(row) }
+  if @open_now_only
+    records.select! do |shop|
+      open_now_map[shop.id] = opening_status.for_row(shop.attributes)
+    end
   end
-
-  records.select! { |shop| open_now_map[shop.id] } if @open_now_only
   recommendation = ShopRecommendationScore.new(base.select(:id)) if @current_sort == "recommended" && records.any?
   @total_shops_count = Shop.public_listing.count
   @shops_count = records.size
@@ -589,6 +589,10 @@ end
   total_pages = (@shops_count.to_f / @per).ceil
   requested_page = 1 if total_pages.positive? && requested_page > total_pages
   offset = (requested_page - 1) * @per
+  unless @open_now_only
+    records = ShopListingOrder.new(@current_sort, recommendation: recommendation).candidates(records, limit: offset + @per)
+    records.each { |shop| open_now_map[shop.id] = opening_status.for_row(shop.attributes) }
+  end
   ranked = sort_shop_records(records, @current_sort, open_now_map, recommendation: recommendation, limit: offset + @per)
   page_items = ranked.slice(offset, @per) || []
   paginated = Kaminari.paginate_array(page_items, total_count: @shops_count, limit: @per, offset: offset)
@@ -711,32 +715,8 @@ end
   end
 
   def sort_shop_records(records, sort_key, open_now_map = {}, recommendation: nil, limit: nil)
-  sort_key_for = lambda do |shop|
-    avg_rating = shop[:avg_rating].to_f
-    reviews_count = shop[:reviews_count].to_i
-    created_at_i = shop[:created_at_sort].to_i
-    open_penalty = open_now_map[shop.id] ? 0 : 1
-    confirmed_on_i = shop[:confirmed_on_sort].to_i
-    confirmed_penalty = confirmed_on_i.zero? ? 1 : 0
-
-    sort_values = case sort_key
-    when "rating"
-      [ confirmed_penalty, -confirmed_on_i, -avg_rating, -reviews_count, open_penalty, -created_at_i ]
-    when "reviews_count"
-      [ confirmed_penalty, -confirmed_on_i, -reviews_count, -avg_rating, open_penalty, -created_at_i ]
-    when "newest"
-      [ confirmed_penalty, -confirmed_on_i, -created_at_i, -avg_rating, -reviews_count, open_penalty ]
-    else
-      [ -(recommendation&.for(shop) || 0), confirmed_penalty, -confirmed_on_i, -avg_rating, -reviews_count, open_penalty, -created_at_i, shop.id ]
-    end
-    [ shop[:non_smoking_priority].to_i, *sort_values ]
+    ShopListingOrder.new(sort_key, recommendation: recommendation).sort(records, open_now_map: open_now_map, limit: limit)
   end
-  # Recommended keys end with a unique ID, so partial selection has identical
-  # ordering. Preserve full-sort tie behavior for the other legacy sort modes.
-  return records.min_by(limit, &sort_key_for) if limit && sort_key == "recommended"
-  sorted = records.sort_by(&sort_key_for)
-  limit ? sorted.first(limit) : sorted
-end
 
   def umeda_nav_links
     [

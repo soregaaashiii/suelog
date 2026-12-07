@@ -17,3 +17,5 @@ pin "hero_fit", to: "hero_fit.js"
 pin "affiliate_clicks", to: "affiliate_clicks.js"
 
 pin "genre_icons", preload: false
+
+pin "shop_card_sliders", to: "shop_card_sliders.js", preload: false
