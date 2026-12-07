@@ -91,6 +91,13 @@ class Admin::GurunaviCsvBatchesController < Admin::BaseController
     return render json: { success: true, message: message, shop_id: target.shop_id } if request.format.json?
     redirect_to admin_gurunavi_csv_batch_path(@batch, classification: params[:classification], q: params[:q], page: params[:page]), status: :see_other, flash: { admin_notice: message }
   rescue GurunaviCsv::Review::Conflict => e
+    # A stale work-list row may already have been registered by another request.
+    # Keep every write/rollback safeguard; only reconcile the visible list.
+    if target && params[:decision] == "register" && GurunaviCsvTarget.registered.where(id: target.id).exists?
+      message = "この店舗は既に登録済みです。未登録一覧から外しました。変更する場合は登録済み一覧の取り消しを利用してください。"
+      return render json: { success: false, remove_from_list: true, destination: "registered", message: message, shop_id: target.shop_id } if request.format.json?
+      return redirect_to admin_gurunavi_csv_batch_path(@batch, classification: "registered", anchor: "shop-#{target.shop_id}"), status: :see_other, flash: { admin_notice: message }
+    end
     return render json: { success: false, message: e.message }, status: :unprocessable_entity if request.format.json?
     redirect_to admin_gurunavi_csv_batch_path(@batch), status: :see_other, flash: { admin_alert: e.message }
   end

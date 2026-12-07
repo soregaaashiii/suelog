@@ -79,6 +79,29 @@ class AffiliateExactBulkTest < ActionDispatch::IntegrationTest
       assert_operator queries.size, :<=, 11
     end
 
+    test "#{provider} stale unregistered row is removed without a second registration" do
+      batch, target, match, shop = candidate(prefix, namespace, url)
+      path = public_send("review_target_admin_#{prefix}_batch_path", batch, target_id: target.id, format: :json)
+      get public_send("admin_#{prefix}_batch_path", batch), headers: @headers
+      assert_select "button[name='decision'][value='register']", count: 1
+      post path, headers: @headers, params: { match_id: match.id, decision: "register" }
+      assert_response :success
+      assert_equal "applied", match.reload.state
+      registered_values = shop.reload.attributes.slice("#{provider}_url", "#{provider}_affiliate_url", "updated_at")
+      assert_no_difference -> { batch.executions.count } do
+        assert_no_difference -> { batch.events.count } do
+          post path, headers: @headers, params: { match_id: match.id, decision: "register" }
+        end
+      end
+      assert_response :success
+      assert_equal true, response.parsed_body["remove_from_list"]
+      assert_equal "registered", response.parsed_body["destination"]
+      assert_equal registered_values, shop.reload.attributes.slice("#{provider}_url", "#{provider}_affiliate_url", "updated_at")
+      assert_equal "applied", match.reload.state
+      get public_send("admin_#{prefix}_batch_path", batch), headers: @headers
+      assert_select "section[data-target-shop]", count: 0
+    end
+
     test "#{provider} full textual match without a parcel is not bulk eligible" do
       batch, target, match, shop = candidate(prefix, namespace, url, address: "大阪府阪南市鳥取中")
       assert_empty AffiliateRegistration::ExactBulkCandidates.ids(batch, prefix:)
