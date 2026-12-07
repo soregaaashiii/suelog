@@ -63,6 +63,27 @@ class ArticleRenderingPerformanceTest < ActionDispatch::IntegrationTest
     ArticlesController.perform_caching, ActionView::PartialRenderer.collection_cache = old_enabled, old_store
   end
 
+  test "footer ranks reuse IDs but recheck approval and load current shop details" do
+    previous_store = Rails.cache
+    Rails.cache = ActiveSupport::Cache::MemoryStore.new
+    get article_path(@article)
+    ids = Rails.cache.read(["article-popular-ids/v1", 3, Time.current.to_i / 60])
+    assert ids.present?
+    queries = []
+    ActiveSupport::Notifications.subscribed(->(*args) { queries << ActiveSupport::Notifications::Event.new(*args).payload[:sql] }, "sql.active_record") do
+      get article_path(@article)
+    end
+    assert queries.none? { |sql| sql.include?("COUNT(shop_clicks.id)") }
+    revoked = Shop.find(ids.first)
+    revoked.update_columns(approved: false)
+    get article_path(@article)
+    assert_response :success
+    assert_select ".refine-article-shop-list__card h3", text: revoked.name, count: 0
+    assert_select ".refine-article-shop-list__card", count: 3
+  ensure
+    Rails.cache = previous_store
+  end
+
   test "article search still matches body and excludes drafts and future publications" do
     @article.update!(body: "本文だけの検索ワード")
     Article.create!(title: "下書き", slug: "draft-search", published: false, body: "本文だけの検索ワード")

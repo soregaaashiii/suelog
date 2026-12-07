@@ -156,11 +156,19 @@ def rewrite_article_shop_links!(fragment)
 end
 
 def popular_shops_for_article(limit: 3)
-  ids = Shop.approved.left_joins(:shop_clicks).group("shops.id")
-    .order(Arel.sql("COUNT(shop_clicks.id) DESC, shops.last_confirmed_on DESC")).limit(limit).pluck(:id)
-  records = Shop.select(*Shop.public_display_columns).where(id: ids)
+  rank_ids = -> { Shop.approved.left_joins(:shop_clicks).group("shops.id")
+    .order(Arel.sql("COUNT(shop_clicks.id) DESC, shops.last_confirmed_on DESC")).limit(limit).pluck(:id) }
+  key = ["article-popular-ids/v1", limit, Time.current.to_i / 60]
+  ids = Rails.cache.fetch(key, expires_in: 1.minute) { rank_ids.call }
+  load_records = ->(selected) { Shop.approved.select(*Shop.public_display_columns).where(id: selected)
     .preload(food_photos_attachments: :blob, interior_photos_attachments: :blob,
-      exterior_photos_attachments: :blob, menu_photos_attachments: :blob).index_by(&:id)
+      exterior_photos_attachments: :blob, menu_photos_attachments: :blob).index_by(&:id) }
+  records = load_records.call(ids)
+  if records.size != ids.size
+    ids = rank_ids.call
+    Rails.cache.write(key, ids, expires_in: 1.minute)
+    records = load_records.call(ids)
+  end
   ids.filter_map { |id| records[id] }
 end
 
@@ -175,7 +183,7 @@ def render_related_articles_shortcode(attrs_text)
   target_slugs = (slugs + url_slugs).uniq
   return "" if target_slugs.blank?
 
-  articles = Article.published.with_attached_eyecatch.where(slug: target_slugs).index_by(&:slug)
+  articles = Article.published.select(:id, :slug, :title, :summary, :published_at, :created_at, :updated_at).with_attached_eyecatch.where(slug: target_slugs).index_by(&:slug)
   ordered_articles = target_slugs.filter_map { |slug| articles[slug] }
   return "" if ordered_articles.blank?
 
