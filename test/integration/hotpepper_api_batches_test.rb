@@ -35,6 +35,32 @@ class HotpepperApiBatchesTest < ActionDispatch::IntegrationTest
     target.reload
   end
 
+  test "registration query budget preserves locking and avoids loading import text for confirmation" do
+    batch = collect
+    HotpepperApiWriteLock.create_or_find_by!(name: "registration")
+    queries = []
+    ActiveSupport::Notifications.subscribed(->(*args) { queries << args.last[:sql] unless args.last[:cached] }, "sql.active_record") do
+      register(batch)
+    end
+    assert_operator queries.size, :<=, 60
+    assert_equal 0, queries.count { |sql| sql.match?(/INSERT INTO "hotpepper_api_write_locks"/) }
+    assert queries.any? { |sql| sql.include?('"shops"."hotpepper_url"') && !sql.include?('"shops".*') }
+    assert_equal "https://www.hotpepper.jp/strJ003451218/", @shop.reload.hotpepper_url
+  end
+
+  test "locked registration still rejects a shop unpublished after confirmation" do
+    batch = collect
+    target = batch.targets.find_by!(shop_id: @shop.id)
+    match = target.matches.first
+    HotpepperApi::TargetReview.call(target, "confirm", match: match)
+    @shop.update_columns(on_hold: true)
+    execution = batch.executions.create!(kind: "apply", selection: [match.id], run_token: SecureRandom.uuid, heartbeat_at: Time.current)
+    HotpepperApiJob.perform_now(execution.id, execution.run_token)
+    assert_equal "conflict", match.reload.state
+    assert_nil @shop.reload.hotpepper_url
+    assert_equal "completed", execution.reload.state
+  end
+
   test "entry has search start and results reuse Enter registration UI" do
     batch = collect
     assert_nil @shop.reload.hotpepper_url

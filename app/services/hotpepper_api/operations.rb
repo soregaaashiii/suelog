@@ -3,7 +3,7 @@ module HotpepperApi
     def initialize(execution, token)
       @execution, @token = execution, token
       @batch = HotpepperApiBatch.metadata.find(execution.hotpepper_api_batch_id)
-      @mutex = HotpepperApiWriteLock.create_or_find_by!(name: "registration")
+      @mutex = HotpepperApiWriteLock.registration
     end
     def call
       ids = Array(@execution.selection).map(&:to_i)
@@ -51,10 +51,10 @@ module HotpepperApi
       exact_review = !eligible && AffiliateRegistration::ExactBulkCandidates.ids(@batch, prefix: "hotpepper_api", match_id: match.id).include?(match.id)
       eligible ||= exact_review
       return conflict(match, "確認状態が変更されています。再確認してください。") unless eligible
-      shop = Shop.find_by(id: match.shop_id)
-      return conflict(match, "店舗が削除されています") unless shop
-      shop.with_lock do
-        return conflict(match, "吸えログ店舗が非公開・保留になりました") if @batch.shop_first? && !Shop.approved.where(id: shop.id).exists?
+      Shop.transaction do
+        shop = Shop.lock.find_by(id: match.shop_id)
+        return conflict(match, "店舗が削除されています") unless shop
+        return conflict(match, "吸えログ店舗が非公開・保留になりました") if @batch.shop_first? && !(shop.approved == true && shop.on_hold == false)
         return conflict(match, "照合後に店舗データが変更されました。登録せず競合として残します。") unless Snapshot.matches?(shop, match.shop_snapshot)
         if (match.classification == "bulk" && match.state == "pending") || exact_review
           identity = Normalizer.identity(row.csv_name, row.csv_address)
@@ -83,9 +83,9 @@ module HotpepperApi
     end
     def rollback(match)
       return unless %w[applied rollback_conflict].include?(match.state) && match.applied_at.present?
-      shop = Shop.find_by(id: match.shop_id)
-      return conflict(match, "店舗が削除されているため取り消せません", rollback: true) unless shop
-      shop.with_lock do
+      Shop.transaction do
+        shop = Shop.lock.find_by(id: match.shop_id)
+        return conflict(match, "店舗が削除されているため取り消せません", rollback: true) unless shop
         unless Snapshot.url_values(shop) == match.after_values && Snapshot.version(shop) == match.applied_version
           return conflict(match, "登録後に別の更新があり、無条件には巻き戻せません。現在値を確認してください。", rollback: true)
         end
