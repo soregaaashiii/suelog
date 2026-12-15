@@ -5,8 +5,8 @@ module AffiliateRegistration
     PROVIDERS = { "hotpepper_api" => [HotpepperApiMatch, HotpepperApi::Normalizer, HotpepperApi::Snapshot, "hotpepper"],
       "gurunavi_csv" => [GurunaviCsvMatch, GurunaviCsv::Normalizer, GurunaviCsv::Snapshot, "gurunavi"] }.freeze
 
-    def self.ids(batch, prefix:, match_id: nil)
-      new(batch, prefix:).ids(match_id:)
+    def self.ids(batch, prefix:, match_id: nil, match_ids: nil)
+      new(batch, prefix:).ids(match_id:, match_ids:)
     end
 
     def initialize(batch, prefix:)
@@ -14,11 +14,12 @@ module AffiliateRegistration
       @match_class, @normalizer, @snapshot, @provider = PROVIDERS.fetch(prefix)
     end
 
-    def ids(match_id: nil)
+    def ids(match_id: nil, match_ids: nil)
       return [] unless @batch.shop_first? && @batch.state == "ready"
       targets = @batch.targets.unregistered.where(classification: "review", state: "pending", confidence: 400)
       matches = @match_class.where("#{@prefix}_target_id" => targets.select(:id), classification: "review", state: "pending", confidence: 400)
       matches = matches.where(id: match_id) if match_id
+      matches = matches.where(id: match_ids) unless match_ids.nil?
       matches = matches.includes("#{@prefix}_target".to_sym, "#{@prefix}_row".to_sym).to_a
       shops = Shop.approved.where(id: matches.map(&:shop_id)).select(*@snapshot.const_get(:FIELDS)).index_by(&:id)
       return [] if matches.empty?

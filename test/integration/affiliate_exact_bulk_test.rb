@@ -77,6 +77,14 @@ class AffiliateExactBulkTest < ActionDispatch::IntegrationTest
       end
       assert_equal expected.sort, ids.sort
       assert_operator queries.size, :<=, 11
+      loaded = 0
+      selected = nil
+      ActiveSupport::Notifications.subscribed(->(*args) { payload = args.last; loaded += payload[:record_count] if payload[:class_name] == "#{namespace}Match" }, "instantiation.active_record") do
+        selected = AffiliateRegistration::ExactBulkCandidates.ids(batch, prefix: prefix, match_ids: [first.id])
+      end
+      assert_equal [first.id], selected
+      assert_equal 1, loaded
+      assert_empty AffiliateRegistration::ExactBulkCandidates.ids(batch, prefix: prefix, match_ids: [])
     end
 
     test "#{provider} stale unregistered row is removed without a second registration" do

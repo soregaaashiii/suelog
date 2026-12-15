@@ -27,8 +27,8 @@ class Admin::HotpepperApiBatchesController < Admin::BaseController
   end
   def apply
     raise HotpepperApi::Review::Conflict, "確認チェックを入れてください" unless params[:reviewed] == "1"
-    scope = ready_matches
-    scope = scope.where(id: Array(params[:match_ids]).first(1000)) unless params[:mode] == "all_ready"
+    selection = params[:mode] == "all_ready" ? nil : Array(params[:match_ids]).first(1000)
+    scope = ready_matches(match_ids: selection)
     enqueue("apply", scope.pluck(:id))
   rescue HotpepperApi::Review::Conflict => e
     redirect_to admin_hotpepper_api_batch_path(@batch), status: :see_other, flash: { admin_alert: e.message }
@@ -147,15 +147,17 @@ class Admin::HotpepperApiBatchesController < Admin::BaseController
   end
   def load_batch = @batch = HotpepperApiBatch.metadata.find(params[:id])
   def batch_matches = HotpepperApiMatch.where(hotpepper_api_row_id: @batch.rows.select(:id))
-  def exact_bulk_match_ids
+  def exact_bulk_match_ids(match_ids: nil)
+    return AffiliateRegistration::ExactBulkCandidates.ids(@batch, prefix: "hotpepper_api", match_ids: match_ids) unless match_ids.nil?
     @exact_bulk_match_ids ||= AffiliateRegistration::ExactBulkCandidates.ids(@batch, prefix: "hotpepper_api")
   end
-  def ready_matches
+  def ready_matches(match_ids: nil)
+    selected = match_ids.nil? ? batch_matches : batch_matches.where(id: match_ids)
     if @batch.shop_first?
-      standard = batch_matches.joins(:hotpepper_api_target).where("(hotpepper_api_matches.classification = 'bulk' AND hotpepper_api_matches.state = 'pending' AND hotpepper_api_targets.classification = 'bulk' AND hotpepper_api_targets.state = 'pending') OR (hotpepper_api_matches.state = 'confirmed' AND hotpepper_api_targets.state = 'confirmed' AND hotpepper_api_targets.selected_match_id = hotpepper_api_matches.id)")
-      return standard.or(batch_matches.joins(:hotpepper_api_target).where(id: exact_bulk_match_ids))
+      standard = selected.joins(:hotpepper_api_target).where("(hotpepper_api_matches.classification = 'bulk' AND hotpepper_api_matches.state = 'pending' AND hotpepper_api_targets.classification = 'bulk' AND hotpepper_api_targets.state = 'pending') OR (hotpepper_api_matches.state = 'confirmed' AND hotpepper_api_targets.state = 'confirmed' AND hotpepper_api_targets.selected_match_id = hotpepper_api_matches.id)")
+      return standard.or(selected.joins(:hotpepper_api_target).where(id: exact_bulk_match_ids(match_ids: match_ids)))
     end
-    batch_matches.joins(:hotpepper_api_row).where("(hotpepper_api_matches.classification = 'bulk' AND hotpepper_api_matches.state = 'pending' AND hotpepper_api_rows.state = 'pending') OR (hotpepper_api_matches.state = 'confirmed' AND hotpepper_api_rows.state = 'confirmed' AND hotpepper_api_rows.selected_match_id = hotpepper_api_matches.id)")
+    selected.joins(:hotpepper_api_row).where("(hotpepper_api_matches.classification = 'bulk' AND hotpepper_api_matches.state = 'pending' AND hotpepper_api_rows.state = 'pending') OR (hotpepper_api_matches.state = 'confirmed' AND hotpepper_api_rows.state = 'confirmed' AND hotpepper_api_rows.selected_match_id = hotpepper_api_matches.id)")
   end
   def enqueue(kind, ids, inline: false, target: nil)
     raise HotpepperApi::Review::Conflict, "対象候補を選択してください" if ids.empty?
@@ -173,7 +175,7 @@ class Admin::HotpepperApiBatchesController < Admin::BaseController
       success = match.state == (kind == "apply" ? "applied" : "rolled_back") || (kind == "apply" && match.state == "skipped")
       message = success ? (kind == "apply" ? "登録しました。間違えた場合は「取り消す」で戻せます。" : "登録を取り消しました。別の候補を選んで登録できます。") : (execution.reload.message.presence if execution.state == "failed") || match.reason
       if request.format.json?
-        url_conflict = target.reload.state == "url_conflict"
+        url_conflict = HotpepperApiTarget.where(id: target.id).pick(:state) == "url_conflict"
         return render json: { success: success, remove_from_list: url_conflict, destination: url_conflict ? "conflict" : nil, message: url_conflict ? "他店舗に登録済みのため、競合一覧へ移しました。" : message, shop_id: target.shop_id }, status: success ? :ok : :unprocessable_entity
       end
       redirect_to admin_hotpepper_api_batch_path(@batch, classification: params[:classification], state: params[:state], q: params[:q], page: params[:page], anchor: "shop-#{target.shop_id}"), status: :see_other, flash: { (success ? :admin_notice : :admin_alert) => message }

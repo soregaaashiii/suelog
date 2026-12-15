@@ -2,15 +2,16 @@ module HotpepperApi
   class TargetReview
     def self.call(target, action, match: nil, line_number: nil, allow_replace: false)
       batch = HotpepperApiBatch.metadata.find(target.hotpepper_api_batch_id)
-      mutex = HotpepperApiWriteLock.create_or_find_by!(name: "registration")
+      mutex = HotpepperApiWriteLock.registration
       mutex.with_lock do
         HotpepperApiWriteLock.where(id: mutex.id).update_all(name: "registration")
         target.with_lock do
           raise Review::Conflict, "照合完了後に操作してください" unless batch.shop_first? && batch.state == "ready"
-          raise Review::Conflict, "登録履歴のある店舗は取り消し機能を利用してください" if target.matches.where(state: %w[applied rollback_conflict]).exists?
-          shop = Shop.approved.find_by(id: target.shop_id)
+          candidate_states = target.matches.pluck(:id, :state).to_h
+          raise Review::Conflict, "登録履歴のある店舗は取り消し機能を利用してください" if candidate_states.values.any? { |state| %w[applied rollback_conflict].include?(state) }
+          shop = Shop.approved.select(*Snapshot::FIELDS, :updated_at).find_by(id: target.shop_id)
           raise Review::Conflict, "店舗が削除・非公開・保留になっています" unless shop
-          before = { target_state: target.state, selected_match_id: target.selected_match_id, match_state: match&.state, candidate_states: target.matches.pluck(:id, :state).to_h }
+          before = { target_state: target.state, selected_match_id: target.selected_match_id, match_state: match&.state, candidate_states: candidate_states }
           if %w[exclude restore].include?(action)
             raise Review::Conflict, "登録済みの店舗は除外できません" if HotpepperApiTarget.registered.where(id: target.id).exists?
             if match && (match.hotpepper_api_target_id != target.id || match.shop_id != target.shop_id)
@@ -52,7 +53,9 @@ module HotpepperApi
                 if (shop.hotpepper_url.present? || shop.hotpepper_affiliate_url.present?) && RestaurantUrlSearch::Provider.new("hotpepper").canonical_url(shop.hotpepper_url) != url && !allow_replace
                   raise Review::Conflict, "既存URLの置き換えには競合確認のチェックが必要です"
                 end
-                target.matches.where(state: "confirmed").where.not(id: match.id).update_all(state: "pending", allow_replace: false)
+                if candidate_states.any? { |id, state| id != match.id && state == "confirmed" }
+                  target.matches.where(state: "confirmed").where.not(id: match.id).update_all(state: "pending", allow_replace: false)
+                end
                 match.update!(state: "confirmed", allow_replace: allow_replace)
                 target.update!(state: "confirmed", selected_match_id: match.id)
               when "hold"

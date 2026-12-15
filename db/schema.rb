@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_040000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_010000) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -494,6 +494,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_040000) do
     t.string "state", default: "queued", null: false
     t.integer "total_count", default: 0, null: false
     t.datetime "updated_at", null: false
+    t.index ["hotpepper_api_batch_id"], name: "idx_hapi_active_executions", where: "state IN ('queued', 'running')"
     t.index ["hotpepper_api_batch_id"], name: "index_hotpepper_api_executions_on_hotpepper_api_batch_id"
   end
 
