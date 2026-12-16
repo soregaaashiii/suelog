@@ -98,7 +98,7 @@
 
       <article class="shop-card <%= "shop-card--stale" if very_old %> shop-card--clickable">
         <%= link_to shop_path(shop), class: "shop-card__mediaLink" do %>
-          <div class="shop-card__media">
+          <div class="shop-card__media <%= "shop-card__media--slider" if card_photos.size > 1 %>">
 
             <% if card_photos.present? %>
               <% if card_photos.size > 1 %>
@@ -140,7 +140,7 @@
 
               <% if card_photos.size > 1 %>
                 <div class="shop-card__dots"
-                  style="position:absolute; bottom:7px; left:50%; transform:translateX(-50%); display:flex; gap:6px; z-index:6; padding:4px 6px; border-radius:999px; background:rgba(17,17,17,0.18); backdrop-filter:blur(4px);">
+                  style="position:absolute; bottom:3px; left:50%; transform:translateX(-50%); display:flex; gap:6px; z-index:6; padding:4px 6px; border-radius:999px; background:rgba(17,17,17,0.18); backdrop-filter:blur(4px);">
                   <% card_photos.each_with_index do |_, i| %>
                     <span
                       class="shop-card__dot <%= "is-active" if i.zero? %>"
