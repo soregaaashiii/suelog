@@ -23,7 +23,7 @@ class ShopsControllerTest < ActionDispatch::IntegrationTest
       refute_match(/"shops"\."raw_import_text"/, sql)
     end
   end
-  test "detail uses a lazy Google map at the saved coordinates and keeps route link" do
+  test "detail starts Google map loading early at the saved coordinates and keeps route link" do
     Geocoder.configure(lookup: :test)
     Geocoder::Lookup::Test.set_default_stub([])
     shop = Shop.create!(name: "地図確認", address: "大阪府大阪市北区梅田1-1", last_confirmed_on: Date.current, approved: true, nearest_station: "大阪駅", genre: "カフェ", smoking_area: :all_smoking, smoking_type: :both_ok)
@@ -31,12 +31,14 @@ class ShopsControllerTest < ActionDispatch::IntegrationTest
 
     get shop_path(shop)
     assert_response :success
-    assert_select "#shop-map iframe[loading=lazy][title='地図確認の地図']" do |frames|
+    assert_select "#shop-map iframe[loading=eager][title='地図確認の地図']" do |frames|
       uri = URI.parse(frames.first["src"])
-      assert_equal "maps.google.com", uri.host
+      assert_equal "www.google.com", uri.host
       assert_equal "34.7025,135.4959", URI.decode_www_form(uri.query).to_h.fetch("q")
       assert_equal "embed", URI.decode_www_form(uri.query).to_h.fetch("output")
     end
+    assert_select "head link[rel=preconnect][href='https://www.google.com']", count: 1
+    assert_select "head link[rel=preconnect][href='https://maps.gstatic.com']", count: 1
     assert_select ".shop-show__mapLink a", text: "ルートを見る"
     refute_includes response.body, "tile.openstreetmap.org"
     refute_includes response.body, "loadLeaflet"
@@ -48,9 +50,9 @@ class ShopsControllerTest < ActionDispatch::IntegrationTest
     shop = Shop.create!(name: "住所地図確認", last_confirmed_on: Date.current, nearest_station: "大阪駅", genre: "カフェ", smoking_area: :all_smoking, smoking_type: :both_ok, address: "大阪府大阪市北区梅田1-1", approved: true)
     get shop_path(shop)
     assert_response :success
-    assert_select ".shop-show__map iframe[loading=lazy]" do |frames|
+    assert_select ".shop-show__map iframe[loading=eager]" do |frames|
       uri = URI.parse(frames.first["src"])
-      assert_equal "maps.google.com", uri.host
+      assert_equal "www.google.com", uri.host
       assert_equal shop.address, URI.decode_www_form(uri.query).to_h.fetch("q")
     end
   end

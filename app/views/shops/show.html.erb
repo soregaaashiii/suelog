@@ -291,6 +291,10 @@
 <% total_shop_photos_count = shop_photo_groups.reject { |group| group[:key] == "all" }.sum { |group| group[:photos].size } %>
 
 <% content_for :head do %>
+  <% if (@shop.latitude.present? && @shop.longitude.present?) || @shop.address.present? %>
+    <link rel="preconnect" href="https://www.google.com">
+    <link rel="preconnect" href="https://maps.gstatic.com">
+  <% end %>
   <% photo_url = nil %>
   <% if @shop.respond_to?(:food_photos) && @shop.food_photos.attached? %>
     <% photo_url = url_for(@shop.food_photos.first) rescue nil %>
@@ -820,11 +824,11 @@
           <div id="shop-map" class="shop-show__map">
             <iframe
               title="<%= @shop.name %>の地図"
-              src="https://maps.google.com/maps?q=<%= ERB::Util.url_encode([@shop.latitude, @shop.longitude].join(',')) %>&z=16&output=embed"
+              src="https://www.google.com/maps?q=<%= ERB::Util.url_encode([@shop.latitude, @shop.longitude].join(',')) %>&z=16&output=embed"
               width="100%"
               height="320"
               style="border:0; display:block;"
-              loading="lazy"
+              loading="eager"
               referrerpolicy="no-referrer-when-downgrade"
               allowfullscreen>
             </iframe>
@@ -840,11 +844,11 @@
           <div class="shop-show__map">
             <iframe
               title="<%= @shop.name %>の地図"
-              src="https://maps.google.com/maps?q=<%= address_query %>&z=16&output=embed"
+              src="https://www.google.com/maps?q=<%= address_query %>&z=16&output=embed"
               width="100%"
               height="320"
               style="border:0; display:block;"
-              loading="lazy"
+              loading="eager"
               referrerpolicy="no-referrer-when-downgrade"
               allowfullscreen>
             </iframe>
