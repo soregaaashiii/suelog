@@ -1,13 +1,22 @@
 # frozen_string_literal: true
 
 class Admin::ArticlesController < Admin::BaseController
-before_action :set_article, only: [:show, :edit, :update, :destroy]
+before_action :set_article, only: [:show, :edit, :update, :destroy, :preview]
 
 def index
 @articles = Article.select(:id, :title, :slug, :published, :published_at, :created_at).with_attached_eyecatch.order(created_at: :desc)
 end
 
 def show
+end
+
+def preview
+@article_preview = true
+@seo_noindex = true
+@geographic_article_links = ArticlePageLinks.new.for_article(@article)
+response.headers["Cache-Control"] = "private, no-store"
+response.headers["X-Robots-Tag"] = "noindex, nofollow"
+render "articles/show", layout: "application"
 end
 
 def new
@@ -47,7 +56,7 @@ private
 
 def set_article
 scope = Article.all
-scope = scope.with_rich_text_body_and_embeds.with_attached_eyecatch if %w[edit show].include?(action_name)
+scope = scope.with_rich_text_body_and_embeds.with_attached_eyecatch if %w[edit show preview].include?(action_name)
 @article = scope.find_by(slug: params[:id]) || scope.find_by(id: params[:id])
 
 raise ActiveRecord::RecordNotFound, "Article not found" unless @article
