@@ -31,6 +31,33 @@ class EcProductAdsTest < ActionDispatch::IntegrationTest
     patch admin_affiliate_ad_path(ad), headers: @headers, params: { affiliate_ad: { settings_json: "bad", ec_settings: { display_count: "2" } } }
     assert_response :unprocessable_entity
   end
+  test "nearby map footer uses cross EC default with a separate page context and no external API" do
+    ad = AffiliateAd.find_by(key: ProductAds::ArticleDefault::KEY) || ProductAds::ArticleDefault.install!
+    ad.update!(active: true, placements: ["footer", "sidebar"], page_types: ["article", "map"])
+    product(ad, "map-footer")
+    with_product_http(->(*) { flunk "Map ad must not call external APIs or affiliate URLs" }) do
+      get map_path
+      assert_response :success
+      nodes = Nokogiri::HTML(response.body).css("[data-product-ad-context-value]")
+      assert_equal 1, nodes.size
+      context = ProductAds::Context.decode(nodes.first["data-product-ad-context-value"])
+      assert_equal ad.key, context["key"]
+      assert_equal "map", context["page_type"]
+      assert_equal map_path, context["page_key"]
+      assert_equal "footer", context["placement"]
+      assert response.body.index('id="map-quick-actions-list"') < response.body.index('data-product-ad-context-value')
+      post "/product_ads/serve", params: { context: ProductAds::Context.token(context) }, headers: { "HTTP_USER_AGENT" => "Mozilla/5.0 browser" }
+      assert_response :success
+      assert_includes response.parsed_body["html"], "PR・Yahoo!ショッピング"
+      assert_equal "map", AdExposure.order(:id).last.page_type
+    end
+    get edit_admin_affiliate_ad_path(ad), headers: @headers
+    assert_select "input[name='affiliate_ad[page_types][]'][value=map]"
+    ENV["PRODUCT_ADS_ENABLED"] = "false"
+    get map_path
+    assert_select "[data-controller='product-ad']", count: 0
+  end
+
   test "multi product delivery has distinct tokens and preserves Yahoo links without any API call" do
     ad = AffiliateAd.create!(key: "yahoo-multi", ad_type: "yahoo_auto", active: true, placements: ["footer"], optimization_settings: { "display_count" => 2 })
     products = %w[one two].map { |code| product(ad, code) }
