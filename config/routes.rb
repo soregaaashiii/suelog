@@ -235,6 +235,7 @@ Rails.application.routes.draw do
     end
 
     resources :contact_messages, only: [ :index, :show, :destroy ] do
+      collection { patch :bulk_resolve }
       member do
         patch :resolve
         patch :reopen
