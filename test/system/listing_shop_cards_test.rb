@@ -27,6 +27,8 @@ class ListingShopCardsTest < ApplicationSystemTestCase
           const image = card.querySelector('.shop-card__mediaLink').getBoundingClientRect();
           const body = card.querySelector('.shop-card__body').getBoundingClientRect();
           const title = card.querySelector('.shop-card__titleLink').getBoundingClientRect();
+          const dots = card.querySelector('.shop-card__dots')?.getBoundingClientRect();
+          if (dots && (title.bottom + 4 > dots.top || dots.bottom > image.bottom)) return false;
           return image.width >= 90 && image.bottom <= body.top && title.left >= image.left &&
             body.right <= card.getBoundingClientRect().right && title.bottom <= image.bottom;
         }) && document.documentElement.scrollWidth <= #{width}
