@@ -1,0 +1,9 @@
+<% if message.resolved? %>
+  <%= button_to "未対応に戻す", reopen_admin_contact_message_path(message, status: @status), method: :patch,
+      form: { style: "display:inline-block; margin:0;" },
+      style: "padding:6px 10px; border:1px solid #888; border-radius:6px; background:#fff; color:#222; cursor:pointer;" %>
+<% else %>
+  <%= button_to "対応済みにする", resolve_admin_contact_message_path(message, status: @status), method: :patch,
+      form: { style: "display:inline-block; margin:0;" },
+      style: "padding:6px 10px; border:1px solid #155e36; border-radius:6px; background:#155e36; color:#fff; cursor:pointer;" %>
+<% end %>
