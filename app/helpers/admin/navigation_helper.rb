@@ -51,7 +51,7 @@ def pending_reports_count
 pending_navigation_counts[:reports]
 end
 
-# お問い合わせには対応状態がないため、保存中の全件を表示する。
+# お問い合わせバッジは未対応件数。
 def contact_messages_count
 pending_navigation_counts[:contacts]
 end
@@ -69,7 +69,7 @@ SELECT
   (#{ShopEditRequest.where(status: 0).reselect("COUNT(*)").to_sql}) AS pending_edit_requests,
   (#{ShopReport.where(status: 0).reselect("COUNT(*)").to_sql}) +
     (#{ReviewReport.where(status: 0).reselect("COUNT(*)").to_sql}) AS pending_reports,
-  (#{ContactMessage.reselect("COUNT(*)").to_sql}) AS contact_messages
+  (#{ContactMessage.pending.reselect("COUNT(*)").to_sql}) AS contact_messages
 SQL
 
 {
@@ -108,7 +108,7 @@ contacts: fallback_contact_messages_count
 end
 
 def fallback_contact_messages_count
-  defined?(ContactMessage) ? ContactMessage.count : 0
+  defined?(ContactMessage) ? ContactMessage.pending.count : 0
 rescue StandardError
   0
 end

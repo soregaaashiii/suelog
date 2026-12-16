@@ -234,7 +234,12 @@ Rails.application.routes.draw do
       end
     end
 
-    resources :contact_messages, only: [ :index, :show, :destroy ]
+    resources :contact_messages, only: [ :index, :show, :destroy ] do
+      member do
+        patch :resolve
+        patch :reopen
+      end
+    end
 
     # 広告管理 ← 追加
     resources :affiliate_ads do
