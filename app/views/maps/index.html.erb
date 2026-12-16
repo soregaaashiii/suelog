@@ -1080,3 +1080,5 @@ window.initMap = initMap;
 <script async defer
 src="https://maps.googleapis.com/maps/api/js?key=<%= ENV.fetch("GOOGLE_MAPS_API_KEY", "") %>&libraries=geometry&callback=initMap">
 </script>
+
+<%= product_ad_slot(key: ProductAds::ArticleDefault::KEY) %>
