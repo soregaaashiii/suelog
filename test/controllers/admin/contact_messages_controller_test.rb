@@ -47,6 +47,33 @@ class Admin::ContactMessagesControllerTest < ActionDispatch::IntegrationTest
     assert_equal original, @pending.attributes.slice("name", "email", "subject", "body")
   end
 
+  test "bulk resolve updates selected pending contacts only and preserves filter" do
+    untouched = ContactMessage.create!(name: "確認", email: "other@example.test", subject: "選択なし", body: "本文")
+    resolved_at = @resolved.resolved_at
+    patch bulk_resolve_admin_contact_messages_path, headers: @headers, params: {
+      status: "all", contact_message_ids: [@pending.id, @pending.id, @resolved.id, "invalid", "999999999"]
+    }
+    assert_redirected_to admin_contact_messages_path(status: "all")
+    assert @pending.reload.resolved?
+    assert_nil untouched.reload.resolved_at
+    assert_equal resolved_at, @resolved.reload.resolved_at
+    assert_equal "本文はそのまま保持", @pending.body
+    assert_equal "1件を対応済みにしました", flash[:admin_notice]
+  end
+
+  test "bulk resolve rejects unauthenticated and empty selection without updating contacts" do
+    patch bulk_resolve_admin_contact_messages_path, params: { contact_message_ids: [@pending.id] }
+    assert_response :unauthorized
+    assert_nil @pending.reload.resolved_at
+    patch bulk_resolve_admin_contact_messages_path, headers: @headers, params: { status: "resolved" }
+    assert_redirected_to admin_contact_messages_path(status: "resolved")
+    assert_equal "お問い合わせを選択してください", flash[:admin_alert]
+    assert_nil @pending.reload.resolved_at
+    get admin_contact_messages_path(status: "all"), headers: @headers
+    assert_select "input[name='contact_message_ids[]'][form='bulk-resolve-contacts'][value='#{@pending.id}']"
+    assert_select "input[name='contact_message_ids[]'][value='#{@resolved.id}']", count: 0
+  end
+
   test "status actions require authentication and sanitize filter" do
     patch resolve_admin_contact_message_path(@pending)
     assert_response :unauthorized

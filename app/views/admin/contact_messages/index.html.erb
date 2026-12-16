@@ -7,11 +7,21 @@
         style: "padding:8px 14px; border:1px solid #aaa; border-radius:8px; text-decoration:none; background:#{@status == status ? '#111' : '#fff'}; color:#{@status == status ? '#fff' : '#111'};" %>
   <% end %>
 </nav>
+<div data-controller="contact-selection">
+<%= form_with url: bulk_resolve_admin_contact_messages_path, method: :patch, id: "bulk-resolve-contacts", style: "display:flex; gap:12px; align-items:center; margin:12px 0;" do %>
+  <%= hidden_field_tag :status, @status %>
+  <button type="submit" data-contact-selection-target="submit" disabled
+          style="padding:8px 14px; border:1px solid #155e36; border-radius:6px; background:#155e36; color:#fff; cursor:pointer;">
+    まとめて対応済みにする
+  </button>
+  <span data-contact-selection-target="count" role="status">0件選択中</span>
+<% end %>
 <div style="overflow-x:auto;">
 
 <table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse; width:100%;">
 <thead style="background:#f5f5f5;">
 <tr>
+<th><input type="checkbox" aria-label="未対応のお問い合わせを全て選択" data-contact-selection-target="all" data-action="change->contact-selection#toggleAll"></th>
 <th>日時</th>
 <th>名前</th>
 <th>メール</th>
@@ -24,6 +34,15 @@
 <tbody>
 <% @contact_messages.each do |msg| %>
 <tr>
+<td>
+  <% if msg.resolved? %>
+    <input type="checkbox" disabled aria-label="対応済みのため選択不要">
+  <% else %>
+    <%= check_box_tag "contact_message_ids[]", msg.id, false,
+        id: "contact_message_#{msg.id}", form: "bulk-resolve-contacts", aria: { label: "#{msg.subject}を選択" },
+        data: { contact_selection_target: "item", action: "change->contact-selection#refresh" } %>
+  <% end %>
+</td>
 <td><%= msg.created_at.strftime("%Y/%m/%d %H:%M") %></td>
 <td><%= msg.name %></td>
 <td><%= msg.email %></td>
@@ -39,7 +58,9 @@ data: { turbo_method: :delete, turbo_confirm: "削除しますか？" } %>
 <% end %>
 </tbody>
 <% if @contact_messages.empty? %>
-<tr><td colspan="6" style="padding:20px; text-align:center; color:#666;">該当するお問い合わせはありません。</td></tr>
+<tr><td colspan="7" style="padding:20px; text-align:center; color:#666;">該当するお問い合わせはありません。</td></tr>
 <% end %>
 </table>
+</div>
+
 </div>
