@@ -167,6 +167,7 @@ class Admin::ShopsController < Admin::BaseController
     paged_ids = ranked.offset((@page - 1) * @per).limit(@per).pluck("shops.id")
     shops_by_id = Shop.select(*Shop.public_display_columns).where(id: paged_ids).index_by(&:id)
     @shops = paged_ids.filter_map { |id| shops_by_id[id] }
+    @public_shop_ids = Shop.public_listing.where(id: paged_ids).pluck(:id).to_set
     page_stats = Admin::ShopClickPage.new(paged_ids).call
     @shop_click_counts = page_stats[:counts]
     @article_shop_click_summaries = page_stats[:articles]

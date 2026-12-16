@@ -149,6 +149,11 @@
           <tr style="border-bottom:1px solid #ddd; vertical-align:top;">
             <td style="padding:8px 0;">
               <strong><%= shop.name %></strong>
+              <% publicly_listed = @public_shop_ids.include?(shop.id) %>
+              <span data-publication-status="<%= publicly_listed ? 'published' : 'unpublished' %>"
+                    style="display:inline-block; margin:4px 0 0 6px; padding:3px 8px; border-radius:999px; white-space:nowrap; font-size:12px; font-weight:700; background:<%= publicly_listed ? '#e6f4ea' : '#eeeeee' %>; color:<%= publicly_listed ? '#137333' : '#555555' %>; border:1px solid <%= publicly_listed ? '#b7dfc2' : '#cccccc' %>;">
+                <%= publicly_listed ? "公開" : "未公開" %>
+              </span>
             </td>
 
             <td style="padding:8px 0;">

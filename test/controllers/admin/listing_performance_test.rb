@@ -41,6 +41,22 @@ class Admin::ListingPerformanceTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "click list publication tags follow public listing including non smoking stores" do
+    @shops[0].update_columns(approved: true, on_hold: false)
+    @shops[1].update_columns(approved: false, on_hold: false)
+    @shops[2].update_columns(approved: true, on_hold: true, hold_reason: "その他")
+    @shops[3].update_columns(approved: false, on_hold: true, hold_reason: "became_non_smoking")
+    get admin_shop_clicks_path, params: { status: "all", q: "AdminSpeed", per: 100 }, headers: @headers
+    assert_response :success
+    public_ids = Shop.public_listing.where(id: @shops.map(&:id)).pluck(:id)
+    @shops.each do |shop|
+      assert_select "tbody tr", text: /#{Regexp.escape(shop.name)}/ do
+        expected = public_ids.include?(shop.id) ? "published" : "unpublished"
+        assert_select "[data-publication-status='#{expected}']", text: expected == "published" ? "公開" : "未公開"
+      end
+    end
+  end
+
   test "click filters and current counts stay fresh" do
     { "approved" => ->(s) { s.approved? }, "pending" => ->(s) { !s.approved? && !s.rejected? && !s.on_hold? }, "hold" => ->(s) { s.on_hold? }, "unverified" => ->(s) { s.smoking_unverified? }, "rejected" => ->(s) { s.rejected? } }.each do |status, predicate|
       expected = @shops.select { |s| s.source == "source_a" && predicate.call(s) }.map(&:id)
