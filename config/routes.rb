@@ -247,7 +247,9 @@ Rails.application.routes.draw do
     end
 
     # 記事管理
-    resources :articles
+    resources :articles do
+      member { get :preview }
+    end
 
     resources :sub_admin_users
     resources :shop_verification_submissions, only: [ :index ] do

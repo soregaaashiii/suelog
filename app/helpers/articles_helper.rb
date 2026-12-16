@@ -144,7 +144,7 @@ module ArticlesHelper
 private
 
 def rewrite_article_shop_links!(fragment)
-  return if @article.blank?
+  return if @article.blank? || @article_preview
 
   fragment.css("a[href]").each do |link|
     href = link["href"].to_s
