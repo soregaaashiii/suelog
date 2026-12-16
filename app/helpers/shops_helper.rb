@@ -1,4 +1,17 @@
 module ShopsHelper
+  def shop_map_embed_url(shop)
+    coordinates = [shop.latitude, shop.longitude].join(",") if shop.latitude.present? && shop.longitude.present?
+    query = coordinates || shop.address.to_s
+    key = ENV["GOOGLE_MAPS_API_KEY"].to_s.strip
+    if key.present?
+      params = { key: key, q: query, zoom: 16, language: "ja", region: "JP" }
+      params[:center] = coordinates if coordinates
+      "https://www.google.com/maps/embed/v1/place?#{params.to_query}"
+    else
+      "https://www.google.com/maps?#{ { q: query, z: 16, output: 'embed' }.to_query }"
+    end
+  end
+
   SHOP_META_DESCRIPTIONS = {
     14797 => "大阪市城東区成育の喫茶店「わらく」。京阪本線・野江駅から徒歩約6分。住所・営業時間・地図を確認できます。喫煙情報は未確認のため、来店前に店舗へご確認ください。",
     38 => "梅田の立ち飲み店「立呑パーラー 西澤商店」。北新地駅から53m。住所・営業時間・地図を確認できます。喫煙情報は未確認のため、来店前に店舗へご確認ください。",
