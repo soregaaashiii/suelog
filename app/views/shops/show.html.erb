@@ -824,12 +824,12 @@
           <div id="shop-map" class="shop-show__map">
             <iframe
               title="<%= @shop.name %>の地図"
-              src="https://www.google.com/maps?q=<%= ERB::Util.url_encode([@shop.latitude, @shop.longitude].join(',')) %>&z=16&output=embed"
+              src="<%= shop_map_embed_url(@shop) %>"
               width="100%"
               height="320"
               style="border:0; display:block;"
               loading="eager"
-              referrerpolicy="no-referrer-when-downgrade"
+              referrerpolicy="strict-origin-when-cross-origin"
               allowfullscreen>
             </iframe>
           </div>
@@ -844,12 +844,12 @@
           <div class="shop-show__map">
             <iframe
               title="<%= @shop.name %>の地図"
-              src="https://www.google.com/maps?q=<%= address_query %>&z=16&output=embed"
+              src="<%= shop_map_embed_url(@shop) %>"
               width="100%"
               height="320"
               style="border:0; display:block;"
               loading="eager"
-              referrerpolicy="no-referrer-when-downgrade"
+              referrerpolicy="strict-origin-when-cross-origin"
               allowfullscreen>
             </iframe>
           </div>
