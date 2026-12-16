@@ -23,4 +23,36 @@ class ShopsControllerTest < ActionDispatch::IntegrationTest
       refute_match(/"shops"\."raw_import_text"/, sql)
     end
   end
+  test "detail uses a lazy Google map at the saved coordinates and keeps route link" do
+    Geocoder.configure(lookup: :test)
+    Geocoder::Lookup::Test.set_default_stub([])
+    shop = Shop.create!(name: "地図確認", address: "大阪府大阪市北区梅田1-1", last_confirmed_on: Date.current, approved: true, nearest_station: "大阪駅", genre: "カフェ", smoking_area: :all_smoking, smoking_type: :both_ok)
+    shop.update_columns(latitude: 34.7025, longitude: 135.4959)
+
+    get shop_path(shop)
+    assert_response :success
+    assert_select "#shop-map iframe[loading=lazy][title='地図確認の地図']" do |frames|
+      uri = URI.parse(frames.first["src"])
+      assert_equal "maps.google.com", uri.host
+      assert_equal "34.7025,135.4959", URI.decode_www_form(uri.query).to_h.fetch("q")
+      assert_equal "embed", URI.decode_www_form(uri.query).to_h.fetch("output")
+    end
+    assert_select ".shop-show__mapLink a", text: "ルートを見る"
+    refute_includes response.body, "tile.openstreetmap.org"
+    refute_includes response.body, "loadLeaflet"
+  end
+
+  test "detail falls back to Google address map without coordinates" do
+    Geocoder.configure(lookup: :test)
+    Geocoder::Lookup::Test.set_default_stub([])
+    shop = Shop.create!(name: "住所地図確認", last_confirmed_on: Date.current, nearest_station: "大阪駅", genre: "カフェ", smoking_area: :all_smoking, smoking_type: :both_ok, address: "大阪府大阪市北区梅田1-1", approved: true)
+    get shop_path(shop)
+    assert_response :success
+    assert_select ".shop-show__map iframe[loading=lazy]" do |frames|
+      uri = URI.parse(frames.first["src"])
+      assert_equal "maps.google.com", uri.host
+      assert_equal shop.address, URI.decode_www_form(uri.query).to_h.fetch("q")
+    end
+  end
+
 end
