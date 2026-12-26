@@ -57,6 +57,23 @@ class Admin::ListingPerformanceTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "click search matches an exact shop id and preserves text search and filters" do
+    shop = @shops.first
+    get admin_shop_clicks_path, params: { status: "all", q: " #{shop.id} " }, headers: @headers
+    assert_response :success
+    assert_equal [shop.id], assigns["shops"].map(&:id)
+    assert_select "input[name=q][placeholder='店舗ID・店名・住所・駅で検索']"
+
+    get admin_shop_clicks_path, params: { status: "all", source: "source_b", q: shop.id.to_s }, headers: @headers
+    assert_empty assigns["shops"]
+
+    get admin_shop_clicks_path, params: { status: "all", q: shop.name }, headers: @headers
+    assert_equal [shop.id], assigns["shops"].map(&:id)
+
+    get admin_shop_clicks_path, params: { status: "all", q: "#{shop.id}invalid" }, headers: @headers
+    assert_empty assigns["shops"]
+  end
+
   test "click filters and current counts stay fresh" do
     { "approved" => ->(s) { s.approved? }, "pending" => ->(s) { !s.approved? && !s.rejected? && !s.on_hold? }, "hold" => ->(s) { s.on_hold? }, "unverified" => ->(s) { s.smoking_unverified? }, "rejected" => ->(s) { s.rejected? } }.each do |status, predicate|
       expected = @shops.select { |s| s.source == "source_a" && predicate.call(s) }.map(&:id)
