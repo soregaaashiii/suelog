@@ -147,8 +147,8 @@ class Admin::ShopsController < Admin::BaseController
     if @q.present?
       like = "%#{ActiveRecord::Base.sanitize_sql_like(@q)}%"
       scope = scope.where(
-        "shops.name LIKE :like OR shops.address LIKE :like OR shops.area LIKE :like OR shops.nearest_station LIKE :like OR shops.phone LIKE :like",
-        like: like
+        "shops.name LIKE :like OR shops.address LIKE :like OR shops.area LIKE :like OR shops.nearest_station LIKE :like OR shops.phone LIKE :like OR shops.id = :shop_id",
+        like: like, shop_id: @q.match?(/\A[0-9]+\z/) ? @q.to_i : nil
       )
     end
 
