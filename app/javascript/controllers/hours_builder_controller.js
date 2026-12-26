@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
 const HOURS_FIELDS = [
-  "[data-hours-open]", "[data-hours-start1]", "[data-hours-end1]",
+  "[data-hours-regular]", "[data-hours-open]", "[data-hours-start1]", "[data-hours-end1]",
   "[data-hours-start2]", "[data-hours-end2]", "[data-smoking-nonsmoking]",
   "[data-smoking-same]", "[data-smoking-start]", "[data-smoking-end]"
 ]
@@ -93,6 +93,14 @@ export default class extends Controller {
     this.applyClosedDays(closed)
     this.applyOpeningLines(opening)
     this.applyHolidayLine(holiday)
+    opening.split(/\r?\n|\//).forEach(line => {
+      const label = line.match(/^(祝日|祝前|祝後)\s+通常の曜日と同じ/)?.[1]
+      if (!label) return
+      const row = Array.from(this.element.querySelectorAll("[data-hours-row]")).find(candidate => candidate.querySelector("span")?.textContent?.trim() === label)
+      const regular = row?.querySelector("[data-hours-regular]")
+      if (regular) regular.checked = true
+    })
+    this.syncRegularHoursUi()
   }
 
   applyClosedDays(text) {
@@ -201,8 +209,8 @@ export default class extends Controller {
     return {
       fields: HOURS_FIELDS.map((selector) => {
         const field = row.querySelector(selector)
-        return { selector, checkbox: field?.type === "checkbox",
-          value: field?.type === "checkbox" ? field.checked : (field?.value || "") }
+        return { selector, checkbox: field?.type === "checkbox" || selector === "[data-hours-regular]",
+          value: (field?.type === "checkbox" || selector === "[data-hours-regular]") ? !!field?.checked : (field?.value || "") }
       }),
       metadata: Object.fromEntries(HOURS_METADATA.map((key) => [key, row.dataset[key] || ""]))
     }
@@ -231,6 +239,10 @@ export default class extends Controller {
   pasteHours(event) {
     const row = event.currentTarget.closest("[data-hours-row]")
     if (!row || !this.copiedHours) return
+    if (this.regularHoursCopied(this.copiedHours) && !row.querySelector("[data-hours-regular]")) {
+      this.copyStatus("通常の曜日と同じ設定は、祝日・祝前・祝後にペーストできます。")
+      return
+    }
     this.writeHours(row, this.copiedHours)
     this.rebuild()
     this.copyStatus(`${row.querySelector("span")?.textContent?.trim()}に${this.copiedDay}の設定をペーストしました。`)
@@ -247,17 +259,44 @@ export default class extends Controller {
     if (status) status.textContent = message
   }
 
+  regularHoursCopied(hours) {
+    return hours.fields.some(field => field.selector === "[data-hours-regular]" && field.value === true)
+  }
+
   copyHoursToAll(sourceRow) {
     if (!sourceRow) return
     const hours = this.readHours(sourceRow)
     this.element.querySelectorAll("[data-hours-row]").forEach((row) => {
-      if (row !== sourceRow) this.writeHours(row, hours)
+      if (row !== sourceRow && (!this.regularHoursCopied(hours) || row.querySelector("[data-hours-regular]"))) this.writeHours(row, hours)
     })
     this.rebuild()
     this.copyStatus("他の日に設定を反映しました。")
   }
 
+  syncRegularHoursUi() {
+    this.element.querySelectorAll("[data-hours-row]").forEach(row => {
+      const regular = row.querySelector("[data-hours-regular]")?.checked || false
+      const fields = ["[data-hours-open]", "[data-hours-start1]", "[data-hours-end1]", "[data-hours-start2]", "[data-hours-end2]"]
+      fields.forEach(selector => {
+        const field = row.querySelector(selector)
+        if (field) field.disabled = regular
+      })
+    })
+  }
+
+  regularHoursLine(row, label) {
+    const start = row.querySelector("[data-smoking-start]")?.value
+    const end = row.querySelector("[data-smoking-end]")?.value
+    if (row.querySelector("[data-smoking-nonsmoking]")?.checked) return `${label} 通常の曜日と同じ（喫煙可：終日禁煙）`
+    if (!row.querySelector("[data-smoking-same]")?.checked && start && end) {
+      return `${label} 通常の曜日と同じ（喫煙可：${[`${start}-${end}`, row.dataset.extraSmokingRanges].filter(Boolean).join(", ")}）`
+    }
+    if (row.dataset.smokingHoursUnknown === "true") return `${label} 通常の曜日と同じ（喫煙可：時間未設定）`
+    return `${label} 通常の曜日と同じ`
+  }
+
   rebuild() {
+    this.syncRegularHoursUi()
     const smokingLines = []
     const openingLines = []
     const holidayLines = []
@@ -270,6 +309,14 @@ export default class extends Controller {
 
       const nonsmoking = row.querySelector("[data-smoking-nonsmoking]")?.checked
       if (nonsmoking && label) smokingLines.push(`${label} 喫煙不可`)
+
+      if (row.querySelector("[data-hours-regular]")?.checked) {
+        const line = this.regularHoursLine(row, label)
+        holidayLines.push(line)
+        const smoking = line.match(/（喫煙可：([^）]*)）/)?.[1]
+        if (!nonsmoking && smoking) smokingLines.push(`${label} ${smoking}`)
+        return
+      }
 
       if (!open) {
         // 祝前・祝後は未設定なら通常の曜日営業時間に従う。

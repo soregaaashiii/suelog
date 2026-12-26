@@ -1,6 +1,20 @@
 # frozen_string_literal: true
 
 class OpeningHoursParser
+REGULAR_DAY_KEYS = { "祝日" => "holiday", "祝前" => "pre_holiday", "祝後" => "post_holiday" }.freeze
+
+def self.regular_day_labels(text)
+  text.to_s.lines.filter_map { |line| line.strip.match(/\A(祝日|祝前|祝後)\s+通常の曜日と同じ(?:（.*）)?\z/)&.[](1) }.uniq
+end
+
+def self.without_regular_day_overrides(text, labels)
+  return text if labels.empty?
+  text.to_s.split(/\r?\n|\/|[、,](?=\s*(?:祝日|祝前|祝後)\s)/).reject do |line|
+    label = line.strip.match(/\A(祝日|祝前|祝後)\s/)&.[](1) || "祝日"
+    labels.include?(label)
+  end.join("\n").presence
+end
+
 DAYS = {
 "日" => "sunday",
 "月" => "monday",

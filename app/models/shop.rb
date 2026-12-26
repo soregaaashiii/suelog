@@ -310,6 +310,7 @@ class Shop < ApplicationRecord
   before_validation :set_normalized_phone
   before_validation :set_duplicate_normalized_fields
   before_validation :normalize_genre_value
+  before_validation :normalize_regular_day_hours
   before_validation :normalize_opening_hours_json
   before_validation :assign_area_from_location_if_blank
   before_validation :set_default_smoking_values
@@ -665,11 +666,15 @@ class Shop < ApplicationRecord
     (opening_hours_json.presence || {}).to_h
   end
 
+  def regular_holiday_hours?
+    OpeningHoursParser.regular_day_labels(opening_hours_text).include?("祝日")
+  end
+
   def open_now?
     now = Time.zone.now
     now_min = now.hour * 60 + now.min
 
-    if holiday_today?
+    if holiday_today? && !regular_holiday_hours?
       holiday_ranges = time_ranges_from_text(holiday_hours_text)
       return holiday_ranges.any? { |open_min, close_min| within_range?(now_min, open_min, close_min) } if holiday_ranges.present?
     end
@@ -713,6 +718,9 @@ class Shop < ApplicationRecord
 
     label = holiday_today? ? "祝日" : weekday_label_for_today
     line = smoking_hours_text.lines.find { |value| value.match?(/\A#{Regexp.escape(label)}\s/) }
+    if line.blank? && regular_holiday_hours?
+      line = smoking_hours_text.lines.find { |value| value.match?(/\A#{Regexp.escape(weekday_label_for_today)}\s/) }
+    end
     line ||= smoking_hours_text unless smoking_hours_text.match?(/\A[月火水木金土日祝]/)
     return false if line.blank? || line.match?(/喫煙不可|未設定|終日禁煙/)
 
@@ -725,7 +733,7 @@ class Shop < ApplicationRecord
     now_min = now.hour * 60 + now.min
 
     ranges =
-      if holiday_today? && time_ranges_from_text(holiday_hours_text).present?
+      if holiday_today? && !regular_holiday_hours? && time_ranges_from_text(holiday_hours_text).present?
         time_ranges_from_text(holiday_hours_text)
       elsif opening_hours_data[today_key].present?
         today = opening_hours_data[today_key]
@@ -1180,6 +1188,15 @@ class Shop < ApplicationRecord
     end
 
     self.genre = "その他"
+  end
+
+  def normalize_regular_day_hours
+    labels = OpeningHoursParser.regular_day_labels(opening_hours_text)
+    return if labels.empty?
+
+    self.holiday_hours_text = OpeningHoursParser.without_regular_day_overrides(holiday_hours_text, labels)
+    keys = labels.map { |label| OpeningHoursParser::REGULAR_DAY_KEYS.fetch(label) }
+    self.opening_hours_json = (opening_hours_json || {}).to_h.except(*keys)
   end
 
   def normalize_opening_hours_json

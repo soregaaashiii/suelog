@@ -174,3 +174,42 @@ test('apply to other days copies smoking restrictions without replacing the clip
   assert.equal(destination.controls['[data-smoking-nonsmoking]'].checked, false);
   assert.equal(destination.controls['[data-smoking-same]'].checked, true);
 });
+
+test('holiday regular-day choice roundtrips and does not mark holiday closed', () => {
+  const {controller, controls, row} = builder(false);
+  controls.span.textContent = '祝日';
+  controls['[data-hours-regular]'] = {type:'checkbox', checked:true};
+  controller.closedText = {value:''};
+  controller.holidayText = {value:'祝日 11:00-21:00'};
+  controller.openingText.value = '祝日 通常の曜日と同じ';
+  controller.applyExistingTextToUi();
+  assert.equal(controls['[data-hours-regular]'].checked, true);
+  assert.equal(controls['[data-hours-start1]'].disabled, true);
+  controller.rebuild();
+  assert.equal(controller.openingText.value, '祝日 通常の曜日と同じ');
+  assert.doesNotMatch(controller.closedText.value, /祝日/);
+  assert.equal(controller.holidayText.value, '');
+  controls['[data-hours-regular]'].checked = false;
+  controller.rebuild();
+  assert.equal(controls['[data-hours-start1]'].disabled, false);
+  assert.doesNotMatch(controller.openingText.value, /通常の曜日と同じ/);
+});
+
+test('regular-day copy affects holiday rows only and explicit hours can replace it', () => {
+  const {controller, all:[source, destination, weekday], click} = copyFixture();
+  source.controls.span.textContent = '祝日';
+  destination.controls.span.textContent = '祝前';
+  source.controls['[data-hours-regular]'] = {type:'checkbox', checked:true};
+  destination.controls['[data-hours-regular]'] = {type:'checkbox', checked:false};
+  const before = weekday.controls['[data-hours-start1]'].value;
+  controller.copyHours(click(source.row));
+  controller.pasteHours(click(destination.row));
+  assert.equal(destination.controls['[data-hours-regular]'].checked, true);
+  controller.pasteHours(click(weekday.row));
+  assert.equal(weekday.controls['[data-hours-start1]'].value, before);
+  controller.copyHoursToAll(source.row);
+  assert.equal(weekday.controls['[data-hours-start1]'].value, before);
+  controller.copyHours(click(weekday.row));
+  controller.pasteHours(click(destination.row));
+  assert.equal(destination.controls['[data-hours-regular]'].checked, false);
+});

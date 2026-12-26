@@ -55,7 +55,7 @@ class ShopBusinessHoursProjection
     private
 
     def intervals_for_day(shop, day_key:, weekday:)
-      holiday_ranges = shop.send(:time_ranges_from_text, shop.holiday_hours_text)
+      holiday_ranges = shop.regular_holiday_hours? ? [] : shop.send(:time_ranges_from_text, shop.holiday_hours_text)
       return merge_intervals(holiday_ranges.flat_map { |range| interval_segments(*range) }) if holiday_ranges.present?
 
       day = shop.opening_hours_data[day_key]
