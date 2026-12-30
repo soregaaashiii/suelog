@@ -2,7 +2,7 @@
 
 class SeoGenreMaster
   def self.snapshot
-    Rails.cache.fetch("seo-genre-master/v1", expires_in: 5.minutes) do
+    SeoSnapshotCache.fetch("seo-genre-master/v1", expires_in: 5.minutes) do
       legacy_names = GeographicFacets::GENRES.values.flat_map { |config| config.fetch("terms") }
       nodes = GenreNode.active.where.not(name: legacy_names).order(:id).pluck(:id, :name)
       pairs = ShopGenreMembership.joins("INNER JOIN genre_closures ON genre_closures.descendant_id = shop_genre_memberships.genre_node_id")

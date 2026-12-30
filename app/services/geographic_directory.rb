@@ -34,7 +34,7 @@ class GeographicDirectory
   end
 
   def statistics
-    @statistics ||= Rails.cache.fetch(CACHE_KEY, expires_in: 5.minutes) { build_statistics }
+    @statistics ||= SeoSnapshotCache.fetch(CACHE_KEY, expires_in: 5.minutes) { build_statistics }
   end
 
   # Only classify shops actually introduced in this article. Publication needs
