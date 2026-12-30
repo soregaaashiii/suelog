@@ -29,7 +29,7 @@ class GeographicFacets
   def genres = @genres ||= self.class.genres
 
   def definitions
-    [ ["genre", genres], ["smoking", SMOKING] ].flat_map { |kind, configs| configs.map { |slug, config| config.except("ids").merge("kind" => kind, "slug" => slug) } }
+    @definitions ||= [ ["genre", genres], ["smoking", SMOKING] ].flat_map { |kind, configs| configs.map { |slug, config| config.except("ids").merge("kind" => kind, "slug" => slug) } }
   end
 
   def compound_definition(genre, smoking)
@@ -38,9 +38,14 @@ class GeographicFacets
   end
 
   def definitions_for(entry)
-    definitions.select { |facet| (!entry["master_id"] && !facet["master_id"]) || stats(entry, facet).fetch("count").positive? } + genres.keys.product(SMOKING.keys).filter_map do |genre, smoking|
-      facet = compound_definition(genre, smoking)
-      facet if stats(entry, facet).fetch("count").positive?
+    @definitions_by_entry ||= {}
+    @definitions_by_entry[[entry.fetch("kind"), entry.fetch("slug")]] ||= begin
+      available = @directory.stats(entry).fetch("facets")
+      definitions.select { |facet| (!entry["master_id"] && !facet["master_id"]) || available.key?(key(facet)) } +
+        available.keys.filter_map do |key|
+          match = key.match(%r{\Agenre/([a-z0-9-]+)/smoking/([a-z0-9-]+)\z})
+          compound_definition(match[1], match[2]) if match
+        end
     end
   end
 
