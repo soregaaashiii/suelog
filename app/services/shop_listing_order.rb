@@ -27,6 +27,21 @@ class ShopListingOrder
     records.select { |shop| (prefix(shop) <=> boundary) <= 0 }
   end
 
+  # Groups ordered strictly before the requested page only contribute to its
+  # offset. Their opening status and tie-break order cannot change this page.
+  # Keep complete boundary groups, including every tie. Recommended order has
+  # an explicit ID tie-break, so reducing its input preserves exact results.
+  def window_candidates(records, offset:, per:)
+    return [candidates(records, limit: offset + per), 0] unless @sort == "recommended" && offset.positive?
+    keyed = records.map { |shop| [prefix(shop), shop] }.sort_by(&:first)
+    return [[], records.size] if offset >= keyed.size
+    first = keyed.fetch(offset).first
+    last = keyed.fetch([offset + per - 1, keyed.size - 1].min).first
+    lower = keyed.bsearch_index { |key, _shop| (key <=> first) >= 0 }
+    upper = keyed.bsearch_index { |key, _shop| (key <=> last) > 0 } || keyed.size
+    [keyed[lower...upper].map(&:last), lower]
+  end
+
   def sort(records, open_now_map:, limit: nil)
     key = lambda do |shop|
       suffix = @sort == "newest" ? [] : [-shop[:created_at_sort].to_i]
