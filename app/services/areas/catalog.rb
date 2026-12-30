@@ -2,9 +2,12 @@ module Areas
   class Catalog
     def self.counts(ids)
       return {} if ids.empty?
-      ShopAreaMembership.joins(:shop).merge(Shop.public_listing)
+      count_scope(ids).distinct.count(:shop_id)
+    end
+    def self.count_scope(ids)
+      ShopAreaMembership.joins(PublicShopIdQuery.join("shop_area_memberships.shop_id"))
         .joins("INNER JOIN area_closures ON area_closures.descendant_id = shop_area_memberships.area_node_id")
-        .where(area_closures: { ancestor_id: ids }).group("area_closures.ancestor_id").distinct.count(:shop_id)
+        .where(area_closures: { ancestor_id: ids }).group("area_closures.ancestor_id")
     end
     def self.visible(nodes, include_empty: false)
       nodes = nodes.to_a.map(&:canonical).uniq(&:id)
@@ -41,11 +44,15 @@ module Areas
       else
         ""
       end
-      scope.where("COALESCE(area_nodes.context, '') NOT LIKE ?", '%"merged_into"%').joins("INNER JOIN area_closures ON area_closures.ancestor_id = area_nodes.id")
-        .joins("INNER JOIN shop_area_memberships ON shop_area_memberships.area_node_id = area_closures.descendant_id")
-        .joins("INNER JOIN shops ON shops.id = shop_area_memberships.shop_id").merge(Shop.public_listing)
-        .select("area_nodes.*, COUNT(DISTINCT shops.id) AS available_count").group("area_nodes.id")
-        .order(Arel.sql("#{exact_order}area_nodes.priority DESC, COUNT(DISTINCT shops.id) DESC, area_nodes.name ASC")).limit(limit)
+      eligible = scope.where("COALESCE(area_nodes.context, '') NOT LIKE ?", '%"merged_into"%')
+      # Aggregate narrow (area ID, shop ID) rows before joining labels/context.
+      # Keep the aggregation sort small regardless of node metadata size.
+      counts = count_scope(eligible.reselect(:id).reorder(nil)).select(
+        "area_closures.ancestor_id", "COUNT(DISTINCT shop_area_memberships.shop_id) AS available_count"
+      )
+      eligible.joins("INNER JOIN (#{counts.to_sql}) area_available_counts ON area_available_counts.ancestor_id = area_nodes.id")
+        .select("area_nodes.*, area_available_counts.available_count AS available_count")
+        .order(Arel.sql("#{exact_order}area_nodes.priority DESC, area_available_counts.available_count DESC, area_nodes.name ASC")).limit(limit)
         .map { |node| serialize(node, count: node[:available_count].to_i) }
     end
     def self.popular

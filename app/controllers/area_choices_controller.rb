@@ -1,10 +1,7 @@
 class AreaChoicesController < ApplicationController
   def index
     response.headers["X-Robots-Tag"] = "noindex"
-    entry = Rails.cache.fetch(cache_key, expires_in: 30.seconds) do
-      payload = choices
-      { payload: payload, expires_at: 30.seconds.from_now.to_f }
-    end
+    entry = ChoiceResponseCache.fetch(cache_key) { choices }
     remaining = [(entry.fetch(:expires_at) - Time.current.to_f).floor, 0].max
     response.headers["Cache-Control"] = "private, max-age=#{remaining}"
     render json: entry.fetch(:payload)

@@ -4,7 +4,7 @@ module Genres
       return {} if ids.empty?
       key = "genres/public-counts/v1/#{Digest::SHA256.hexdigest(ids.sort.join(','))}"
       Rails.cache.fetch(key, expires_in: 30.seconds) do
-        ShopGenreMembership.joins(:shop).merge(Shop.public_listing)
+        ShopGenreMembership.joins(PublicShopIdQuery.join("shop_genre_memberships.shop_id"))
           .joins("INNER JOIN genre_closures ON genre_closures.descendant_id = shop_genre_memberships.genre_node_id")
           .where(genre_closures: { ancestor_id: ids }).group("genre_closures.ancestor_id").distinct.count(:shop_id)
       end
