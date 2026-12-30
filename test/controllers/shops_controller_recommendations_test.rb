@@ -261,7 +261,7 @@ class ShopsControllerRecommendationsTest < ActiveSupport::TestCase
       optimized(:popular_shops_for, origin)
     end
     ranking_queries = sql.select do |statement|
-      statement.include?(" AS distance") && statement.include?("shops.genre") && !statement.match?(/WHERE .*\bid["`]? IN \(/i)
+      statement.include?('"shops"."latitude"') && statement.include?('"shops"."genre"') && !statement.match?(/WHERE .*\bid["`]? IN \(/i)
     end
     open_queries = sql.select { |statement| statement.include?("shop_business_hour_windows") }
     click_queries = sql.select do |statement|
@@ -271,9 +271,10 @@ class ShopsControllerRecommendationsTest < ActiveSupport::TestCase
     assert_equal 1, ranking_queries.size
     assert_equal 1, open_queries.size
     assert_equal 1, click_queries.size
-    assert_match(/shops\.genre/i, ranking_queries.first)
-    assert_match(/shops\.genre_other/i, ranking_queries.first)
-    refute_match(/bearing/i, ranking_queries.first)
+    assert_match(/shops["`]?\.["`]?genre/i, ranking_queries.first)
+    assert_match(/shops["`]?\.["`]?genre_other/i, ranking_queries.first)
+    refute_match(/bearing|ASIN|ORDER BY distance/i, ranking_queries.first)
+    assert_match(/latitude.*BETWEEN|latitude.*>=/i, ranking_queries.first)
   end
 
   private

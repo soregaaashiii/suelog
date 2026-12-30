@@ -606,7 +606,7 @@ end
         "MAX(CASE WHEN reviews.approved THEN reviews.created_at END) AS latest_review_at"
       )
       .group("shops.id")
-  
+
     records = Shop.connection.select_all(ranking_scope.to_sql).map { |row| ListingRankedShop.new(row) }
   end
   opening_status = ShopOpeningStatus.new

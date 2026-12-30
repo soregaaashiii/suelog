@@ -103,6 +103,20 @@ class SeoPrecomputedSnapshotTest < ActionDispatch::IntegrationTest
     refute queries.any? { |sql| sql.match?(/SELECT COUNT\(\*\) FROM ["`]?shops/i) }
   end
 
+  test "deployment refresh waits for an overlapping database refresh while scheduled refresh skips" do
+    attempts = 0
+    connection = Object.new
+    connection.define_singleton_method(:select_value) do |_sql|
+      attempts += 1
+      attempts > 1
+    end
+    refute SeoSnapshot.send(:acquire_database_lock, connection, wait: false)
+    assert_equal 1, attempts
+    attempts = 0
+    assert SeoSnapshot.send(:acquire_database_lock, connection, wait: true)
+    assert_equal 2, attempts
+  end
+
   test "missing artifact returns retryable 503 without generating an empty or full inventory" do
     Thread.current[:seo_snapshot_strict] = true
     queries = []

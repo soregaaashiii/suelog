@@ -74,7 +74,7 @@ class SeoSnapshot
         return false unless lock.flock(File::LOCK_EX | File::LOCK_NB)
         ActiveRecord::Base.connection_pool.with_connection do |connection|
           postgres = connection.adapter_name == "PostgreSQL"
-          acquired = !postgres || ActiveModel::Type::Boolean.new.cast(connection.select_value("SELECT pg_try_advisory_lock(774239105)"))
+          acquired = !postgres || acquire_database_lock(connection, wait: required)
           raise Unavailable, "another SEO refresh is running" if required && !acquired
           return false unless acquired
           begin
@@ -173,6 +173,18 @@ class SeoSnapshot
     end
 
     private
+
+    def acquire_database_lock(connection, wait:)
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 120
+      loop do
+        acquired = ActiveModel::Type::Boolean.new.cast(connection.select_value("SELECT pg_try_advisory_lock(774239105)"))
+        return true if acquired
+        return false unless wait && Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
+        # During rolling deployments let the old instance finish its refresh.
+        # The build waits; HTTP requests keep using the previous artifact.
+        sleep 2
+      end
+    end
 
     def validate!(value)
       valid = value.is_a?(Hash) && value["version"] == VERSION && value["sections"].is_a?(Hash) &&
