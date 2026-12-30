@@ -103,11 +103,27 @@ class GeographicFacets
       base = facet["master_id"] ? GenreNode.active.find(facet["master_id"]).shop_scope(base) : ShopGenreFilter.apply(base, facet.fetch("terms"))
     end
     smoking_key = facet.fetch("kind") == "compound" ? "smoking/#{facet.fetch('smoking_slug')}" : key(facet)
-    # Recheck current conditions, including shops updated during the statistics TTL.
-    ids = base.reorder(nil).pluck(:id, *SMOKING_COLUMNS).filter_map do |id, *values|
+    # Empty schedules use only primary enum fields. Keep that exact predicate
+    # in SQL instead of transferring every shop's JSON to every public request.
+    # Nonempty/legacy schedules retain the complete existing Ruby classifier.
+    empty_schedule = "shops.smoking_condition_schedules IS NULL OR CAST(shops.smoking_condition_schedules AS TEXT) IN ('{}', 'null')"
+    detailed_ids = base.where.not(empty_schedule).reorder(nil).pluck(:id, *SMOKING_COLUMNS).filter_map do |id, *values|
       id if self.class.smoking_keys(SMOKING_COLUMNS.zip(values).to_h).include?(smoking_key)
     end
-    base.where(id: ids)
+    simple = base.where(empty_schedule)
+    simple = case smoking_key
+    when "smoking/paper"
+      simple.where(smoking_area: %w[separated all_smoking], smoking_type: %w[both_ok paper_only])
+    when "smoking/seat-smoking"
+      simple.where(smoking_unverified: false, smoking_area: "all_smoking")
+    when "smoking/smoking-room"
+      simple.where(smoking_unverified: false, smoking_area: "separated")
+    when "smoking/heated-only"
+      simple.where(smoking_unverified: false, smoking_area: %w[separated all_smoking], smoking_type: "electronic_only")
+    else
+      base.none
+    end
+    detailed_ids.empty? ? simple : simple.or(base.where(id: detailed_ids))
   end
 
   def heading(context, facet)
