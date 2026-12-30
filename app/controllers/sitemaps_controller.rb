@@ -2,6 +2,8 @@
 
 # XML endpoints deliberately bypass HTML browser checks and importmap ETags.
 class SitemapsController < ActionController::Base
+  around_action :pin_seo_generation
+  rescue_from SeoSnapshot::Unavailable, with: :seo_generation_unavailable
 
   def index
     render_sitemap PublicSitemap.new.index
@@ -23,6 +25,21 @@ class SitemapsController < ActionController::Base
   end
 
   private
+
+  def pin_seo_generation(&action)
+    SeoSnapshot.pinned do
+      action.call
+      if (generation = SeoSnapshot.current_read)
+        response.set_header("X-SEO-Snapshot-At", generation.fetch("built_at").utc.iso8601)
+      end
+    end
+  end
+
+  def seo_generation_unavailable
+    response.set_header("Retry-After", "30")
+    response.set_header("Cache-Control", "no-store")
+    head :service_unavailable
+  end
 
   def render_sitemap(xml)
     expires_in PublicSitemap::CACHE_TTL, public: true

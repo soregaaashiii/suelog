@@ -68,6 +68,17 @@ class SeoPrecomputedSnapshotTest < ActionDispatch::IntegrationTest
     get "/panel_8m4k/seo_pages", params: { q: "/areas/suita/genre/izakaya/smoking/paper" }, headers: @headers
     assert_response :success
     assert_select "tr[data-seo-path='/areas/suita/genre/izakaya/smoking/paper']"
+    %w[/sitemap.xml /sitemaps/pages.xml /sitemaps/geographic-facets.xml].each do |path|
+      get path
+      assert_response :success
+      assert response.headers["X-SEO-Snapshot-At"].present?
+    end
+    shop = Shop.approved.find_by!(genre: "居酒屋", smoking_type: 0)
+    Shop.where(id: shop.id).update_all(approved: false)
+    get "/areas/suita/genre/izakaya/smoking/paper"
+    assert_response :success
+    assert_select ".result-hit-text", text: "11件ヒット"
+    assert_select ".shop-card__titleLink[href='/shops/#{shop.id}']", count: 0
   end
 
   test "missing artifact returns retryable 503 without generating an empty or full inventory" do
