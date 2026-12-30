@@ -14,8 +14,9 @@ class SearchConsoleCsvImporter
     ctr: ["CTR", "クリック率"], position: ["掲載順位", "平均掲載順位", "Position", "Average position"]
   }.freeze
 
-  def initialize(current_file:, previous_file: nil, attributes:, catalog: SeoPageCatalog.new)
+  def initialize(current_file:, previous_file: nil, current_queries_file: nil, previous_queries_file: nil, attributes:, catalog: SearchConsolePageCatalog.new)
     @current_file, @previous_file, @attributes, @catalog = current_file, previous_file, attributes, catalog
+    @current_queries_file, @previous_queries_file = current_queries_file, previous_queries_file
   end
 
   def call
@@ -25,10 +26,15 @@ class SearchConsoleCsvImporter
     report.previous_filename = filename(@previous_file) if @previous_file.respond_to?(:read)
     raise InvalidCsv, report.errors.full_messages.join(" ") unless report.valid?
 
-    @paths = @catalog.rows.map { |row| row.fetch(:path) }.to_set
     current, current_stats = parse(@current_file, "対象期間")
     previous, previous_stats = @previous_file.respond_to?(:read) ? parse(@previous_file, "比較期間") : [{}, nil]
-    report.statistics = { "current" => current_stats, "previous" => previous_stats }
+    if @previous_queries_file.respond_to?(:read) && !report.comparison?
+      raise InvalidCsv, "比較クエリCSVには比較期間のページCSVも指定してください。"
+    end
+    current_queries, cq_stats = SearchConsoleQueryCsv.new(@current_queries_file).parse
+    previous_queries, pq_stats = SearchConsoleQueryCsv.new(@previous_queries_file).parse
+    report.statistics = { "current" => current_stats, "previous" => previous_stats,
+      "queries" => { "current" => cq_stats, "previous" => pq_stats } }
     SearchConsoleImport.transaction do
       report.save!
       now = Time.current
@@ -37,6 +43,11 @@ class SearchConsoleCsvImporter
           values.merge(search_console_import_id: report.id, period: period, path: path, created_at: now, updated_at: now)
         end
         rows.each_slice(500) { |slice| SearchConsolePageMetric.insert_all!(slice) }
+      end
+      [current_queries, previous_queries].each_with_index do |queries, period|
+        queries.each_slice(500) do |batch|
+          SearchConsoleQueryMetric.insert_all!(batch.map { |row| row.merge(search_console_import_id: report.id, period: period, created_at: now, updated_at: now) })
+        end
       end
     end
     report
@@ -83,13 +94,15 @@ class SearchConsoleCsvImporter
         raise InvalidCsv, "#{label}の#{total + 1}行目のページURLが正しくありません。"
       end
       # Never merge query variants, redirects or another host's data into a page.
-      next unless uri.scheme == "https" && uri.host == "suelog.jp" && uri.port == 443 && uri.userinfo.nil? && uri.query.nil? && uri.fragment.nil? && @paths.include?(uri.path)
+      next unless uri.scheme == "https" && uri.host == "suelog.jp" && uri.port == 443 && uri.userinfo.nil? && uri.query.nil? && uri.fragment.nil?
       raise InvalidCsv, "#{label}に同じページを指す重複URLがあります。" if metrics.key?(uri.path)
       metrics[uri.path] = { clicks: clicks, impressions: impressions, position: impressions.positive? ? position : nil }
     end
     consume.call(first)
     csv.each { |row| consume.call(row) }
-    raise InvalidCsv, "#{label}のCSVにSEOページ一覧と一致するURLがありません。プロパティとページ別CSVをご確認ください。" if metrics.empty?
+    allowed = @catalog.respond_to?(:eligible_paths) ? @catalog.eligible_paths(metrics.keys) : @catalog.rows.map { |row| row.fetch(:path) }.to_set
+    metrics.select! { |path, _values| allowed.include?(path) }
+    raise InvalidCsv, "#{label}のCSVに公開ページと一致するURLがありません。プロパティとページ別CSVをご確認ください。" if metrics.empty?
     [metrics, { "total" => total, "matched" => metrics.length, "unmatched" => total - metrics.length }]
   rescue CSV::MalformedCSVError, ArgumentError, Encoding::CompatibilityError
     raise InvalidCsv, "#{label}のCSVを読み込めません。Search Consoleから書き出したUTF-8のページ別CSVを選んでください。"

@@ -1,0 +1,18 @@
+<section class="admin-seo__searchConsole" aria-labelledby="seo-queries-title">
+  <h2 id="seo-queries-title">検索クエリと改善候補</h2>
+  <p class="admin-seo__note">選択した取り込みの対象期間を表示回数順で最大100件表示します。ページ付きCSVの数値はURL別の合計です。複数URLへの表示は競合の疑いを確認する手掛かりで、カニバリゼーションの確定ではありません。クエリだけのCSVからURLを推定しません。100表示以上で地域・ジャンル・喫煙条件を一意に読み取れる場合だけ、専用ページ候補を示します。</p>
+  <% if @query_opportunities.blank? %>
+    <p>クエリの実績は未取り込みです。任意のクエリCSVをページCSVと一緒に取り込むと確認できます。</p>
+  <% else %>
+    <div class="admin-seo__tableWrap"><table class="admin-seo__table"><thead><tr><th>検索クエリ</th><th>クリック</th><th>表示</th><th>CTR</th><th>平均順位</th><th>掲載URL・確認候補</th></tr></thead><tbody>
+      <% @query_opportunities.each do |row| %><tr>
+        <th scope="row"><%= row[:query] %></th>
+        <% %i[clicks impressions ctr position].each do |key| %><td><%= seo_metric_value(row, key) %><% if key == :clicks && !row[:click_change].nil? %><small>前期間比 <%= row[:click_change] %></small><% end %></td><% end %>
+        <td><% row[:paths].each do |path| %><div><%= link_to path, path, target: "_blank", rel: "noopener noreferrer" %></div><% end %>
+          <% if row[:page_comparison] %><p>同じクエリに複数URL。検索意図と役割分担を確認</p><% end %>
+          <% if row[:candidate_path] %><p><%= row[:candidate_state] ? "専用ページの掲載判定：#{SeoPageCatalog::STATUSES.fetch(row[:candidate_state])}" : "未対応の専用ページ候補" %><br><code><%= row[:candidate_path] %></code></p><% end %>
+        </td>
+      </tr><% end %>
+    </tbody></table></div>
+  <% end %>
+</section>

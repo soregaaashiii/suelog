@@ -1,0 +1,50 @@
+# frozen_string_literal: true
+
+# Keep the normal inventory bounded. Only add record URLs observed in the chosen
+# report; importing resolves public records in bulk, not one query per CSV row.
+class SearchConsolePageCatalog < SeoPageCatalog
+  MAIN_PAGES = { "/" => "ホーム", "/map" => "近くで探す", "/articles" => "記事一覧", "/areas" => "地域・駅一覧" }.freeze
+
+  def initialize(directory = GeographicDirectory.new, report: nil)
+    super(directory)
+    @report = report
+  end
+
+  def rows
+    @analysis_rows ||= super + extra_rows(@report ? @report.page_metrics.distinct.pluck(:path) : [])
+  end
+
+  def eligible_paths(paths)
+    known = rows.map { |row| row.fetch(:path) }.to_set
+    known | extra_rows(paths).map { |row| row.fetch(:path) }.to_set
+  end
+
+  private
+
+  def extra_rows(paths)
+    paths = paths.to_set
+    result = MAIN_PAGES.filter_map { |path, label| record_row(path, label, "main") if paths.include?(path) }
+    LegacySeoPages.new.definitions.each do |entry|
+      result << record_row(entry[:path], entry[:label], "legacy") if paths.include?(entry[:path])
+    end
+    ids = paths.filter_map { |path| path.match(%r{\A/shops/([1-9][0-9]{0,17})\z})&.[](1)&.to_i }
+    ids.each_slice(500) do |batch|
+      Shop.public_listing.where(id: batch).pluck(:id, :name).each do |id, name|
+        result << record_row("/shops/#{id}", name, "shop", id: id, count: 1)
+      end
+    end
+    slugs = paths.filter_map { |path| path.match(%r{\A/articles/([a-z0-9-]{1,200})\z})&.[](1) }
+    slugs.each_slice(500) do |batch|
+      Article.published.where(slug: batch).pluck(:id, :slug, :title).each do |id, slug, title|
+        result << record_row("/articles/#{slug}", title, "article", id: id)
+      end
+    end
+    result
+  end
+
+  def record_row(path, label, kind, id: nil, count: nil)
+    { path: path, url: HOST + path, label: label, kind: kind, geography_kind: kind,
+      count: count, parent_count: nil, canonical: HOST + path, status: "index",
+      reason: "public_page", editable: false, record_id: id }
+  end
+end

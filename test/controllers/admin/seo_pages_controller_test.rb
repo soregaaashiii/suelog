@@ -143,4 +143,19 @@ class Admin::SeoPagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href*='filters%5Bperformance%5D=actionable'][href*='filters%5Bimport_id%5D=#{report.id}']", text: "SEO設定を編集"
   end
 
+  test "observed shop and article performance rows render existing editor links" do
+    shop = Shop.approved.first
+    article = Article.create!(title: "GSC公開記事", slug: "gsc-admin-record", published: true)
+    csv = gsc_csv(["https://suelog.jp/shops/#{shop.id}", 1, 100, "1%", 8], ["https://suelog.jp/articles/#{article.slug}", 2, 100, "2%", 8])
+    report = SearchConsoleCsvImporter.new(current_file: gsc_upload(csv), attributes: gsc_attributes).call
+    get admin_seo_pages_path, params: { import_id: report.id, kind: "shop" }, headers: @headers
+    assert_response :success
+    assert_select "tr[data-seo-path='/shops/#{shop.id}'] a[href='#{edit_admin_shop_path(shop)}']"
+    assert_select "tr[data-seo-path='/shops/#{shop.id}']", text: /1\.00%/
+    get admin_seo_pages_path, params: { import_id: report.id, kind: "article" }, headers: @headers
+    assert_response :success
+    assert_select "a[href='#{edit_admin_article_path(article)}']", text: "元の管理画面で編集"
+    assert_select "input[name='search_console_import[current_queries_file]']"
+  end
+
 end
