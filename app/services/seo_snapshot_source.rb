@@ -14,12 +14,20 @@ class SeoSnapshotSource
     @public_rows ||= begin
       columns = ([:id, :approved, :on_hold, :keyword_station_text] + ShopDiscoveryConditions::COLUMNS).uniq
       rows = []
-      Shop.public_listing.reorder(nil).in_batches(of: BATCH_SIZE) do |batch|
-        batch.pluck(*columns).each do |values|
+      cursor = nil
+      loop do
+        # Read the cursor from narrow public IDs, avoiding the broad OR scan
+        # repeated by in_batches. Recheck live visibility in the same bounded
+        # payload query as before; no rows are cached or inferred here.
+        ids = PublicShopIdQuery.batch_ids(after: cursor, limit: BATCH_SIZE)
+        break if ids.empty?
+        Shop.public_listing.where(id: ids).reorder(nil).pluck(*columns).each do |values|
           row = columns.zip(values).to_h
           row[:seo_genre_tokens] = ShopGenreFilter.tokens(row[:genre], row[:genre_other])
           rows << row
         end
+        cursor = ids.last
+        break if ids.size < BATCH_SIZE
       end
       rows
     end
