@@ -64,6 +64,16 @@ class Admin::SeoPagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "select#sort option[selected][value='shops_desc']"
     assert_select "tr[data-seo-path]", count: 0
   end
+
+  test "paper discovery rows render without looking up discovery as a geographic label" do
+    %w[/areas/osaka/smoking/paper /umeda/smoking/paper /namba/smoking/paper].each do |path|
+      get admin_seo_pages_path, params: { q: path, sort: "url" }, headers: @headers
+      assert_response :success
+      assert_select "tr[data-seo-path='#{path}']" do
+        assert_select "td", text: "喫煙条件別"
+      end
+    end
+  end
   test "CSV upload is authenticated and successful imports display metrics and candidate filters" do
     current = gsc_csv(["https://suelog.jp/areas/suita", 5, 1000, "0.5%", 12])
     previous = gsc_csv(["https://suelog.jp/areas/suita", 20, 1500, "1.33%", 10])
