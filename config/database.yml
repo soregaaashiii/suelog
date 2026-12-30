@@ -1,3 +1,4 @@
+<% require Rails.root.join("lib/production_database_url") %>
 ---
 development:
   primary:
@@ -50,20 +51,36 @@ test:
 production:
   primary:
     adapter: postgresql
-    url: <%= ENV["DATABASE_URL"] %>
+    url: <%= ProductionDatabaseUrl.resolve(ENV["DATABASE_URL"], ENV["DATABASE_INTERNAL_HOST"]) %>
     pool: <%= ENV.fetch("DB_POOL", ENV.fetch("RAILS_MAX_THREADS", 5).to_i + 2) %>
+    idle_timeout: 60
+    max_age: 180
+    variables: &bounded_postgres_work
+      work_mem: 1MB
+      maintenance_work_mem: 4MB
+      jit: "off"
+      max_parallel_workers_per_gather: 0
   cache:
     adapter: postgresql
-    url: <%= ENV["DATABASE_URL"] %>
+    url: <%= ProductionDatabaseUrl.resolve(ENV["DATABASE_URL"], ENV["DATABASE_INTERNAL_HOST"]) %>
     pool: 5
+    idle_timeout: 60
+    max_age: 180
+    variables: *bounded_postgres_work
     migrations_paths: db/cache_migrate
   queue:
     adapter: postgresql
-    url: <%= ENV["DATABASE_URL"] %>
+    url: <%= ProductionDatabaseUrl.resolve(ENV["DATABASE_URL"], ENV["DATABASE_INTERNAL_HOST"]) %>
     pool: 5
+    idle_timeout: 60
+    max_age: 180
+    variables: *bounded_postgres_work
     migrations_paths: db/queue_migrate
   cable:
     adapter: postgresql
-    url: <%= ENV["DATABASE_URL"] %>
+    url: <%= ProductionDatabaseUrl.resolve(ENV["DATABASE_URL"], ENV["DATABASE_INTERNAL_HOST"]) %>
     pool: 5
+    idle_timeout: 60
+    max_age: 180
+    variables: *bounded_postgres_work
     migrations_paths: db/cable_migrate

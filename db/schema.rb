@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_31_010000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_020000) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -721,6 +721,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_010000) do
     t.integer "weekday", null: false
     t.index ["shop_id", "weekday", "opens_at_minute", "closes_at_minute"], name: "index_shop_hours_on_shop_day_and_range", unique: true
     t.index ["shop_id"], name: "index_shop_business_hour_windows_on_shop_id"
+    t.index ["weekday", "opens_at_minute", "closes_at_minute", "shop_id"], name: "idx_shop_hours_weekday_range_shop"
     t.check_constraint "opens_at_minute >= 0 AND closes_at_minute <= 1440 AND opens_at_minute < closes_at_minute", name: "shop_hours_minute_range"
     t.check_constraint "weekday BETWEEN 0 AND 6", name: "shop_hours_weekday_range"
   end
@@ -907,6 +908,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_010000) do
     t.index ["hotpepper_api_url_key"], name: "index_shops_on_hotpepper_api_url_key"
     t.index ["id"], name: "index_shops_missing_keyword_search", where: "keyword_search_text IS NULL OR keyword_station_text IS NULL"
     t.index ["last_confirmed_on", "id"], name: "idx_shops_approved_confirmation", where: "approved = TRUE AND on_hold = FALSE"
+    t.index ["latitude", "longitude"], name: "idx_shops_public_coordinate_bounds", where: "approved = TRUE AND on_hold = FALSE AND latitude IS NOT NULL AND longitude IS NOT NULL"
     t.index ["name", "address", "approved"], name: "index_shops_on_name_address_approved"
     t.index ["normalized_phone"], name: "index_shops_on_normalized_phone"
     t.index ["on_hold"], name: "index_shops_on_on_hold"

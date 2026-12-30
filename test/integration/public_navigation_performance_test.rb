@@ -12,6 +12,20 @@ class PublicNavigationPerformanceTest < ActiveSupport::TestCase
     end
   end
 
+  test "coordinate bounds and open-hour lookup have dedicated indexes" do
+    connection = Shop.connection
+    assert connection.indexes(:shops).any? { |entry| entry.name == "idx_shops_public_coordinate_bounds" }
+    assert connection.indexes(:shop_business_hour_windows).any? { |entry| entry.name == "idx_shop_hours_weekday_range_shop" }
+    if connection.adapter_name == "SQLite"
+      geo = Shop.approved.from("shops INDEXED BY idx_shops_public_coordinate_bounds").where.not(latitude: nil).where.not(longitude: nil).where(latitude: 34.6..34.7, longitude: 135.4..135.5).select(:id, :genre)
+      plan = connection.execute("EXPLAIN QUERY PLAN #{geo.to_sql}").to_a.to_s
+      assert_includes plan, "idx_shops_public_coordinate_bounds"
+      hours = ShopBusinessHourWindow.where(weekday: 4).where("opens_at_minute <= 300 AND closes_at_minute > 300").select(:shop_id).distinct
+      plan = connection.execute("EXPLAIN QUERY PLAN #{hours.to_sql}").to_a.to_s
+      assert_includes plan, "COVERING INDEX idx_shop_hours_weekday_range_shop"
+    end
+  end
+
   test "daily visitor and recent popularity queries can use dedicated indexes" do
     skip unless PageView.connection.adapter_name == "SQLite"
     conn = PageView.connection
