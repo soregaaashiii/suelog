@@ -20,6 +20,8 @@ Rails.application.routes.draw do
   get "areas/:slug/:discovery_kind/:filter", to: "shop_discovery#show", constraints: { discovery_kind: /equipment|hours|budget|chain/ }
   get ":market/:discovery_kind/:filter", to: "shop_discovery#show", constraints: { market: /umeda|namba/, discovery_kind: /equipment|hours|budget|chain/ }
   get "areas", to: "geographies#index", as: :geographic_directory
+  get "areas/:slug/genre/:genre_facet/smoking/:smoking_facet", to: "geographies#show", defaults: { geographic_kind: "region" }
+  get "stations/:slug/genre/:genre_facet/smoking/:smoking_facet", to: "geographies#show", defaults: { geographic_kind: "station" }
   get "areas/:slug/:facet_kind/:facet", to: "geographies#show", constraints: { facet_kind: /genre|smoking/ }, defaults: { geographic_kind: "region" }
   get "stations/:slug/:facet_kind/:facet", to: "geographies#show", constraints: { facet_kind: /genre|smoking/ }, defaults: { geographic_kind: "station" }
   get "areas/:slug", to: "geographies#show", as: :geographic_region, defaults: { geographic_kind: "region" }

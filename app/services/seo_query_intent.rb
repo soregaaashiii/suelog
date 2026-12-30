@@ -18,7 +18,7 @@ class SeoQueryIntent
     longest = matches.map(&:last).max
     entries = matches.select { |_entry, length| length == longest }.map(&:first)
     return unless entries.one?
-    genres = GeographicFacets::GENRES.select { |_slug, config| config.fetch("terms").any? { |term| text.include?(term) } }.keys
+    genres = GeographicFacets.genres.select { |_slug, config| config.fetch("terms").any? { |term| text.include?(term) } }.keys
     smoking = {
       "seat-smoking" => /席.*(?:吸|喫煙)|喫煙席/,
       "smoking-room" => /喫煙所|喫煙室|喫煙ブース/,

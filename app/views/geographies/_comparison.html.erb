@@ -1,0 +1,17 @@
+<section class="home-section geo-comparison" aria-labelledby="geo-comparison-title">
+  <h2 id="geo-comparison-title">掲載店舗の条件を比較</h2>
+  <p>現在の一覧の先頭10店舗までを表示しています。喫煙できる曜日・時間・席は各店舗の詳細をご確認ください。</p>
+  <div style="overflow-x:auto" tabindex="0" role="region" aria-label="店舗比較表（横にスクロールできます）">
+    <table style="width:100%;min-width:720px;border-collapse:collapse;color:inherit;background:transparent">
+      <caption>喫煙条件・予算・設備の登録情報</caption>
+      <thead><tr><% ["店舗", "喫煙条件・確認状況", "予算", "個室", "飲み放題"].each do |label| %><th scope="col" style="padding:12px;border:1px solid #655b3c"><%= label %></th><% end %></tr></thead>
+      <tbody><% @shops.first(10).each do |shop| %><tr>
+        <th scope="row" style="padding:12px;border:1px solid #655b3c"><%= link_to shop.name, shop_path(shop) %></th>
+        <td style="padding:12px;border:1px solid #655b3c"><%= refine_shop_smoking_badges(shop) %><%= refine_verification_badge(shop) %><% if shop.last_confirmed_on.present? %><div>確認日：<%= shop.last_confirmed_on %></div><% end %></td>
+        <td style="padding:12px;border:1px solid #655b3c"><%= shop.budget_range.presence || "未登録" %></td>
+        <td style="padding:12px;border:1px solid #655b3c"><%= shop.private_room_type.to_s == "unknown" || shop.private_room_type.blank? ? "未登録" : shop.private_room_label %></td>
+        <td style="padding:12px;border:1px solid #655b3c"><%= shop.all_you_can_drink_type.to_s == "unknown" || shop.all_you_can_drink_type.blank? ? "未登録" : shop.all_you_can_drink_label %></td>
+      </tr><% end %></tbody>
+    </table>
+  </div>
+</section>

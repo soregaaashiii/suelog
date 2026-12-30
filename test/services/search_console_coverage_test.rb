@@ -1,3 +1,4 @@
+require "csv"
 require "test_helper"
 require_relative "../support/search_console_test_helpers"
 
@@ -16,7 +17,7 @@ class SearchConsoleCoverageTest < ActiveSupport::TestCase
     expected = paths.values_at(0, 2, 4, 5)
     assert_equal expected.sort, report.page_metrics.pluck(:path).sort
     rows = SearchConsolePageCatalog.new(report: report).rows
-    assert_equal expected.sort, rows.select { |row| row[:editable] == false }.map { |row| row[:path] }.sort
+    assert_equal expected.sort, rows.select { |row| %w[shop article legacy main].include?(row[:kind]) }.map { |row| row[:path] }.sort
     assert_equal 1, rows.find { |row| row[:path] == "/shops/#{shop.id}" }[:count]
     assert SearchConsolePageCatalog.new.rows.none? { |row| row[:kind] == "shop" }
   end
@@ -31,7 +32,7 @@ class SearchConsoleCoverageTest < ActiveSupport::TestCase
     assert_nil report.query_metrics.sole.path
     row = SearchConsoleQueryOpportunities.new(report).call.sole
     assert_equal "/stations/esaka/genre/izakaya/smoking/paper", row[:candidate_path]
-    assert_nil row[:candidate_state]
+    assert_equal "noindex", row[:candidate_state]
     assert_not row[:page_comparison]
     assert_equal 0.5, row[:ctr]
   end

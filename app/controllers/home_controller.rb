@@ -70,6 +70,8 @@ class HomeController < ApplicationController
   track_page_view
 
   set_default_page_meta!
+  validate_seo_route!
+  return if redirect_legacy_alias!
   if request.path_parameters[:station].present? && !STATION_SLUG_MAP.values.any? { |stations| stations.key?(current_station_slug.to_s) }
     raise ActionController::RoutingError, "Not Found"
   end
@@ -180,9 +182,31 @@ def redirect_to_canonical_station_path!
   query = request.query_parameters.to_h.to_query
   target_url = query.present? ? "#{target_path}?#{query}" : target_path
 
-  redirect_to target_url, status: :found
+  redirect_to target_url, status: :moved_permanently
   true
 end
+
+  def validate_seo_route!
+    if params[:area].present? && !%w[umeda namba].include?(params[:area].to_s)
+      raise ActionController::RoutingError, "Not Found"
+    end
+    smoking = request.path_parameters[:smoking_area]
+    if smoking.present? && !%w[all_smoking separated smoking_allowed].include?(smoking)
+      raise ActionController::RoutingError, "Not Found"
+    end
+  end
+
+  def redirect_legacy_alias!
+    target = if request.path_parameters[:smoking_area] == "smoking_allowed"
+      "/#{current_area_key}/smoking/all_smoking"
+    elsif request.path.match?(%r{\A/(umeda|namba)/(genre|smoking)/?\z})
+      "/#{current_area_key}"
+    end
+    return false unless target
+    query = request.query_parameters.to_query
+    redirect_to(query.present? ? "#{target}?#{query}" : target, status: :moved_permanently)
+    true
+  end
 
   def current_area_key
   override = station_area_override
@@ -584,10 +608,28 @@ end
   recommendation = ShopRecommendationScore.new(base.select(:id)) if @current_sort == "recommended" && records.any?
   @total_shops_count = Shop.public_listing.count
   @shops_count = records.size
+  if @is_area_page && (legacy_entry = LegacySeoPages.new.definition(request.path))
+    legacy = LegacySeoPages.new
+    generated = legacy.metadata(legacy_entry, count: @shops_count)
+    @page_heading = generated[:heading]
+    effective = SeoPageSetting.find_by(path: request.path)&.effective(generated) || generated
+    @page_title, @page_description = effective.values_at(:title, :description)
+    decision = legacy.decision(legacy_entry)
+    @seo_noindex ||= !decision[:published]
+    @canonical_url = request.base_url + decision[:canonical]
+  end
 
-  requested_page = [params[:page].to_i, 1].max
+  if params[:page].present? && !params[:page].to_s.match?(/\A[1-9][0-9]*\z/)
+    raise ActionController::RoutingError, "Not Found"
+  end
+  requested_page = params[:page].presence&.to_i || 1
   total_pages = (@shops_count.to_f / @per).ceil
-  requested_page = 1 if total_pages.positive? && requested_page > total_pages
+  raise ActionController::RoutingError, "Not Found" if requested_page > [total_pages, 1].max
+  if @is_area_page
+    @seo_noindex ||= @shops_count < GeographicDirectory::MIN_SHOPS
+    meaningful_query = request.query_parameters.except(*PublicSeoHelper::SEO_TRACKING_PARAMS).values.any?(&:present?)
+    raise ActionController::RoutingError, "Not Found" if @shops_count.zero? && !meaningful_query
+  end
   offset = (requested_page - 1) * @per
   unless @open_now_only
     records = ShopListingOrder.new(@current_sort, recommendation: recommendation).candidates(records, limit: offset + @per)

@@ -29,11 +29,7 @@ class PublicSitemap
   def pages
     cached("pages") do
       paths = [root_path, map_path, articles_path, terms_path, privacy_path]
-      %w[umeda namba].each do |area|
-        paths << public_send("#{area}_path")
-        %w[all_smoking separated].each { |kind| paths << public_send("#{area}_smoking_path", kind) }
-        %w[izakaya bar cafe yakiniku].each { |genre| paths << public_send("#{area}_genre_path", genre) }
-      end
+      paths.concat(LegacySeoPages.new.published.map { |entry| entry[:path] })
       directory = GeographicDirectory.new
       paths << geographic_directory_path
       %w[region station].each do |kind|
@@ -69,7 +65,7 @@ class PublicSitemap
   private
 
   def cached(key, &block)
-    Rails.cache.fetch("public-sitemap/v6/#{key}", expires_in: CACHE_TTL, skip_nil: true, &block)
+    Rails.cache.fetch("public-sitemap/v8/#{key}", expires_in: CACHE_TTL, skip_nil: true, &block)
   end
 
   def urlset(entries)

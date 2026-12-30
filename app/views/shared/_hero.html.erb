@@ -80,7 +80,7 @@ end
   <div class="hero__inner">
     <div class="hero__content hero__content--single hero__content--visual">
       <div class="hero__brand">
-        <p class="refine-eyebrow">OSAKA SMOKING GUIDE</p><h1 class="refine-hero-title<%= " geo-hero-title" if @geographic_page %>"><% if @geographic_page %><%= @page_heading %><% else %>今、吸える店<span>。</span><% end %></h1>
+        <p class="refine-eyebrow">OSAKA SMOKING GUIDE</p><h1 class="refine-hero-title<%= " geo-hero-title" if @geographic_page || @is_area_page || @discovery_page %>"><% if @geographic_page || @is_area_page || @discovery_page %><%= @page_heading %><% else %>今、吸える店<span>。</span><% end %></h1>
 
         <p class="hero-copy hero-copy--overlay"><%= @geographic_page ? "喫煙条件と確認状況を見ながら、お店を探せます" : "大阪で喫煙できる飲食店をすぐ検索" %></p>
       </div>

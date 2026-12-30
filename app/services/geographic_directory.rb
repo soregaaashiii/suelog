@@ -6,11 +6,12 @@ class GeographicDirectory
   CONFIG_TEXT = Rails.root.join("config/seo/geographies.json").read.freeze
   CONFIG = JSON.parse(CONFIG_TEXT).freeze
   MIN_SHOPS = 10 # Editorial publication threshold, not a search-engine requirement.
-  CACHE_KEY = "geographic-directory/v5/#{Digest::SHA256.hexdigest(CONFIG_TEXT)}"
+  CACHE_KEY = "geographic-directory/v8/#{Digest::SHA256.hexdigest(CONFIG_TEXT)}"
   ADDRESS_SQL = "REPLACE(REPLACE(COALESCE(shops.address, ''), ' ', ''), '　', '')".freeze
 
-  def regions = CONFIG.fetch("regions")
-  def stations = CONFIG.fetch("stations")
+  def master_entries = @master_entries ||= SeoAreaMaster.snapshot
+  def regions = @regions ||= CONFIG.fetch("regions").merge(master_entries.select { |entry| entry["kind"] == "region" }.index_by { |entry| entry.fetch("slug") })
+  def stations = @stations ||= CONFIG.fetch("stations").merge(master_entries.select { |entry| entry["kind"] == "station" }.index_by { |entry| entry.fetch("slug") })
 
   def definition(kind, slug)
     config = (kind == "region" ? regions : stations)[slug]
@@ -23,8 +24,12 @@ class GeographicDirectory
 
   # One scalar query is shared by geographic and discovery counts on a cache miss.
   def source_rows
-    @source_rows ||= Shop.approved.reorder(nil).pluck(:id, *ShopDiscoveryConditions::COLUMNS).map do |id, *values|
-      ShopDiscoveryConditions::COLUMNS.zip(values).to_h.merge(id: id)
+    @source_rows ||= begin
+      genre_keys = Hash.new { |hash, key| hash[key] = [] }
+      SeoGenreMaster.snapshot.each { |slug, config| config.fetch("ids").each { |id| genre_keys[id] << "genre/#{slug}" } }
+      Shop.approved.reorder(nil).pluck(:id, *ShopDiscoveryConditions::COLUMNS).map do |id, *values|
+        ShopDiscoveryConditions::COLUMNS.zip(values).to_h.merge(id: id, seo_genre_keys: genre_keys[id])
+      end
     end
   end
 
@@ -51,6 +56,7 @@ class GeographicDirectory
   end
 
   def article_published?(entry)
+    return published?(entry) if entry["master_id"]
     Rails.cache.fetch(["article-publication/v1", CACHE_KEY, entry.fetch("kind"), entry.fetch("slug")], expires_in: 5.minutes) do
       if entry.fetch("kind") == "region"
         scope(entry).limit(MIN_SHOPS).pluck(:id).size >= MIN_SHOPS
@@ -76,7 +82,26 @@ class GeographicDirectory
     statistics.fetch(entry.fetch("kind")).fetch(entry.fetch("slug"))
   end
 
-  def published?(entry) = stats(entry).fetch("count") >= MIN_SHOPS
+  def canonical_path(entry)
+    return path(entry) unless entry["master_id"]
+    @master_canonicals ||= begin
+      seen = {}
+      %w[region station].each do |kind|
+        CONFIG.fetch(kind == "region" ? "regions" : "stations").each_key do |slug|
+          item = definition(kind, slug)
+          seen[Digest::SHA256.hexdigest(stats(item).fetch("ids").sort.join(","))] ||= path(item)
+        end
+      end
+      master_entries.to_h do |item|
+        signature = Digest::SHA256.hexdigest(stats(item).fetch("ids").sort.join(","))
+        seen[signature] ||= path(item)
+        [item.fetch("master_id"), seen.fetch(signature)]
+      end
+    end
+    @master_canonicals.fetch(entry.fetch("master_id"))
+  end
+
+  def published?(entry) = stats(entry).fetch("count") >= MIN_SHOPS && canonical_path(entry) == path(entry)
 
   def published(kind)
     config = kind == "region" ? regions : stations
@@ -87,7 +112,7 @@ class GeographicDirectory
   def region_key(address)
     value = address.to_s.delete(" 　").delete_prefix("大阪府")
     # Prefix matching is safe here: all definitions end at a city or ward boundary.
-    regions.find { |_slug, config| value.start_with?(config.fetch("label")) }&.first
+    CONFIG.fetch("regions").find { |_slug, config| value.start_with?(config.fetch("label")) }&.first
   end
 
   def station_key(raw, region)
@@ -101,6 +126,7 @@ class GeographicDirectory
   end
 
   def scope(entry)
+    return AreaNode.active.find(entry.fetch("master_id")).shop_scope(Shop.approved) if entry["master_id"]
     keys = entry.fetch("kind") == "region" ? [entry.fetch("slug")] : entry.fetch("regions")
     conditions = keys.map { "(#{ADDRESS_SQL} LIKE ? OR #{ADDRESS_SQL} LIKE ?)" }
     bindings = keys.flat_map do |key|
@@ -112,6 +138,10 @@ class GeographicDirectory
   end
 
   def related(entry)
+    if entry["master_id"]
+      related_ids = AreaClosure.where(ancestor_id: entry["master_id"]).pluck(:descendant_id) + AreaClosure.where(descendant_id: entry["master_id"]).pluck(:ancestor_id)
+      return master_entries.select { |item| item["master_id"] != entry["master_id"] && related_ids.include?(item["master_id"]) }.select { |item| published?(item) }
+    end
     if entry.fetch("kind") == "region"
       published("station").select { |station| station.fetch("regions").include?(entry.fetch("slug")) }
     else
@@ -121,11 +151,12 @@ class GeographicDirectory
 
   def links_for(shop)
     region = region_key(shop.address)
-    return [] unless region
+    master_links = master_entries.select { |entry| entry.fetch("ids").include?(shop.id) && published?(entry) }
+    return master_links unless region
 
     station = station_key(shop.nearest_station, region)
     [definition("region", region), station && definition("station", station)].compact
-      .select { |entry| published?(entry) }
+      .select { |entry| published?(entry) } + master_links
   end
 
   private
@@ -133,7 +164,7 @@ class GeographicDirectory
   def aliases_by_region
     @aliases_by_region ||= begin
       result = Hash.new { |hash, key| hash[key] = [] }
-      stations.each do |slug, config|
+      CONFIG.fetch("stations").each do |slug, config|
         config.fetch("aliases").uniq.each do |name|
           pattern = /(?:\A|[\s「」『』。・\/]|(?:徒歩|歩いて)?\d+分)#{Regexp.escape(name)}(?:\([^)]*\))?から[\d,]+m\z/
           config.fetch("regions").each { |region| result[region] << [name, slug, pattern] }
@@ -148,15 +179,16 @@ class GeographicDirectory
     { "region" => regions, "station" => stations }.each do |kind, entries|
       entries.each_key { |slug| result[kind][slug] = { "count" => 0, "genres" => {}, "ids" => [], "facets" => {} } }
     end
+    master_targets = Hash.new { |hash, key| hash[key] = [] }
+    master_entries.each { |entry| entry.fetch("ids").each { |id| master_targets[id] << [entry.fetch("kind"), entry.fetch("slug")] } }
     # Scalar fields only; no shop objects, photos, reviews, or per-region database queries.
     source_rows.each do |row|
       id, address, raw_station, genre, genre_other = row.values_at(:id, :address, :nearest_station, :genre, :genre_other)
       region = region_key(address)
-      next unless region
-
       station = station_key(raw_station, region)
       facet_keys = GeographicFacets.keys_for(row)
-      [["region", region], ["station", station]].each do |kind, slug|
+      targets = [["region", region], ["station", station]] + master_targets.fetch(id, [])
+      targets.each do |kind, slug|
         next unless slug
         data = result[kind][slug]
         data["count"] += 1

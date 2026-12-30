@@ -7,8 +7,8 @@ class GeographiesController < HomeController
     @regions = @directory.published("region")
     @stations = @directory.published("station")
     @seo_noindex = @regions.empty? && @stations.empty?
-    @page_title = "大阪の地域・駅から喫煙できる店を探す｜吸えログ"
-    @page_description = "大阪の市区町村・駅から飲食店を探せます。掲載店舗数と喫煙情報を確認し、席で喫煙可・喫煙所ありなどの条件で絞り込めます。"
+    @page_title = "地域・駅から喫煙できる店を探す｜吸えログ"
+    @page_description = "市区町村・駅から飲食店を探せます。掲載店舗数と喫煙情報を確認し、席で喫煙可・喫煙所ありなどの条件で絞り込めます。"
     @canonical_url = geographic_directory_url
     track_page_view
   end
@@ -21,7 +21,10 @@ class GeographiesController < HomeController
     raise ActionController::RoutingError, "Not Found" unless @geographic_page
 
     @facets = GeographicFacets.new(@directory)
-    if request.path_parameters[:facet_kind]
+    if request.path_parameters[:genre_facet]
+      @geographic_facet = @facets.compound_definition(params[:genre_facet], params[:smoking_facet])
+      raise ActionController::RoutingError, "Not Found" unless @geographic_facet
+    elsif request.path_parameters[:facet_kind]
       @geographic_facet = @facets.definition(request.path_parameters[:facet_kind], request.path_parameters[:facet])
       raise ActionController::RoutingError, "Not Found" unless @geographic_facet
     end
@@ -47,7 +50,7 @@ class GeographiesController < HomeController
       @page_description = effective.fetch(:description)
     end
     @clear_filters_url = @search_form_url
-    @canonical_url = "https://suelog.jp#{@facet_decision ? @facet_decision.fetch(:canonical) : @search_form_url}"
+    @canonical_url = "https://suelog.jp#{@facet_decision ? @facet_decision.fetch(:canonical) : @directory.canonical_path(@geographic_page)}"
     @forced_area_label = label
     track_page_view
     build_listing!

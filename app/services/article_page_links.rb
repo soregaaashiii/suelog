@@ -61,7 +61,7 @@ class ArticlePageLinks
       next unless path
       if (match = path.match(%r{\A/shops/(\d+)\z}))
         shops << match[1].to_i
-      elsif path.match?(%r{\A/(areas|stations)/[a-z0-9-]+(?:/(genre|smoking)/[a-z0-9-]+)?\z})
+      elsif path.match?(%r{\A/(areas|stations)/[a-z0-9-]+(?:/(genre|smoking)/[a-z0-9-]+(?:/smoking/[a-z0-9-]+)?)?\z})
         pages << path
       end
     end

@@ -24,8 +24,14 @@ class SearchConsolePageCatalog < SeoPageCatalog
   def extra_rows(paths)
     paths = paths.to_set
     result = MAIN_PAGES.filter_map { |path, label| record_row(path, label, "main") if paths.include?(path) }
-    LegacySeoPages.new.definitions.each do |entry|
-      result << record_row(entry[:path], entry[:label], "legacy") if paths.include?(entry[:path])
+    legacy = LegacySeoPages.new
+    legacy.definitions.each do |entry|
+      next unless paths.include?(entry[:path])
+      state = legacy.decision(entry)
+      row = record_row(entry[:path], entry[:label], "legacy", count: state[:count])
+      row.merge!(status: state[:count].zero? ? "not_found" : (state[:published] ? "index" : "noindex"),
+        canonical: state[:count].zero? ? nil : HOST + state[:canonical], reason: state[:reason], editable: true)
+      result << row
     end
     ids = paths.filter_map { |path| path.match(%r{\A/shops/([1-9][0-9]{0,17})\z})&.[](1)&.to_i }
     ids.each_slice(500) do |batch|

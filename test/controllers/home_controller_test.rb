@@ -146,7 +146,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_equal ["集計再利用"], rendered_shop_names
     assert_equal 1, queries.count { |sql| sql.include?('JOIN "reviews"') }
     get root_url(page: 999), headers: request_headers
-    assert_equal ["集計再利用"], rendered_shop_names
+    assert_response :not_found
   end
 
   test "partial recommended selection matches complete sorting across page boundaries" do

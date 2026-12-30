@@ -56,6 +56,7 @@ class ShopsController < ApplicationController
   def show
     response.headers["Cache-Control"] = "no-store"
     @shop = Shop.select(*Shop.public_display_columns).find(params[:id])
+    @seo_noindex = !Shop.public_listing.where(id: @shop.id).exists?
 
     track_page_view(shop: @shop)
 
