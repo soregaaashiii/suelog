@@ -3,7 +3,7 @@
 # Consume existing, reviewed memberships. Never infer or write classifications.
 class SeoAreaMaster
   def self.snapshot
-    Rails.cache.fetch("seo-area-master/v1", expires_in: 5.minutes) do
+    SeoSnapshotCache.fetch("seo-area-master/v1", expires_in: 5.minutes) do
       nodes = AreaNode.active.where(kind: %w[prefecture municipality major station detail]).order(:id).to_a.reject { |node| node.context["merged_into"].present? || node.legacy_key.to_s.start_with?("geo:", "market:") }
       ids = nodes.map(&:id)
       pairs = if ids.empty?
