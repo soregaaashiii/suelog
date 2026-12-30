@@ -63,7 +63,15 @@ class HomeController < ApplicationController
   FULLWIDTH_SPACE = "\u3000"
   ListingRankedShop = Struct.new(:attributes) do
     def id = attributes.fetch("id")
-    def [](key) = attributes[key.to_s]
+    def [](key)
+      key = key.to_s
+      if key == "created_at_sort" && !attributes.key?(key)
+        # The SQL text preserves the database timezone/format of the legacy key.
+        # Only actual boundary candidates need this suffix in recommended order.
+        attributes[key] = attributes["created_at_rank_text"].to_s[0, 19].delete("- :").to_i
+      end
+      attributes[key]
+    end
   end
 
   def index
@@ -585,7 +593,7 @@ end
       "shops.last_confirmed_on",
       *(@open_now_only ? ShopOpeningStatus::COLUMNS.map { |column| "shops.#{column}" } : []),
       "COALESCE(CAST(REPLACE(CAST(shops.last_confirmed_on AS VARCHAR), '-', '') AS INTEGER), 0) AS confirmed_on_sort",
-      "COALESCE(CAST(REPLACE(REPLACE(REPLACE(SUBSTR(CAST(shops.created_at AS VARCHAR), 1, 19), '-', ''), ' ', ''), ':', '') AS BIGINT), 0) AS created_at_sort"
+      "CAST(shops.created_at AS VARCHAR) AS created_at_rank_text"
     )
     review_statistics = PublicListingSignals.snapshot.fetch("reviews")
     records = Shop.connection.select_all(listing_ranking_sql(base, ranking_scope)).map do |row|
