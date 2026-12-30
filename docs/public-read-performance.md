@@ -26,3 +26,13 @@
 追加検証：従来の周辺・同ジャンル・人気候補とのID・順位・距離・方角・表示HTML比較を、座標なし・距離境界・候補なしを含む経路に拡張しています。固定fixtureのSQL採取は前回版のホーム4→3クエリ、店舗詳細10→9クエリです。店舗詳細の3リストが非空の場合、詳細取得の3クエリを1クエリへまとめられます。これらはローカルのSQL件数であり、本番応答時間の削減率を意味しません。
 
 本番の追加EXPLAINで、公開条件の重複したORが索引利用を妨げる経路も確認しました。既に承認済み店舗だけに限定されている地理条件では同じ公開条件を重ねません。条件未指定のおすすめ順は、互いに重ならない承認済み店舗と禁煙確認済み店舗をUNION ALLで読みます。最新通報による公開判定は既存スコープを再利用し、他の並び順・絞り込みは従来のSQLを維持します。公開状態と最新通報の即時変更、地理条件のSQLを追加検証しています。
+
+## Refresh-time request waits (2026-12-31)
+
+DNS/TCP/TLS measurements were about 0.1 seconds. The earlier 14.67-second response took 1.16 seconds inside Rails; missing connection-phase and proxy-arrival measurements prevent attribution of the remaining time to one component.
+
+`Server-Timing: app;dur=...` measures outer Rack time until response headers, excluding DNS/TLS and streaming delivery. Slow `[RequestWait]` logs record request ID, timing and Puma queue statistics, with optional unverified proxy timestamps. Missing, malformed, future or over-120-second timestamps remain unknown. No user IP, cookie, URL, parameters, DB query, external API or extra diagnostic thread is added.
+
+Snapshot publication formerly cleared memory, leaving the first visitor to decompress, deserialize and freeze the complete snapshot under a shared lock. The refresher now prepares the immutable generation before atomically replacing the file and memory pointer. Readers continue using the previous complete generation during preparation and keep their pinned generation throughout a request. Failed replacement retains prior memory and disk data. Refresh intervals, contents, visibility checks, boot loading and external file-change detection remain unchanged. This reduces request-thread occupation that can contribute to queueing; it does not guarantee elimination of network delays.
+
+Tests cover no decompression on the first read after publication, concurrent readers during blocked preparation, failed rename recovery, existing public/SEO pages and admin diagnostics. 49 tests / 442 assertions passed before deployment.
