@@ -11,7 +11,6 @@ class PublicListingSignals
     rows = SeoSnapshot.builder.public_rows
     access = Hash.new(0)
     reviews = {}
-    clicks = {}
     # Use the existing partial (created_at, shop_id) index. Shop-ID batches
     # can make PostgreSQL revisit the full history for every batch instead.
     ShopRecommendationScore::ACCESS_DAYS.times do |offset|
@@ -23,10 +22,11 @@ class PublicListingSignals
     end
     ids = rows.map { |row| row.fetch(:id) }
     access = access.slice(*ids)
-    ids.each_slice(SeoSnapshotSource::BATCH_SIZE) do |batch_ids|
-      # Bounded contiguous keys use the existing shop_id index without a huge
-      # IN list or a request-time join to the entire click history.
-      clicks.merge!(ShopClick.where(shop_id: batch_ids.min..batch_ids.max).group(:shop_id).count)
+    clicks = click_counts(ids)
+    # Empty approved-review tables must not issue one empty aggregation per
+    # public-shop batch. All review values still come from the refresh itself.
+    review_ids = Review.where(approved: true).exists? ? ids : []
+    review_ids.each_slice(SeoSnapshotSource::BATCH_SIZE) do |batch_ids|
       Review.where(shop_id: batch_ids, approved: true).group(:shop_id).pluck(
         :shop_id, Arel.sql("AVG(rating)"), Arel.sql("COUNT(*)"),
         Arel.sql("SUM(CASE WHEN rating >= 4 THEN 1 ELSE 0 END)"),
@@ -37,6 +37,30 @@ class PublicListingSignals
           "high_rating_count" => high.to_i, "comment_count" => comments.to_i, "latest_review_at" => latest }
       end
     end
-    { "total" => rows.size, "access" => access, "reviews" => reviews, "clicks" => clicks.slice(*ids) }
+    { "total" => rows.size, "access" => access, "reviews" => reviews, "clicks" => clicks }
+  end
+
+  def self.click_counts(ids, batch_size: 10_000)
+    return {} if ids.empty?
+    size = Integer(batch_size)
+    raise ArgumentError, "batch size must be positive" unless size.positive?
+    ceiling = ShopClick.maximum(:id)
+    return {} unless ceiling
+    cursor = nil
+    counts = Hash.new(0)
+    loop do
+      events = ShopClick.where("shop_clicks.id <= ?", ceiling)
+      events = events.where("shop_clicks.id > ?", cursor) if cursor
+      events = events.reorder(id: :asc).limit(size).select(:id, :shop_id)
+      # Bound by actual event rows, not gaps in IDs or number of public shops.
+      groups = ShopClick.unscoped.from("(#{events.to_sql}) counted_clicks").group("counted_clicks.shop_id").pluck(
+        Arel.sql("counted_clicks.shop_id"), Arel.sql("COUNT(*)"), Arel.sql("MAX(counted_clicks.id)")
+      )
+      break if groups.empty?
+      groups.each { |id, count, _last| counts[id.to_i] += count.to_i }
+      cursor = groups.map { |_id, _count, last| last.to_i }.max
+      break if cursor >= ceiling || groups.sum { |_id, count, _last| count.to_i } < size
+    end
+    counts.slice(*ids)
   end
 end
