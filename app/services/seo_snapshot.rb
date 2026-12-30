@@ -47,6 +47,8 @@ class SeoSnapshot
       return Thread.current[:seo_snapshot_read] if Thread.current[:seo_snapshot_read]
       signature = file_signature
       value = @load_lock.synchronize do
+        # A publisher can replace the file between the initial stat and this lock.
+        signature = file_signature if @generation.nil? || @signature != signature
         if @generation.nil? || @signature != signature
           begin
             loaded = Zlib::GzipReader.open(path) { |file| Marshal.load(file.read) }
@@ -136,12 +138,17 @@ class SeoSnapshot
         temp.fsync
         temp_path = temp.path
         temp.close
-        File.rename(temp_path, path)
+        # Prepare immutable data in the refresh thread, never in the first
+        # visitor after a refresh. Existing pinned readers keep their generation.
+        prepared = freeze_tree(generation)
+        @load_lock.synchronize do
+          File.rename(temp_path, path)
+          @generation, @signature = prepared, file_signature
+        end
       ensure
         temp.close! if temp
       end
       File.unlink(dirty_path) if dirty_path.exist? && dirty_path.mtime <= generation.fetch("source_started_at")
-      @load_lock.synchronize { @generation = @signature = nil }
       Rails.logger.info("[SeoSnapshot] published shops=#{generation.fetch('source_shop_count')} sections=#{generation.fetch('sections').size} seconds=#{(generation.fetch('built_at') - generation.fetch('source_started_at')).round(2)}")
     end
 
