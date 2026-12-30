@@ -74,7 +74,14 @@ class Admin::SeoPagesController < Admin::BaseController
   end
 
   def load_editor
-    @row = SeoPageCatalog.new.rows.find { |row| row.fetch(:path) == params[:page_path] }
+    path = params[:page_path].to_s
+    @row = SeoPageCatalog.new.rows.find { |row| row.fetch(:path) == path }
+    if !@row && LegacySeoPages.new.definition(path)
+      entry = LegacySeoPages.new.definition(path)
+      state = LegacySeoPages.new.decision(entry)
+      @row = { path: path, url: PublicSitemap::HOST + path, label: entry[:label], count: state[:count],
+        status: state[:count].zero? ? "not_found" : (state[:published] ? "index" : "noindex"), reason: state[:reason] }
+    end
     raise ActiveRecord::RecordNotFound unless @row
     definition = GeographicPageMetadata.definition(@row.fetch(:path))
     @generated = GeographicPageMetadata.generated(**definition, count: @row.fetch(:count))

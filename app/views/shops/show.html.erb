@@ -306,6 +306,8 @@
     <% photo_url = url_for(@shop.menu_photos.first) rescue nil %>
   <% end %>
 
+  <% content_for :og_image, photo_url if photo_url.present? %>
+
   <% restaurant_structured_data = {
     "@context": "https://schema.org",
     "@type": "Restaurant",

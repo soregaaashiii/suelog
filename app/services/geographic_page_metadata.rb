@@ -3,6 +3,8 @@
 # One generator for the public pages and their admin defaults.
 class GeographicPageMetadata
   def self.definition(path)
+    legacy = LegacySeoPages.new.definition(path)
+    return { legacy: legacy } if legacy
     discovery = ShopDiscoveryPages.new.definition(path)
     return { discovery: discovery } if discovery
     match = path.to_s.match(%r{\A/(areas|stations)/([a-z0-9-]+)(?:/(genre|smoking)/([a-z0-9-]+))?\z})
@@ -15,7 +17,8 @@ class GeographicPageMetadata
     { entry: entry, facet: facet }
   end
 
-  def self.generated(entry: nil, facet: nil, discovery: nil, count:)
+  def self.generated(entry: nil, facet: nil, discovery: nil, legacy: nil, count:)
+    return LegacySeoPages.new.metadata(legacy, count: count) if legacy
     return ShopDiscoveryPages.new.metadata(discovery) if discovery
     context = entry.fetch("kind") == "station" ? "#{entry.fetch('label')}周辺" : entry.fetch("label")
     heading = if facet && facet.fetch("slug") == "paper"

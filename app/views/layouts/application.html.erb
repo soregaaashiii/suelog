@@ -3,24 +3,9 @@
 <head>
   <% page_title = content_for?(:title) ? yield(:title) : "吸えログ｜大阪で喫煙できる飲食店検索（梅田・難波）" %>
   <% page_description = content_for?(:meta_description) ? yield(:meta_description) : "大阪で喫煙できる飲食店を探せる吸えログ。席で喫煙可・喫煙所あり・加熱式のみなどの情報を掲載しています。" %>
-  <% page_url = content_for?(:canonical_url) ? yield(:canonical_url) : request.original_url %>
-
-  <% station_route_page = request.path_parameters[:station].present? %>
-  <% genre_route_page = request.path_parameters[:genre].present? %>
-  <% smoking_route_page = request.path_parameters[:smoking_area].present? %>
-
-  <% noindex_params_present =
-    @seo_noindex || params[:area_id].present? || params[:genre_id].present? ||
-    params[:open_now_only].present? || params[:open_now].present? ||
-    params[:q].present? ||
-    (params[:station].present? && !station_route_page) ||
-    (params[:genre].present? && !genre_route_page) ||
-    (params[:smoking_area].present? && !smoking_route_page) ||
-    params[:smoking_type].present? ||
-    params[:needs_review].present? ||
-    params[:sort].present? ||
-    params[:page].present? ||
-    params[:per].present? %>
+  <% base_page_url = content_for?(:canonical_url) ? yield(:canonical_url).strip : request.base_url + request.path %>
+  <% page_url = public_canonical_url(base_page_url) %>
+  <% noindex_params_present = public_seo_noindex? %>
 
   <title><%= page_title %></title>
   <meta name="description" content="<%= page_description %>">
@@ -34,13 +19,16 @@
   <meta name="format-detection" content="telephone=no">
   <link rel="canonical" href="<%= page_url %>">
 
-  <meta property="og:type" content="website">
+  <meta property="og:type" content="<%= controller_name == "articles" && action_name == "show" ? "article" : "website" %>">
   <meta property="og:locale" content="ja_JP">
   <meta property="og:site_name" content="吸えログ in大阪">
   <meta property="og:title" content="<%= page_title %>">
   <meta property="og:description" content="<%= page_description %>">
   <meta property="og:url" content="<%= page_url %>">
+  <% share_image = content_for?(:og_image) ? yield(:og_image).strip : image_url("refine/hero-izakaya.jpg") %>
+  <meta property="og:image" content="<%= share_image %>">
 
+  <meta name="twitter:image" content="<%= share_image %>">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="<%= page_title %>">
   <meta name="twitter:description" content="<%= page_description %>">

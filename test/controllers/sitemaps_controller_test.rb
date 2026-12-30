@@ -79,7 +79,7 @@ class SitemapsControllerTest < ActionDispatch::IntegrationTest
     get "/sitemaps/pages.xml"
     assert_response :success
     assert_includes locations, "https://suelog.jp/articles"
-    assert_includes locations, "https://suelog.jp/umeda/genre/cafe"
+    assert_not_includes locations, "https://suelog.jp/umeda/genre/cafe", "empty legacy pages are excluded"
     assert_equal locations.uniq, locations
     assert locations.none? { |url| url.include?("?") || url.end_with?("/new", "/contact") }
     assert document.xpath("//s:lastmod", namespaces).empty?

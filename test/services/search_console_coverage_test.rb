@@ -16,7 +16,7 @@ class SearchConsoleCoverageTest < ActiveSupport::TestCase
     expected = paths.values_at(0, 2, 4, 5)
     assert_equal expected.sort, report.page_metrics.pluck(:path).sort
     rows = SearchConsolePageCatalog.new(report: report).rows
-    assert_equal expected.sort, rows.select { |row| row[:editable] == false }.map { |row| row[:path] }.sort
+    assert_equal expected.sort, rows.select { |row| %w[shop article legacy main].include?(row[:kind]) }.map { |row| row[:path] }.sort
     assert_equal 1, rows.find { |row| row[:path] == "/shops/#{shop.id}" }[:count]
     assert SearchConsolePageCatalog.new.rows.none? { |row| row[:kind] == "shop" }
   end

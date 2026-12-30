@@ -33,6 +33,7 @@ class GeographiesControllerTest < ActionDispatch::IntegrationTest
 
   test "hub and sitemap link only to eligible pages and legacy URLs stay intact" do
     seed_shops(10)
+    seed_shops(10, address: "大阪府大阪市北区梅田1-1", nearest_station: "大阪駅から100m", prefix: "旧地域")
     seed_shops(2, address: "大阪府豊中市庄内1-1", nearest_station: "庄内駅から100m", prefix: "少数")
     get "/areas", headers: UA
     assert_response :success

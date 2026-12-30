@@ -13,6 +13,8 @@ meta_description =
   end
 %>
 <% content_for :meta_description, meta_description %>
+<% content_for :canonical_url, article_url(@article) %>
+<% content_for :og_image, url_for(@article.eyecatch) if @article.eyecatch.attached? %>
 
 <%
 raw_article_body = @article_body_source = @article.body.to_s
