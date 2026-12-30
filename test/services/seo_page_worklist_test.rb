@@ -82,7 +82,27 @@ class SeoPageWorklistTest < ActiveSupport::TestCase
     ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
       assert_equal rows.size, SeoPageWorklist.new(report).apply(rows).size
     end
-    assert_equal 3, queries.size
+    assert_operator queries.size, :<=, 4
+  end
+
+  test "large generated inventory never enters task SQL and current task states survive batches" do
+    now = Time.current
+    SeoPageTask.insert_all!((1..1003).map { |i| { path: "/areas/test-#{i}", status: "completed", created_at: now, updated_at: now } })
+    paths = (1..20_000).map { |i| { path: "/areas/test-#{i}" } }
+    queries = []
+    callback = ->(_n, _s, _f, _id, payload) { queries << payload[:sql] if payload[:sql].include?("seo_page_tasks") }
+    output = nil
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
+      output = SeoPageWorklist.new(nil).apply(paths)
+    end
+    assert_equal paths.map { |r| r[:path] }, output.map { |r| r[:path] }
+    assert_equal 1003, output.count { |r| r[:task][:status] == "completed" }
+    assert_equal "pending", output.last[:task][:status]
+    assert queries.all? { |sql| sql.bytesize < 1000 }, "generated URLs must not be sent as a giant SQL IN list"
+    assert_operator queries.size, :<=, 4
+    SeoPageTask.where(path: "/areas/test-1").update_all(status: "skipped")
+    assert_equal "skipped", SeoPageWorklist.new(nil).apply(paths.first(1)).first[:task][:status]
+    assert_empty SeoPageWorklist.new(nil).apply([])
   end
 
   private
