@@ -576,37 +576,48 @@ end
     base = base.where("shops.last_confirmed_on IS NULL OR shops.last_confirmed_on < ?", cutoff)
   end
 
-  ranking_scope = base
-    .left_joins(:reviews)
-    .select(
-      "shops.id",
-      "CASE WHEN shops.on_hold THEN 1 ELSE 0 END AS non_smoking_priority",
-      "shops.last_confirmed_on",
-      "shops.opening_hours_json",
-      "shops.opening_hours_text",
-      "shops.holiday_hours_text",
+  if SeoSnapshot.strict?
+    ranking_scope = base.select(
+      "shops.id", "CASE WHEN shops.on_hold THEN 1 ELSE 0 END AS non_smoking_priority",
+      "shops.last_confirmed_on", "shops.opening_hours_json", "shops.opening_hours_text", "shops.holiday_hours_text",
       "COALESCE(CAST(REPLACE(CAST(shops.last_confirmed_on AS VARCHAR), '-', '') AS INTEGER), 0) AS confirmed_on_sort",
-      "COALESCE(CAST(REPLACE(REPLACE(REPLACE(SUBSTR(CAST(shops.created_at AS VARCHAR), 1, 19), '-', ''), ' ', ''), ':', '') AS BIGINT), 0) AS created_at_sort",
-      "COALESCE(AVG(CASE WHEN reviews.approved THEN reviews.rating END), 0) AS avg_rating",
-      "COALESCE(SUM(CASE WHEN reviews.approved THEN 1 ELSE 0 END), 0) AS reviews_count",
-      "COALESCE(SUM(CASE WHEN reviews.approved AND reviews.rating >= 4 THEN 1 ELSE 0 END), 0) AS high_rating_count",
-      "COALESCE(SUM(CASE WHEN reviews.approved AND TRIM(COALESCE(reviews.comment, '')) <> '' THEN 1 ELSE 0 END), 0) AS comment_count",
-      "MAX(CASE WHEN reviews.approved THEN reviews.created_at END) AS latest_review_at"
+      "COALESCE(CAST(REPLACE(REPLACE(REPLACE(SUBSTR(CAST(shops.created_at AS VARCHAR), 1, 19), '-', ''), ' ', ''), ':', '') AS BIGINT), 0) AS created_at_sort"
     )
-    .group("shops.id")
-
-  # Rank scalar rows first. Opening status cannot promote a row ahead of a
-  # better leading key, so only the page prefix (including ties) needs evaluation.
+    review_statistics = PublicListingSignals.snapshot.fetch("reviews")
+    records = Shop.connection.select_all(ranking_scope.to_sql).map do |row|
+      ListingRankedShop.new(row.merge(review_statistics.fetch(row.fetch("id"), {})))
+    end
+  else
+    ranking_scope = base
+      .left_joins(:reviews)
+      .select(
+        "shops.id",
+        "CASE WHEN shops.on_hold THEN 1 ELSE 0 END AS non_smoking_priority",
+        "shops.last_confirmed_on",
+        "shops.opening_hours_json",
+        "shops.opening_hours_text",
+        "shops.holiday_hours_text",
+        "COALESCE(CAST(REPLACE(CAST(shops.last_confirmed_on AS VARCHAR), '-', '') AS INTEGER), 0) AS confirmed_on_sort",
+        "COALESCE(CAST(REPLACE(REPLACE(REPLACE(SUBSTR(CAST(shops.created_at AS VARCHAR), 1, 19), '-', ''), ' ', ''), ':', '') AS BIGINT), 0) AS created_at_sort",
+        "COALESCE(AVG(CASE WHEN reviews.approved THEN reviews.rating END), 0) AS avg_rating",
+        "COALESCE(SUM(CASE WHEN reviews.approved THEN 1 ELSE 0 END), 0) AS reviews_count",
+        "COALESCE(SUM(CASE WHEN reviews.approved AND reviews.rating >= 4 THEN 1 ELSE 0 END), 0) AS high_rating_count",
+        "COALESCE(SUM(CASE WHEN reviews.approved AND TRIM(COALESCE(reviews.comment, '')) <> '' THEN 1 ELSE 0 END), 0) AS comment_count",
+        "MAX(CASE WHEN reviews.approved THEN reviews.created_at END) AS latest_review_at"
+      )
+      .group("shops.id")
+  
+    records = Shop.connection.select_all(ranking_scope.to_sql).map { |row| ListingRankedShop.new(row) }
+  end
   opening_status = ShopOpeningStatus.new
   open_now_map = {}
-  records = Shop.connection.select_all(ranking_scope.to_sql).map { |row| ListingRankedShop.new(row) }
   if @open_now_only
     records.select! do |shop|
       open_now_map[shop.id] = opening_status.for_row(shop.attributes)
     end
   end
   recommendation = ShopRecommendationScore.new(base.select(:id)) if @current_sort == "recommended" && records.any?
-  @total_shops_count = Shop.public_listing.count
+  @total_shops_count = SeoSnapshot.strict? ? PublicListingSignals.snapshot.fetch("total") : Shop.public_listing.count
   @shops_count = records.size
   if @is_area_page && (legacy_entry = LegacySeoPages.new.definition(request.path))
     legacy = LegacySeoPages.new

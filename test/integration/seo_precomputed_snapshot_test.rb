@@ -81,6 +81,28 @@ class SeoPrecomputedSnapshotTest < ActionDispatch::IntegrationTest
     assert_select ".shop-card__titleLink[href='/shops/#{shop.id}']", count: 0
   end
 
+  test "public recommendation reads prepared scores without access or review aggregation" do
+    shop = Shop.approved.find_by!(genre: "居酒屋", smoking_type: 0)
+    PageView.create!(shop: shop, path: "/shops/#{shop.id}", is_bot: false)
+    PageView.create!(shop: shop, path: "/shops/#{shop.id}", is_bot: true)
+    SeoSnapshot.refresh!(required: true)
+    Thread.current[:seo_snapshot_strict] = true
+    SeoSnapshot.clear_memory!
+    queries = []
+    record = ->(_name, _start, _finish, _id, payload) { queries << payload[:sql] }
+    ActiveSupport::Notifications.subscribed(record, "sql.active_record") do
+      SeoSnapshot.pinned do
+        assert_equal 1, ShopRecommendationScore.new(Shop.public_listing.select(:id)).for(shop)
+        assert_equal 30, PublicListingSignals.snapshot.fetch("total")
+      end
+      get "/areas/suita/genre/izakaya/smoking/paper"
+      assert_response :success
+    end
+    refute queries.any? { |sql| sql.match?(/SELECT.*(?:COUNT|AVG|SUM).*FROM ["`]?page_views/i) }
+    refute queries.any? { |sql| sql.match?(/LEFT.*JOIN ["`]?reviews/i) }
+    refute queries.any? { |sql| sql.match?(/SELECT COUNT\(\*\) FROM ["`]?shops/i) }
+  end
+
   test "missing artifact returns retryable 503 without generating an empty or full inventory" do
     Thread.current[:seo_snapshot_strict] = true
     queries = []
