@@ -17,7 +17,7 @@
       <li>比較する場合は、同じ検索条件・同じ日数の前の期間を、別の通常CSVとして書き出してください。日付比較付きCSVは使いません。</li>
       <li>それぞれのCSVの期間と、検索タイプ・国・デバイス・ページなどの検索条件を下に入力してください。期間や条件はCSVから自動判別できません。</li>
     </ol>
-    <p class="admin-seo__note">日本語・英語の5列（ページ、クリック数、表示回数、CTR、掲載順位）、UTF-8形式、各5MB以下に対応します。https://suelog.jp の一覧候補と完全に一致する基本URLだけを保存します。クエリ付きURL、店舗・記事、別ホストなどは対象外として数えます。<%= link_to "Googleのエクスポート仕様", "https://support.google.com/webmasters/answer/12919797?hl=ja", target: "_blank", rel: "noopener noreferrer" %></p>
+    <p class="admin-seo__note">日本語・英語の5列（ページ、クリック数、表示回数、CTR、掲載順位）、UTF-8形式、各5MB以下に対応します。https://suelog.jp の専用SEOページ・主要ページ・従来ページ・公開店舗・公開記事の基本URLを保存します。クエリ付きURL、未公開ページ、別ホストは対象外として数えます。<%= link_to "Googleのエクスポート仕様", "https://support.google.com/webmasters/answer/12919797?hl=ja", target: "_blank", rel: "noopener noreferrer" %></p>
     <% if @import_error %><p class="admin-seo__importError" role="alert"><%= @import_error %> ファイルを選び直して取り込んでください。</p><% end %>
     <% values = @import_values || {} %>
     <%= form_with url: admin_import_seo_pages_path, scope: :search_console_import, method: :post, multipart: true, class: "admin-seo__importForm" do |form| %>
@@ -32,6 +32,11 @@
         <div><%= form.label :previous_end, "比較期間の終了日" %><%= form.date_field :previous_end, value: values["previous_end"] %></div>
       </fieldset>
       <div><%= form.label :search_context, "検索条件メモ（比較する場合は両期間で同じ条件）" %><%= form.text_area :search_context, value: values["search_context"], required: true, maxlength: 500, rows: 2, placeholder: "例：検索タイプ=ウェブ、国・デバイス=すべて、ページ=/areas/・/stations/、クエリ指定なし" %></div>
+      <fieldset><legend>検索クエリのCSV（任意）</legend>
+        <p>クエリCSVは5列、ページとクエリの両方があるCSVは6列に対応します。ページCSVと同じ期間・国・デバイス等の条件で取得してください。</p>
+        <div><%= form.label :current_queries_file, "対象期間のクエリCSV" %><%= form.file_field :current_queries_file, accept: ".csv,text/csv" %></div>
+        <div><%= form.label :previous_queries_file, "比較期間のクエリCSV" %><%= form.file_field :previous_queries_file, accept: ".csv,text/csv" %></div>
+      </fieldset>
       <div class="admin-seo__actions"><%= form.submit "検索実績を取り込む", data: { turbo_submits_with: "取り込み中…" } %></div>
     <% end %>
   </details>

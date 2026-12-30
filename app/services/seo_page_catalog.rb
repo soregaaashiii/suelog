@@ -4,9 +4,10 @@
 # as navigation and sitemaps; it never probes every URL or loads shop objects.
 class SeoPageCatalog
   HOST = PublicSitemap::HOST
-  KINDS = { "region" => "地域", "station" => "駅", "genre" => "ジャンル別", "smoking" => "喫煙条件別", "equipment" => "設備別", "hours" => "営業時間別", "budget" => "予算別", "chain" => "チェーン別" }.freeze
+  KINDS = { "shop" => "店舗詳細", "article" => "記事", "legacy" => "従来の地域・駅", "main" => "主要ページ", "region" => "地域", "station" => "駅", "genre" => "ジャンル別", "smoking" => "喫煙条件別", "equipment" => "設備別", "hours" => "営業時間別", "budget" => "予算別", "chain" => "チェーン別" }.freeze
   STATUSES = { "index" => "index対象", "noindex" => "noindex", "not_found" => "404対象" }.freeze
   REASONS = {
+    "public_page" => "公開ページの実績",
     "eligible" => "掲載基準を満たす",
     "no_shops" => "掲載店舗なし",
     "insufficient_shops" => "店舗数が基準未満",
@@ -14,6 +15,7 @@ class SeoPageCatalog
     "duplicate" => "同じ店舗集合のページあり"
   }.freeze
   REASON_DETAILS = {
+    "public_page" => "選択したCSVに含まれる公開ページです。Googleの登録状況を示すものではありません。",
     "eligible" => "内部リンク・サイトマップへの掲載対象です。",
     "no_shops" => "掲載店舗が0件のため、ページは404になります。",
     "insufficient_shops" => "掲載店舗が#{GeographicDirectory::MIN_SHOPS}件未満のため、内部リンク・サイトマップの対象外です。",
@@ -56,9 +58,9 @@ class SeoPageCatalog
     end
     filtered.sort_by do |row|
       case sort
-      when "shops_asc" then [row[:count], row[:path]]
+      when "shops_asc" then [row[:count].to_i, row[:path]]
       when "url" then [row[:path]]
-      else [-row[:count], row[:path]]
+      else [-row[:count].to_i, row[:path]]
       end
     end
   end

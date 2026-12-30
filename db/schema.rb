@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_16_020000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_010000) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -659,6 +659,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_020000) do
     t.index ["search_console_import_id"], name: "index_search_console_page_metrics_on_search_console_import_id"
   end
 
+  create_table "search_console_query_metrics", force: :cascade do |t|
+    t.bigint "clicks", null: false
+    t.datetime "created_at", null: false
+    t.bigint "impressions", null: false
+    t.string "path", limit: 512
+    t.integer "period", null: false
+    t.decimal "position", precision: 12, scale: 4
+    t.string "query", limit: 2000, null: false
+    t.integer "search_console_import_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["search_console_import_id", "period"], name: "idx_gsc_queries_report_period"
+    t.index ["search_console_import_id"], name: "index_search_console_query_metrics_on_search_console_import_id"
+  end
+
   create_table "seo_page_revisions", force: :cascade do |t|
     t.json "after_values", default: {}, null: false
     t.json "before_values", default: {}, null: false
@@ -947,6 +961,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_16_020000) do
   add_foreign_key "review_reports", "reviews"
   add_foreign_key "reviews", "shops"
   add_foreign_key "search_console_page_metrics", "search_console_imports"
+  add_foreign_key "search_console_query_metrics", "search_console_imports"
   add_foreign_key "seo_page_revisions", "seo_page_settings"
   add_foreign_key "shop_area_memberships", "area_nodes"
   add_foreign_key "shop_area_memberships", "shops"

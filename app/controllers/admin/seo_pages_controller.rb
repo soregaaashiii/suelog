@@ -10,7 +10,9 @@ class Admin::SeoPagesController < Admin::BaseController
   def import_csv
     @import_values = import_attributes.to_h
     report = SearchConsoleCsvImporter.new(current_file: params.dig(:search_console_import, :current_file),
-      previous_file: params.dig(:search_console_import, :previous_file), attributes: @import_values).call
+      previous_file: params.dig(:search_console_import, :previous_file),
+      current_queries_file: params.dig(:search_console_import, :current_queries_file),
+      previous_queries_file: params.dig(:search_console_import, :previous_queries_file), attributes: @import_values).call
     redirect_to admin_seo_pages_path(import_id: report.id), status: :see_other,
       flash: { admin_notice: "検索実績を取り込みました。対象期間 #{report.statistics.dig('current', 'matched')}ページが一致しました。" }
   rescue SearchConsoleCsvImporter::InvalidCsv => e
@@ -86,10 +88,11 @@ class Admin::SeoPagesController < Admin::BaseController
   end
 
   def load_inventory
-    @catalog = SeoPageCatalog.new
     @reports = SearchConsoleImport.order(id: :desc).limit(20).to_a
     @report = params[:import_id].present? ? SearchConsoleImport.find(params[:import_id]) : @reports.first
     @reports.unshift(@report) if @report && !@reports.include?(@report)
+    @catalog = SearchConsolePageCatalog.new(report: @report)
+    @query_opportunities = SearchConsoleQueryOpportunities.new(@report, catalog: @catalog).call if @report
     @query = params[:q].to_s.strip.first(100)
     @kind = SeoPageCatalog::KINDS.key?(params[:kind]) ? params[:kind] : ""
     @status = SeoPageCatalog::STATUSES.key?(params[:status]) ? params[:status] : ""

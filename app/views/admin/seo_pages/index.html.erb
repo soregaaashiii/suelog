@@ -1,9 +1,10 @@
 <section class="admin-seo" aria-labelledby="seo-pages-title">
   <h1 id="seo-pages-title">SEOページ一覧</h1>
   <p>地域・駅と、そのジャンル別・喫煙条件別ページの掲載状況です。店舗数と判定は最大5分のキャッシュを使用します。</p>
-  <p class="admin-seo__note">「index対象」はサイト側の設定であり、Googleへのインデックス登録状況ではありません。追加の検索条件・並べ替え・ページ送りがない基本URLを表示しています。梅田・難波の従来ページ、店舗詳細、記事はこの一覧の対象外です。</p>
+  <p class="admin-seo__note">「index対象」はサイト側の設定であり、Googleへのインデックス登録状況ではありません。全候補の件数は専用SEO候補と選択したCSV内の公開URLの合計です。追加の検索条件・並べ替え・ページ送りがない基本URLを表示しています。店舗詳細・記事・従来ページは、選択したCSVに含まれる公開URLを追加表示します。</p>
 
   <%= render "search_console" %>
+  <%= render "query_opportunities" if @report %>
 
   <% if @report %>
     <nav class="admin-seo__candidateLinks" aria-label="改善候補を選ぶ">
@@ -69,6 +70,7 @@
                 <% else %>
                   <%= link_to row.fetch(:url), row.fetch(:url), target: "_blank", rel: "noopener noreferrer", class: "admin-seo__url" %>
                 <% end %>
+                <% unless row[:editable] == false %>
                 <div class="admin-seo__task">
                   <strong><%= SeoPageTask::STATUSES.fetch(row[:task][:status]) %></strong>
                   <% if row[:task][:handled_on] %><small>対応日：<%= row[:task][:handled_on] %></small><% end %>
@@ -80,9 +82,12 @@
                   <% setting = @page_settings[row.fetch(:path)] %>
                   <small><%= setting && setting[:customized] ? "個別設定あり" : "自動生成" %><% if setting %><br>設定変更：<%= setting[:updated_at].strftime("%Y/%m/%d %H:%M:%S") %><% end %></small>
                 </div>
+                <% else %>
+                  <% if (edit_path = seo_record_edit_path(row)) %><div><%= link_to "元の管理画面で編集", edit_path %></div><% end %>
+                <% end %>
               </th>
               <td><%= SeoPageCatalog::KINDS.fetch(row.fetch(:kind)) %><% if %w[genre smoking].include?(row.fetch(:kind)) && %w[region station].include?(row.fetch(:geography_kind)) %><small><%= SeoPageCatalog::KINDS.fetch(row.fetch(:geography_kind)) %>別</small><% end %></td>
-              <td class="admin-seo__count"><strong><%= number_with_delimiter row.fetch(:count) %></strong><% if %w[genre smoking].include?(row.fetch(:kind)) %><small>親 <%= number_with_delimiter row.fetch(:parent_count) %>件</small><% end %></td>
+              <td class="admin-seo__count"><strong><%= row[:count].nil? ? "—" : number_with_delimiter(row[:count]) %></strong><% if %w[genre smoking].include?(row.fetch(:kind)) %><small>親 <%= number_with_delimiter row.fetch(:parent_count) %>件</small><% end %></td>
               <%= render "performance_cells", row: row if @report %>
               <td><span class="admin-seo__badge admin-seo__badge--<%= row.fetch(:status) %>"><%= SeoPageCatalog::STATUSES.fetch(row.fetch(:status)) %></span></td>
               <td><strong><%= SeoPageCatalog::REASONS.fetch(row.fetch(:reason)) %></strong><small><%= SeoPageCatalog::REASON_DETAILS.fetch(row.fetch(:reason)) %></small></td>

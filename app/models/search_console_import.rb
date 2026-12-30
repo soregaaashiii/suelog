@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class SearchConsoleImport < ApplicationRecord
+  has_many :query_metrics, class_name: "SearchConsoleQueryMetric", dependent: :delete_all
   has_many :page_metrics, class_name: "SearchConsolePageMetric", dependent: :delete_all
   validates :period_start, :period_end, :current_filename, :search_context, presence: true
   validates :search_context, length: { maximum: 500 }
