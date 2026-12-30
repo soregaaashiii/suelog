@@ -57,7 +57,7 @@ class ShopDiscoveryPages
   end
 
   def snapshot
-    @snapshot ||= Rails.cache.fetch([CACHE_KEY, Digest::SHA256.hexdigest(definitions.to_json)], expires_in: 5.minutes) do
+    @snapshot ||= SeoSnapshot.fetch(:discovery) do
       result = definitions.to_h { |entry| [entry[:path], []] }
       @directory.source_rows.each do |row|
         id = row.fetch(:id)
@@ -85,7 +85,7 @@ class ShopDiscoveryPages
   end
 
   def decisions
-    @decisions ||= begin
+    @decisions ||= SeoSnapshot.fetch(:discovery_decisions) do
       seen = {}
       definitions.sort_by { |entry| [entry[:base].nil? ? 0 : 1, entry[:path]] }.to_h do |entry|
         count = ids(entry).size

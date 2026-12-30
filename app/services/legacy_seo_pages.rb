@@ -19,13 +19,12 @@ class LegacySeoPages
   def definition(path) = definitions.find { |entry| entry[:path] == path }
 
   def snapshot
-    @snapshot ||= Rails.cache.fetch("legacy-seo-pages/v1", expires_in: 5.minutes) do
+    @snapshot ||= SeoSnapshot.fetch(:legacy) do
       result = definitions.to_h { |entry| [entry[:path], []] }
       groups = definitions.group_by { |entry| entry[:market] }
-      Shop.public_listing.reorder(nil).pluck(*COLUMNS).each do |values|
-        row = COLUMNS.zip(values).to_h
+      SeoSnapshot.builder.public_rows.each do |row|
         location = [row[:area], row[:address], row[:nearest_station]].map(&:to_s)
-        genres = ShopGenreFilter.tokens(row[:genre], row[:genre_other])
+        genres = row[:seo_genre_tokens] || ShopGenreFilter.tokens(row[:genre], row[:genre_other])
         station_text = row[:keyword_station_text] || ShopKeywordSearch.document([row[:nearest_station]])
         groups.each_value do |entries|
           next unless location.any? { |value| value.include?(entries.first[:market_label]) }

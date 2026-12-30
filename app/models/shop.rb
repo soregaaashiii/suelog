@@ -2,6 +2,8 @@
 # frozen_string_literal: true
 
 class Shop < ApplicationRecord
+  after_commit { SeoSnapshot.mark_dirty }
+
   include SmokingConditionSchedules
   attr_accessor :defer_aicoo_activity_delivery, :skip_geocoding_for_url_update
 

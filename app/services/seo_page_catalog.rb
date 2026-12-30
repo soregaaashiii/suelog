@@ -29,7 +29,11 @@ class SeoPageCatalog
   end
 
   def rows
-    @rows ||= %w[region station].flat_map do |kind|
+    @rows ||= SeoSnapshot.fetch(:catalog_rows) { build_rows }
+  end
+
+  def build_rows
+    %w[region station].flat_map do |kind|
       config = kind == "region" ? @directory.regions : @directory.stations
       config.keys.flat_map do |slug|
         entry = @directory.definition(kind, slug)

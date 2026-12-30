@@ -62,7 +62,8 @@ class SeoPageCatalogTest < ActiveSupport::TestCase
       assert_equal urls.sort, urls
       assert @catalog.counts.fetch("total").positive?
     end
-    assert_equal 1, queries.length
+    # One bounded batch: the ID cursor plus the shared scalar projection.
+    assert_equal 2, queries.length
     assert_no_match(/SELECT\s+\*/, queries.first)
   end
 

@@ -15,4 +15,8 @@ pidfile ENV.fetch("PIDFILE", "tmp/pids/server.pid")
 workers 0
 
 plugin :tmp_restart
-after_booted { ProductAds::Scheduler.start }
+after_booted do
+  ProductAds::Scheduler.start
+  SeoSnapshot.pinned { SeoSnapshot.read } if Rails.env.production?
+  SeoSnapshotScheduler.start
+end

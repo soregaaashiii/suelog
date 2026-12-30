@@ -3,17 +3,10 @@
 # Consume existing, reviewed memberships. Never infer or write classifications.
 class SeoAreaMaster
   def self.snapshot
-    SeoSnapshotCache.fetch("seo-area-master/v1", expires_in: 5.minutes) do
+    SeoSnapshot.fetch(:area_master) do
       nodes = AreaNode.active.where(kind: %w[prefecture municipality major station detail]).order(:id).to_a.reject { |node| node.context["merged_into"].present? || node.legacy_key.to_s.start_with?("geo:", "market:") }
       ids = nodes.map(&:id)
-      pairs = if ids.empty?
-        []
-      else
-        ShopAreaMembership.joins("INNER JOIN area_closures ON area_closures.descendant_id = shop_area_memberships.area_node_id")
-          .where(area_closures: { ancestor_id: ids }).where(shop_id: Shop.approved.select(:id))
-          .distinct.pluck("area_closures.ancestor_id", :shop_id)
-      end
-      memberships = pairs.group_by(&:first).transform_values { |items| items.map(&:last) }
+      memberships = SeoSnapshot.builder.memberships(ShopAreaMembership, :area_node_id, AreaClosure, ids)
       nodes.filter_map do |node|
         shops = memberships[node.id]
         next if shops.blank?

@@ -1,4 +1,6 @@
 class GenreNode < ApplicationRecord
+  after_commit { SeoSnapshot.mark_dirty }
+
   has_many :genre_aliases, dependent: :delete_all
   has_many :parent_links, class_name: "GenreLink", foreign_key: :child_id, dependent: :delete_all
   has_many :parents, through: :parent_links, source: :parent

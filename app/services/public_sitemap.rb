@@ -10,13 +10,12 @@ class PublicSitemap
   CACHE_TTL = 5.minutes
 
   def index
-    cached("index") do
+    SeoSnapshot.fetch(:sitemap_index) do
       paths = ["/sitemaps/pages.xml"]
       paths << "/sitemaps/geographic-facets.xml" if GeographicFacets.new.all_published.any?
-      { "shops" => Shop.public_listing, "articles" => Article.published }.each do |kind, scope|
-        scope.reorder(nil).pluck(:id).map { |id| id / BUCKET_SIZE }.uniq.sort.each do |bucket|
-          paths << "/sitemaps/#{kind}/#{bucket}.xml"
-        end
+      source = SeoSnapshot.builder
+      { "shops" => source.public_rows.map { |row| row.fetch(:id) }, "articles" => ArticlePageLinks.new.send(:references).keys }.each do |kind, ids|
+        ids.map { |id| id / BUCKET_SIZE }.uniq.sort.each { |bucket| paths << "/sitemaps/#{kind}/#{bucket}.xml" }
       end
       Nokogiri::XML::Builder.new(encoding: "UTF-8") do |xml|
         xml.sitemapindex(xmlns: NAMESPACE) do
@@ -27,7 +26,7 @@ class PublicSitemap
   end
 
   def pages
-    cached("pages") do
+    SeoSnapshot.fetch(:sitemap_pages) do
       paths = [root_path, map_path, articles_path, terms_path, privacy_path]
       paths.concat(LegacySeoPages.new.published.map { |entry| entry[:path] })
       directory = GeographicDirectory.new
@@ -41,7 +40,7 @@ class PublicSitemap
   end
 
   def facets
-    cached("geographic-facets") do
+    SeoSnapshot.fetch(:sitemap_facets) do
       facets = GeographicFacets.new
       urlset(facets.all_published.map { |entry, facet| [facets.path(entry, facet), nil] })
     end

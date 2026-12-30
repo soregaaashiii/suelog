@@ -27,14 +27,14 @@ class GeographicDirectory
     @source_rows ||= begin
       genre_keys = Hash.new { |hash, key| hash[key] = [] }
       SeoGenreMaster.snapshot.each { |slug, config| config.fetch("ids").each { |id| genre_keys[id] << "genre/#{slug}" } }
-      Shop.approved.reorder(nil).pluck(:id, *ShopDiscoveryConditions::COLUMNS).map do |id, *values|
-        ShopDiscoveryConditions::COLUMNS.zip(values).to_h.merge(id: id, seo_genre_keys: genre_keys[id])
-      end
+      raise SeoSnapshot::Unavailable, "source rows are build-only" if SeoSnapshot.strict? && !SeoSnapshot.builder
+      source = SeoSnapshot.builder || SeoSnapshotSource.new
+      source.approved_rows.map { |row| row.merge(seo_genre_keys: genre_keys[row.fetch(:id)]) }
     end
   end
 
   def statistics
-    @statistics ||= SeoSnapshotCache.fetch(CACHE_KEY, expires_in: 5.minutes) { build_statistics }
+    @statistics ||= SeoSnapshot.fetch(:geography) { build_statistics }
   end
 
   # Only classify shops actually introduced in this article. Publication needs
@@ -56,26 +56,16 @@ class GeographicDirectory
   end
 
   def article_published?(entry)
-    return published?(entry) if entry["master_id"]
-    Rails.cache.fetch(["article-publication/v1", CACHE_KEY, entry.fetch("kind"), entry.fetch("slug")], expires_in: 5.minutes) do
-      if entry.fetch("kind") == "region"
-        scope(entry).limit(MIN_SHOPS).pluck(:id).size >= MIN_SHOPS
-      else
-        keys = entry.fetch("regions")
-        conditions = keys.map { "(#{ADDRESS_SQL} LIKE ? OR #{ADDRESS_SQL} LIKE ?)" }
-        bindings = keys.flat_map do |key|
-          label = ActiveRecord::Base.sanitize_sql_like(regions.fetch(key).fetch("label"))
-          ["大阪府#{label}%", "#{label}%"]
+    SeoSnapshot.fetch(:article_publication) do
+      directory = SeoSnapshot.builder ? GeographicDirectory.new : self
+      %w[region station].flat_map do |kind|
+        config = kind == "region" ? directory.regions : directory.stations
+        config.keys.map do |slug|
+          item = directory.definition(kind, slug)
+          [directory.path(item), directory.published?(item)]
         end
-        count = 0
-        Shop.approved.where(conditions.join(" OR "), *bindings).select(:id, :address, :nearest_station).find_each(batch_size: 200) do |shop|
-          region = region_key(shop.address)
-          count += 1 if region && station_key(shop.nearest_station, region) == entry.fetch("slug")
-          break if count >= MIN_SHOPS
-        end
-        count >= MIN_SHOPS
-      end
-    end
+      end.to_h
+    end.fetch(path(entry), false)
   end
 
   def stats(entry)
@@ -84,7 +74,11 @@ class GeographicDirectory
 
   def canonical_path(entry)
     return path(entry) unless entry["master_id"]
-    @master_canonicals ||= begin
+    master_canonicals.fetch(entry.fetch("master_id"))
+  end
+
+  def master_canonicals
+    @master_canonicals ||= SeoSnapshot.fetch(:geography_canonicals) do
       seen = {}
       %w[region station].each do |kind|
         CONFIG.fetch(kind == "region" ? "regions" : "stations").each_key do |slug|
@@ -98,7 +92,6 @@ class GeographicDirectory
         [item.fetch("master_id"), seen.fetch(signature)]
       end
     end
-    @master_canonicals.fetch(entry.fetch("master_id"))
   end
 
   def published?(entry) = stats(entry).fetch("count") >= MIN_SHOPS && canonical_path(entry) == path(entry)
@@ -197,7 +190,7 @@ class GeographicDirectory
           facet = data["facets"][key] ||= { "count" => 0, "ids" => [], "genres" => {} }
           facet["count"] += 1
           facet["ids"] << id
-          ShopGenreFilter.tokens(genre, genre_other).reject { |name| name == "その他" }.each do |name|
+          (row[:seo_genre_tokens] || ShopGenreFilter.tokens(genre, genre_other)).reject { |name| name == "その他" }.each do |name|
             facet["genres"][name] = facet["genres"].fetch(name, 0) + 1
           end
         end

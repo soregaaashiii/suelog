@@ -1,6 +1,8 @@
 require "test_helper"
+require_relative "../support/seo_snapshot_test_helpers"
 
 class GeographicDirectoryTest < ActiveSupport::TestCase
+  include SeoSnapshotTestHelpers
   setup do
     Shop.update_all(approved: false, on_hold: false)
     Rails.cache.clear
@@ -48,16 +50,17 @@ class GeographicDirectoryTest < ActiveSupport::TestCase
     assert_not refreshed.published?(entry)
   end
 
-  test "catalog reads scalar fields with one query instead of one query per area or station" do
+  test "catalog reads prepared scalar fields without querying each area or station" do
     insert_shop
-    queries = []
-    subscriber = ->(_name, _start, _finish, _id, payload) { queries << payload[:sql] if payload[:sql].match?(/SELECT.*FROM ["`]?shops/i) }
-    ActiveSupport::Notifications.subscribed(subscriber, "sql.active_record") do
-      @directory.published("region")
-      @directory.published("station")
+    with_precomputed_seo_snapshot do
+      queries = []
+      subscriber = ->(_name, _start, _finish, _id, payload) { queries << payload[:sql] if payload[:sql].match?(/SELECT.*FROM ["`]?shops/i) }
+      ActiveSupport::Notifications.subscribed(subscriber, "sql.active_record") do
+        @directory.published("region")
+        @directory.published("station")
+      end
+      assert_empty queries
     end
-    assert_equal 1, queries.length
-    assert_no_match(/SELECT\s+\*/, queries.first)
   end
 
   private
