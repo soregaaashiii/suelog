@@ -227,6 +227,32 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "indexed recommended public states retain current approval and latest report rules" do
+    ids = insert_shops(
+      shop_attributes(name: "公開対象", hold_reason: nil),
+      shop_attributes(name: "過去禁煙", approved: false, on_hold: true, hold_reason: "was_non_smoking"),
+      shop_attributes(name: "通報禁煙", approved: false, on_hold: true, hold_reason: "通報対応"),
+      shop_attributes(name: "閉店保留", approved: false, on_hold: true, hold_reason: "closed"),
+      shop_attributes(name: "未承認", approved: false, hold_reason: nil)
+    )
+    ShopReport.create!(shop_id: ids[2], reason: "禁煙になった", status: :resolved)
+    get root_path, headers: request_headers
+    before = [rendered_shop_names, css_select(".result-hit-text").text]
+    with_precomputed_seo_snapshot do
+      queries = []
+      callback = ->(*args) { queries << args.last[:sql] }
+      ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { get root_path, headers: request_headers }
+      assert_response :success
+      assert_equal before, [rendered_shop_names, css_select(".result-hit-text").text]
+      assert queries.any? { |sql| sql.include?("UNION ALL") && sql.include?("non_smoking_priority") }
+      ShopReport.create!(shop_id: ids[2], reason: "閉店した", status: :resolved)
+      get root_path, headers: request_headers
+      assert_response :success
+      refute_includes rendered_shop_names, "通報禁煙"
+      assert_select ".result-hit-text", text: "2件ヒット"
+    end
+  end
+
   test "renders the empty state when no shops exist" do
     get root_url, headers: request_headers
 

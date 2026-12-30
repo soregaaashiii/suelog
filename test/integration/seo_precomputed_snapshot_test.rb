@@ -106,6 +106,10 @@ class SeoPrecomputedSnapshotTest < ActionDispatch::IntegrationTest
     refute queries.any? { |sql| sql.match?(/SELECT.*(?:COUNT|AVG|SUM).*FROM ["`]?page_views/i) }
     refute queries.any? { |sql| sql.match?(/LEFT.*JOIN ["`]?reviews/i) }
     refute queries.any? { |sql| sql.match?(/SELECT COUNT\(\*\) FROM ["`]?shops/i) }
+    rank_sql = queries.find { |sql| sql.include?("non_smoking_priority") }
+    assert rank_sql
+    refute_includes rank_sql, "hold_reason"
+    refute_includes rank_sql, "shop_reports"
   end
 
   test "deployment refresh waits for an overlapping database refresh while scheduled refresh skips" do

@@ -513,7 +513,10 @@ end
   smoking_type = params[:smoking_type].to_s.strip
   keyword_q = normalized_keyword_query(params[:q])
 
-  base = (smoking_area.present? || smoking_type.present? || @open_now_only) ? Shop.approved : Shop.public_listing
+  geographic_approval = @geographic_scope&.where_values_hash
+  approved_geography = SeoSnapshot.strict? && @current_sort == "recommended" &&
+    geographic_approval&.fetch("approved", nil) == true && geographic_approval&.fetch("on_hold", nil) == false
+  base = (smoking_area.present? || smoking_type.present? || @open_now_only || approved_geography) ? Shop.approved : Shop.public_listing
 
   base = base.merge(@geographic_scope) if @geographic_scope
   if params[:area_id].present?
@@ -585,7 +588,7 @@ end
       "COALESCE(CAST(REPLACE(REPLACE(REPLACE(SUBSTR(CAST(shops.created_at AS VARCHAR), 1, 19), '-', ''), ' ', ''), ':', '') AS BIGINT), 0) AS created_at_sort"
     )
     review_statistics = PublicListingSignals.snapshot.fetch("reviews")
-    records = Shop.connection.select_all(ranking_scope.to_sql).map do |row|
+    records = Shop.connection.select_all(listing_ranking_sql(base, ranking_scope)).map do |row|
       ListingRankedShop.new(row.merge(review_statistics.fetch(row.fetch("id"), {})))
     end
   else
@@ -688,6 +691,19 @@ end
   @open_now_map = open_now_map.slice(*page_ids)
   @shops = paginated.replace(page_ids.filter_map { |id| page_records[id] })
 end
+
+  def listing_ranking_sql(base, projection)
+    # The two public states are disjoint. Reading them independently lets the
+    # broad recommended listing use its covering index, while retaining the
+    # exact latest-report rules for the small confirmed-non-smoking set.
+    # Other sort modes keep their existing input order for equal-key rows.
+    if @current_sort == "recommended" && base.to_sql == Shop.public_listing.to_sql
+      columns = projection.select_values
+      "#{Shop.approved.select(*columns).to_sql} UNION ALL #{Shop.confirmed_non_smoking.select(*columns).to_sql}"
+    else
+      projection.to_sql
+    end
+  end
 
   def listing_statistics_projection(items)
     %w[avg_rating reviews_count latest_review_at].map do |column|
