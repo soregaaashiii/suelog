@@ -277,6 +277,37 @@ class ShopsControllerRecommendationsTest < ActiveSupport::TestCase
     assert_match(/latitude.*BETWEEN|latitude.*>=/i, ranking_queries.first)
   end
 
+  test "independent recommendation lists hydrate together with one shop read" do
+    [true, false].each do |geocoded|
+      origin = insert_shop(latitude: geocoded ? 34.6937 : nil, longitude: geocoded ? 135.5023 : nil, genre: "バー", genre_other: "パブ")
+      9.times do |i|
+        candidate = insert_shop(latitude: 34.6939 + i * 0.0001, longitude: 135.5023,
+          genre: i.even? ? "バー" : "カフェ", confirmed: Date.current - i.days, open: i.even?)
+        insert_clicks(candidate, i % 4)
+      end
+      methods = %i[nearby_shops_for same_genre_shops_for popular_shops_for]
+      legacy = ShopsController.new
+      expected = methods.map { |name| legacy.send(name, origin) }
+      controller = ShopsController.new
+      loader = PublicRecommendationLoader.new(origin)
+      controller.instance_variable_set(:@recommendation_loader, loader)
+      requests = methods.map { |name| controller.send(name, origin) }
+      actual = nil
+      queries = capture_sql { actual = loader.load(requests) }
+      assert_equal 1, queries.count { |sql| sql.match?(/SELECT.*FROM "shops"/m) }
+      PublicPhotoPreloader.call(actual.flatten)
+      expected.zip(actual).each_with_index do |(old, fresh), index|
+        assert_shop_results_equal(old, fresh, compare_clicks: index == 2)
+        assert_equal render_cards(old), render_cards(fresh)
+        old.zip(fresh).each do |before, after|
+          assert_equal before.opening_hours_json, after.opening_hours_json
+          assert_equal before.persisted?, after.persisted?
+          assert_equal before.respond_to?(:clicks_count), after.respond_to?(:clicks_count)
+        end
+      end
+    end
+  end
+
   private
 
   def optimized(method, shop)
@@ -284,12 +315,15 @@ class ShopsControllerRecommendationsTest < ActiveSupport::TestCase
   end
 
   def assert_all_recommendations_match(origin, compare_html: false)
-    [
+    expected_lists = []
+    variants = [
       [ :nearby_shops_for, method(:legacy_nearby), false ],
       [ :same_genre_shops_for, method(:legacy_same_genre), false ],
       [ :popular_shops_for, method(:legacy_popular), true ]
-    ].each do |method_name, legacy_method, compare_clicks|
+    ]
+    variants.each do |method_name, legacy_method, compare_clicks|
       expected = legacy_method.call(origin)
+      expected_lists << expected
       actual = optimized(method_name, origin)
       assert_shop_results_equal(expected, actual, compare_clicks: compare_clicks)
 
@@ -299,6 +333,16 @@ class ShopsControllerRecommendationsTest < ActiveSupport::TestCase
       actual_html = render_cards(actual)
       assert_equal Digest::SHA256.hexdigest(expected_html), Digest::SHA256.hexdigest(actual_html)
       assert_equal expected_html, actual_html
+    end
+    loader = PublicRecommendationLoader.new(origin)
+    controller = ShopsController.new
+    controller.instance_variable_set(:@recommendation_loader, loader)
+    requests = variants.map { |name, *_| controller.send(name, origin) }
+    loaded = loader.load(requests)
+    PublicPhotoPreloader.call(loaded.flatten)
+    expected_lists.zip(loaded).each_with_index do |(expected, actual), index|
+      assert_shop_results_equal(expected, actual, compare_clicks: variants[index].last)
+      assert_equal render_cards(expected), render_cards(actual) if compare_html
     end
   end
 
