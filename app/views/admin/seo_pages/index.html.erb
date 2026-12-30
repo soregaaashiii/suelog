@@ -81,7 +81,7 @@
                   <small><%= setting && setting[:customized] ? "個別設定あり" : "自動生成" %><% if setting %><br>設定変更：<%= setting[:updated_at].strftime("%Y/%m/%d %H:%M:%S") %><% end %></small>
                 </div>
               </th>
-              <td><%= SeoPageCatalog::KINDS.fetch(row.fetch(:kind)) %><% if %w[genre smoking].include?(row.fetch(:kind)) %><small><%= SeoPageCatalog::KINDS.fetch(row.fetch(:geography_kind)) %>別</small><% end %></td>
+              <td><%= SeoPageCatalog::KINDS.fetch(row.fetch(:kind)) %><% if %w[genre smoking].include?(row.fetch(:kind)) && %w[region station].include?(row.fetch(:geography_kind)) %><small><%= SeoPageCatalog::KINDS.fetch(row.fetch(:geography_kind)) %>別</small><% end %></td>
               <td class="admin-seo__count"><strong><%= number_with_delimiter row.fetch(:count) %></strong><% if %w[genre smoking].include?(row.fetch(:kind)) %><small>親 <%= number_with_delimiter row.fetch(:parent_count) %>件</small><% end %></td>
               <%= render "performance_cells", row: row if @report %>
               <td><span class="admin-seo__badge admin-seo__badge--<%= row.fetch(:status) %>"><%= SeoPageCatalog::STATUSES.fetch(row.fetch(:status)) %></span></td>
