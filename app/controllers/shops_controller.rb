@@ -56,7 +56,7 @@ class ShopsController < ApplicationController
   def show
     response.headers["Cache-Control"] = "no-store"
     @shop = Shop.select(*Shop.public_display_columns).find(params[:id])
-    @seo_noindex = !Shop.public_listing.where(id: @shop.id).exists?
+    @seo_noindex = !((@shop.approved? && !@shop.on_hold?) || @shop.confirmed_non_smoking?)
 
     track_page_view(shop: @shop)
 
@@ -70,10 +70,7 @@ class ShopsController < ApplicationController
     @nearby_shops = nearby_shops_for(@shop)
     @same_genre_shops = same_genre_shops_for(@shop)
     @popular_shops = popular_shops_for(@shop)
-    ActiveRecord::Associations::Preloader.new(
-      records: [@shop, *@nearby_shops, *@same_genre_shops, *@popular_shops, *@approved_reviews],
-      associations: RECOMMENDATION_IMAGE_PRELOADS
-    ).call
+    PublicPhotoPreloader.call([@shop, *@nearby_shops, *@same_genre_shops, *@popular_shops, *@approved_reviews])
     @related_articles = related_articles_for(@shop)
   end
 
@@ -464,8 +461,8 @@ class ShopsController < ApplicationController
       )
     end
 
-    display_scope = display_scope.preload(RECOMMENDATION_IMAGE_PRELOADS) unless @defer_recommendation_images
     shops_by_id = display_scope.index_by(&:id)
+    PublicPhotoPreloader.call(shops_by_id.values) unless @defer_recommendation_images
 
     ranked_ids.filter_map { |shop_id| shops_by_id[shop_id] }
   end

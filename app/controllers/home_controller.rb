@@ -579,7 +579,8 @@ end
   if SeoSnapshot.strict?
     ranking_scope = base.select(
       "shops.id", "CASE WHEN shops.on_hold THEN 1 ELSE 0 END AS non_smoking_priority",
-      "shops.last_confirmed_on", "shops.opening_hours_json", "shops.opening_hours_text", "shops.holiday_hours_text",
+      "shops.last_confirmed_on",
+      *(@open_now_only ? ShopOpeningStatus::COLUMNS.map { |column| "shops.#{column}" } : []),
       "COALESCE(CAST(REPLACE(CAST(shops.last_confirmed_on AS VARCHAR), '-', '') AS INTEGER), 0) AS confirmed_on_sort",
       "COALESCE(CAST(REPLACE(REPLACE(REPLACE(SUBSTR(CAST(shops.created_at AS VARCHAR), 1, 19), '-', ''), ' ', ''), ':', '') AS BIGINT), 0) AS created_at_sort"
     )
@@ -644,7 +645,16 @@ end
   offset = (requested_page - 1) * @per
   unless @open_now_only
     records = ShopListingOrder.new(@current_sort, recommendation: recommendation).candidates(records, limit: offset + @per)
-    records.each { |shop| open_now_map[shop.id] = opening_status.for_row(shop.attributes) }
+    if SeoSnapshot.strict?
+      # Fetch the bulky schedules only after the exact ranking boundary is
+      # known. Keep every tie and every schedule when the selected sort needs it.
+      schedule_scope = records.size <= 500 ? Shop.where(id: records.map(&:id)) : base
+      columns = ["id", *ShopOpeningStatus::COLUMNS]
+      schedules = schedule_scope.pluck(*columns).to_h { |values| [values.first, columns.zip(values).to_h] }
+      records.each { |shop| open_now_map[shop.id] = opening_status.for_row(schedules.fetch(shop.id, {})) }
+    else
+      records.each { |shop| open_now_map[shop.id] = opening_status.for_row(shop.attributes) }
+    end
   end
   ranked = sort_shop_records(records, @current_sort, open_now_map, recommendation: recommendation, limit: offset + @per)
   page_items = ranked.slice(offset, @per) || []
@@ -658,10 +668,9 @@ end
     cases.present? ? "CASE shops.id #{cases} END AS #{column}" : "NULL AS #{column}"
   end
   page_records = Shop.where(id: page_ids)
-    .preload(food_photos_attachments: :blob, interior_photos_attachments: :blob,
-      exterior_photos_attachments: :blob, menu_photos_attachments: :blob)
     .select(*Shop.public_display_columns, *statistics)
     .index_by(&:id)
+  PublicPhotoPreloader.call(page_records.values)
 
   @open_now_map = open_now_map.slice(*page_ids)
   @shops = paginated.replace(page_ids.filter_map { |id| page_records[id] })

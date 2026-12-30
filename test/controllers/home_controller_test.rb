@@ -1,6 +1,8 @@
 require "test_helper"
+require_relative "../support/seo_snapshot_test_helpers"
 
 class HomeControllerTest < ActionDispatch::IntegrationTest
+  include SeoSnapshotTestHelpers
   USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/138.0 Safari/537.36"
 
   setup do
@@ -183,6 +185,44 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_equal "判定件数30", rendered_shop_names.first
   ensure
     ShopOpeningStatus.define_method(:for_row, original) if original
+  end
+
+  test "prepared narrow ranking keeps every sort page and live opening filter identical" do
+    travel_to Time.zone.parse("2026-11-16 12:00") do
+      now = Time.current
+      insert_shops(*Array.new(610) do |i|
+        shop_attributes(name: "候補読込#{i}", last_confirmed_on: Date.current - i.days, created_at: now - i.minutes,
+          opening_hours_json: { "monday" => { "open" => i.even? ? "11:00" : "17:00", "close" => "23:00" } })
+      end)
+      scenarios = HomeController::SORT_OPTIONS.map { |sort| { sort: sort, page: 2 } } + [{ open_now: "1" }]
+      expected = scenarios.map do |options|
+        get root_path, params: options, headers: request_headers
+        assert_response :success
+        [rendered_shop_names, css_select(".result-hit-text").text]
+      end
+      with_precomputed_seo_snapshot do
+        scenarios.each_with_index do |options, index|
+          get root_path, params: options, headers: request_headers
+          assert_response :success
+          assert_equal expected[index], [rendered_shop_names, css_select(".result-hit-text").text]
+        end
+        queries = []
+        callback = ->(*args) { queries << args.last[:sql] }
+        ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { get root_path, headers: request_headers }
+        ranking = queries.find { |sql| sql.include?("non_smoking_priority") }
+        assert ranking
+        refute_includes ranking, "opening_hours_json"
+        schedule = queries.find { |sql| sql.match?(/SELECT.*opening_hours_json.*FROM "shops"/m) && !sql.include?("confirmed_on_sort") }
+        assert schedule
+        # Ranking selects only a page prefix; schedules for discarded candidates
+        # never need to be transferred or parsed.
+        assert_match(/WHERE "shops"."id" IN/, schedule)
+        Shop.where(name: "候補読込0").update_all(opening_hours_json: { "monday" => { "closed" => true } })
+        get root_path, params: { q: "候補読込0", open_now: "1" }, headers: request_headers
+        assert_response :success
+        assert_select ".result-hit-text", text: "0件ヒット"
+      end
+    end
   end
 
   test "renders the empty state when no shops exist" do
