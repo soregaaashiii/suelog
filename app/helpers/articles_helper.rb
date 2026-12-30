@@ -168,15 +168,27 @@ def popular_shops_for_article(limit: 3)
     end
     selected
   end
-  key = ["article-popular-ids/v1", limit, Time.current.to_i / 60]
-  ids = Rails.cache.fetch(key, expires_in: 1.minute) { rank_ids.call }
-  load_records = ->(selected) { Shop.approved.select(*Shop.public_display_columns).where(id: selected)
-    .preload(food_photos_attachments: :blob, interior_photos_attachments: :blob,
-      exterior_photos_attachments: :blob, menu_photos_attachments: :blob).index_by(&:id) }
+  if SeoSnapshot.strict?
+    counts = PublicListingSignals.snapshot.fetch("clicks")
+    rank_ids = -> {
+      Shop.approved.pluck(:id, :last_confirmed_on).sort_by do |id, confirmed|
+        [-counts.fetch(id, 0), confirmed.present? ? 0 : 1, -(confirmed&.jd || 0)]
+      end.first(limit).map(&:first)
+    }
+    ids = rank_ids.call
+  else
+    key = ["article-popular-ids/v1", limit, Time.current.to_i / 60]
+    ids = Rails.cache.fetch(key, expires_in: 1.minute) { rank_ids.call }
+  end
+  load_records = ->(selected) {
+    records = Shop.approved.select(*Shop.public_display_columns).where(id: selected).index_by(&:id)
+    PublicPhotoPreloader.call(records.values)
+    records
+  }
   records = load_records.call(ids)
   if records.size != ids.size
     ids = rank_ids.call
-    Rails.cache.write(key, ids, expires_in: 1.minute)
+    Rails.cache.write(key, ids, expires_in: 1.minute) unless SeoSnapshot.strict?
     records = load_records.call(ids)
   end
   ids.filter_map { |id| records[id] }
@@ -370,8 +382,9 @@ def replace_shop_shortcodes(text)
     return if missing.empty?
 
     missing.each { |id| @article_shop_records[id] = nil }
-    Shop.select(*Shop.public_display_columns).where(id: missing).preload(food_photos_attachments: :blob, interior_photos_attachments: :blob,
-      exterior_photos_attachments: :blob, menu_photos_attachments: :blob).each do |shop|
+    records = Shop.select(*Shop.public_display_columns).where(id: missing).to_a
+    PublicPhotoPreloader.call(records)
+    records.each do |shop|
       @article_shop_records[shop.id] = shop
     end
   end

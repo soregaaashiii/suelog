@@ -1,6 +1,8 @@
 require "test_helper"
+require_relative "../support/seo_snapshot_test_helpers"
 
 class ArticleRenderingPerformanceTest < ActionDispatch::IntegrationTest
+  include SeoSnapshotTestHelpers
   setup do
     Geocoder.configure(lookup: :test)
     Geocoder::Lookup::Test.set_default_stub([])
@@ -97,6 +99,23 @@ class ArticleRenderingPerformanceTest < ActionDispatch::IntegrationTest
     names = css_select(".refine-article-shop-list__card h3").map(&:text)
     assert_equal 3, names.size
     assert_equal @shops.first.name, names.first
+  end
+
+  test "prepared popular recommendations keep ranking and current approval without history aggregation" do
+    [8, 5, 2, 1].each_with_index do |count, index|
+      count.times { @shops[index].shop_clicks.create!(kind: "article_shop_click", article: @article) }
+    end
+    with_precomputed_seo_snapshot do
+      queries = []
+      callback = ->(*args) { queries << args.last[:sql] }
+      ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { get article_path(@article) }
+      assert_response :success
+      assert_equal @shops.first(3).map(&:name), css_select(".refine-article-shop-list__card h3").map(&:text)
+      refute queries.any? { |sql| sql.include?("shop_clicks") && sql.include?("GROUP BY") }
+      @shops.first.update_columns(approved: false)
+      get article_path(@article)
+      assert_equal @shops[1..3].map(&:name), css_select(".refine-article-shop-list__card h3").map(&:text)
+    end
   end
 
   test "article search still matches body and excludes drafts and future publications" do
