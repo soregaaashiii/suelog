@@ -272,6 +272,17 @@ class ShopsController < ApplicationController
       )
     end
 
+    if SeoSnapshot.strict?
+      counts = PublicListingSignals.snapshot.fetch("clicks")
+      rows = Shop.approved.where.not(id: shop.id).select(:id, :last_confirmed_on, :created_at).to_a
+      ranked = rows.sort_by do |candidate|
+        [-counts.fetch(candidate.id, 0), candidate.last_confirmed_on.present? ? 0 : 1,
+          -recommendation_date_rank(candidate.last_confirmed_on), -candidate.created_at.to_f]
+      end.first(6)
+      return load_recommendation_shops(ranked, origin_shop: shop, radius_km: nil,
+        clicks_count_by_id: counts.slice(*ranked.map(&:id)))
+    end
+
     click_counts_subquery = ShopClick
       .select("shop_clicks.shop_id, COUNT(*) AS clicks_count")
       .group("shop_clicks.shop_id")
@@ -394,6 +405,7 @@ class ShopsController < ApplicationController
   end
 
   def popular_click_counts(shop_ids)
+    return PublicListingSignals.snapshot.fetch("clicks").slice(*shop_ids) if SeoSnapshot.strict?
     ShopClick.where(shop_id: shop_ids).group(:shop_id).count
   end
 
