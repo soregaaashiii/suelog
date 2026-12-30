@@ -347,21 +347,20 @@ class ShopsController < ApplicationController
       scope = Shop.approved
                   .where.not(id: shop.id)
                   .where.not(latitude: nil, longitude: nil)
-      scope = scope.near(
-        [ shop.latitude, shop.longitude ],
-        5.0,
-        units: :km,
-        select: <<~SQL.squish,
-          shops.id,
-          shops.genre,
-          shops.genre_other,
-          shops.smoking_area,
-          shops.last_confirmed_on,
-          shops.created_at
-        SQL
-        select_bearing: false
-      )
-      Shop.connection.select_all(scope.to_sql)
+      # Bound the scalar read first. Avoid running and sorting a trigonometric
+      # expression inside PostgreSQL for every detail-page visitor.
+      latitude, longitude = shop.latitude.to_f, shop.longitude.to_f
+      lat_delta = 5.0 / 110.0
+      lng_delta = [5.0 / (110.0 * Math.cos((latitude.abs + lat_delta).clamp(0, 90) * Math::PI / 180).abs.clamp(0.000001, 1)), 180].min
+      scope = scope.where.not(longitude: nil).where(latitude: (latitude - lat_delta)..(latitude + lat_delta))
+      if longitude - lng_delta >= -180 && longitude + lng_delta <= 180
+        scope = scope.where(longitude: (longitude - lng_delta)..(longitude + lng_delta))
+      end
+      scope = scope.select(:id, :genre, :genre_other, :smoking_area, :last_confirmed_on, :created_at, :latitude, :longitude)
+      Shop.connection.select_all(scope.to_sql).filter_map do |row|
+        distance = Geocoder::Calculations.distance_between([latitude, longitude], [row.fetch("latitude"), row.fetch("longitude")], units: :km)
+        row.merge("distance" => distance) if distance <= 5.0
+      end.sort_by { |row| row.fetch("distance") }
     end
   end
 
