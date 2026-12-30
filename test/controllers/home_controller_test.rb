@@ -181,7 +181,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_equal 30, rendered_shop_names.size
     calls = 0
     get root_url(sort: "recommended", page: 2), headers: request_headers
-    assert_equal 60, calls
+    assert_equal 30, calls
     assert_equal "判定件数30", rendered_shop_names.first
   ensure
     ShopOpeningStatus.define_method(:for_row, original) if original

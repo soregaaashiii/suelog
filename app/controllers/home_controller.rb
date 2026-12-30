@@ -643,12 +643,14 @@ end
     raise ActionController::RoutingError, "Not Found" if @shops_count.zero? && !meaningful_query
   end
   offset = (requested_page - 1) * @per
+  skipped_ranked_rows = 0
   unless @open_now_only
-    records = ShopListingOrder.new(@current_sort, recommendation: recommendation).candidates(records, limit: offset + @per)
+    records, skipped_ranked_rows = ShopListingOrder.new(@current_sort, recommendation: recommendation).window_candidates(records, offset: offset, per: @per)
     if SeoSnapshot.strict?
       # Fetch the bulky schedules only after the exact ranking boundary is
       # known. Keep every tie and every schedule when the selected sort needs it.
-      schedule_scope = records.size <= 500 ? Shop.where(id: records.map(&:id)) : base
+      narrow_schedule_ids = records.size <= 500 || (records.size <= 10_000 && records.size < @shops_count * 0.75)
+      schedule_scope = narrow_schedule_ids ? Shop.where(id: records.map(&:id)) : base
       columns = ["id", *ShopOpeningStatus::COLUMNS]
       schedules = schedule_scope.pluck(*columns).to_h { |values| [values.first, columns.zip(values).to_h] }
       records.each { |shop| open_now_map[shop.id] = opening_status.for_row(schedules.fetch(shop.id, {})) }
@@ -656,8 +658,9 @@ end
       records.each { |shop| open_now_map[shop.id] = opening_status.for_row(shop.attributes) }
     end
   end
-  ranked = sort_shop_records(records, @current_sort, open_now_map, recommendation: recommendation, limit: offset + @per)
-  page_items = ranked.slice(offset, @per) || []
+  local_offset = offset - skipped_ranked_rows
+  ranked = sort_shop_records(records, @current_sort, open_now_map, recommendation: recommendation, limit: local_offset + @per)
+  page_items = ranked.slice(local_offset, @per) || []
   paginated = Kaminari.paginate_array(page_items, total_count: @shops_count, limit: @per, offset: offset)
 
   page_ids = paginated.map(&:id)
