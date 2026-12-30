@@ -27,6 +27,18 @@ class SeoPrecomputedSnapshotTest < ActionDispatch::IntegrationTest
     FileUtils.remove_entry(@directory) if @directory&.exist?
   end
 
+  test "cooperative scheduling preserves every generated section under foreground pressure" do
+    travel_to Time.zone.local(2026, 12, 31, 12, 0) do
+      expected = SeoSnapshot.build
+      elapsed = 0.0
+      actual = SeoRefreshBudget.run(pressure: -> { { "running" => 5, "max_threads" => 5, "pool_capacity" => 0, "backlog" => 3 } },
+        sleeper: ->(s) { elapsed += s }, clock: -> { elapsed }) { SeoSnapshot.build }
+      assert_equal expected, actual
+      assert_equal SeoSnapshot::REQUIRED_SECTIONS.sort, actual.fetch("sections").keys.sort
+      assert_operator elapsed, :>, 0
+    end
+  end
+
   test "one bounded source pass feeds all aggregates and cold readers issue no SQL" do
     queries = []
     record = ->(_name, _start, _finish, _id, payload) { queries << payload[:sql] if payload[:sql].match?(/SELECT.*FROM ["`]?shops/i) }

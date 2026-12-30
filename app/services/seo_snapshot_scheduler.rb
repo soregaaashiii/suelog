@@ -10,7 +10,9 @@ module SeoSnapshotScheduler
         sleep 30
         begin
           Rails.application.executor.wrap do
-            SeoSnapshot.pinned { SeoSnapshot.refresh! if SeoSnapshot.due? }
+            SeoSnapshot.pinned do
+              SeoRefreshBudget.run { SeoSnapshot.refresh! } if SeoSnapshot.due?
+            end
           end
         rescue StandardError => e
           # The complete prior artifact remains usable. Never retry in a request.
