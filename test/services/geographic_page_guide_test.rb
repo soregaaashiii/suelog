@@ -1,7 +1,9 @@
 require "test_helper"
+require_relative "../support/seo_snapshot_test_helpers"
 require_relative "../support/search_console_test_helpers"
 
 class GeographicPageGuideTest < ActiveSupport::TestCase
+  include SeoSnapshotTestHelpers
   include SearchConsoleTestHelpers
   setup { seed_gsc_catalog }
 
@@ -9,13 +11,13 @@ class GeographicPageGuideTest < ActiveSupport::TestCase
     guide = build_guide("region", "suita", "genre", "izakaya")
     assert_match(/掲載20件のうち.*12件/, guide.overview)
     assert_equal [12, 0, 0, 12], guide.conditions.map { |r| r[:count] }
-    assert_equal 15, guide.conditions.first[:destination_count]
-    assert_equal "/areas/suita/smoking/seat-smoking", guide.conditions.first[:path]
+    assert_equal 12, guide.conditions.first[:destination_count]
+    assert_nil guide.conditions.first[:path], "same genre subset keeps its parent canonical"
     assert_empty guide.other_stations
     seat = build_guide("region", "suita", "smoking", "seat-smoking")
     assert_equal 15, seat.conditions.first[:count]
     assert_nil seat.conditions.first[:path]
-    assert_equal [{ label: "居酒屋", count: 12, path: "/areas/suita/genre/izakaya", destination_count: 12 }], seat.genre_links
+    assert_empty seat.genre_links, "duplicate compound pages are not offered as new destinations"
   end
 
   test "unverified shops retain paper registration but not confirmed place badges" do
@@ -45,19 +47,21 @@ class GeographicPageGuideTest < ActiveSupport::TestCase
   end
 
   test "guide uses the existing cached snapshot with no additional database queries" do
-    directory = GeographicDirectory.new
-    directory.statistics
-    facets = GeographicFacets.new(directory)
-    guide = GeographicPageGuide.new(directory: directory, facets: facets, entry: directory.definition("station", "esaka"))
-    queries = []
-    callback = ->(_name, _start, _finish, _id, payload) { queries << payload[:sql] unless payload[:name] == "SCHEMA" || payload[:cached] }
-    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
-      guide.overview
-      guide.conditions
-      guide.genre_links
-      guide.other_stations
+    with_precomputed_seo_snapshot do
+      directory = GeographicDirectory.new
+      directory.statistics
+      facets = GeographicFacets.new(directory)
+      guide = GeographicPageGuide.new(directory: directory, facets: facets, entry: directory.definition("station", "esaka"))
+      queries = []
+      callback = ->(_name, _start, _finish, _id, payload) { queries << payload[:sql] unless payload[:name] == "SCHEMA" || payload[:cached] }
+      ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
+        guide.overview
+        guide.conditions
+        guide.genre_links
+        guide.other_stations
+      end
+      assert_empty queries
     end
-    assert_empty queries
   end
 
   private

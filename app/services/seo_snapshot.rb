@@ -1,0 +1,195 @@
+# frozen_string_literal: true
+
+require "zlib"
+require "tempfile"
+require "fileutils"
+
+# A deployment artifact refreshed by one background task. HTTP requests only
+# read a complete generation; expiry and cache eviction never run a full scan.
+class SeoSnapshot
+  class Unavailable < StandardError; end
+  VERSION = 1
+  INTERVAL = 5.minutes
+  REQUIRED_SECTIONS = %i[area_master genre_master geography geography_canonicals article_publication facet_decisions discovery discovery_decisions legacy article_references catalog_rows sitemap_index sitemap_pages sitemap_facets].freeze
+  @load_lock = Mutex.new
+  @refresh_lock = Mutex.new
+  @mark_lock = Mutex.new
+
+  class << self
+    def path = (Thread.current[:seo_snapshot_directory] || Rails.root.join("tmp/seo_snapshot")).join("current-v#{VERSION}.marshal.gz")
+    def dirty_path = path.dirname.join("dirty")
+    def strict? = Rails.env.production? || Thread.current[:seo_snapshot_strict] == true
+    def builder = Thread.current[:seo_snapshot_builder]
+    def current_read = Thread.current[:seo_snapshot_read]
+
+    def fetch(section)
+      return builder.sections.fetch(section) { builder.sections[section] = yield } if builder
+      return read.fetch("sections").fetch(section) if strict?
+      building { fetch(section) { yield } }
+    end
+
+    def building
+      previous = builder
+      Thread.current[:seo_snapshot_builder] = SeoSnapshotSource.new unless previous
+      yield
+    ensure
+      Thread.current[:seo_snapshot_builder] = previous
+    end
+
+    def pinned
+      previous = Thread.current[:seo_snapshot_read]
+      yield
+    ensure
+      Thread.current[:seo_snapshot_read] = previous
+    end
+
+    def read
+      return Thread.current[:seo_snapshot_read] if Thread.current[:seo_snapshot_read]
+      signature = file_signature
+      value = @load_lock.synchronize do
+        if @generation.nil? || @signature != signature
+          begin
+            loaded = Zlib::GzipReader.open(path) { |file| Marshal.load(file.read) }
+            validate!(loaded)
+            @generation, @signature = freeze_tree(loaded), signature
+          rescue Zlib::Error, EOFError, TypeError, ArgumentError, Unavailable => e
+            raise Unavailable, "SEO snapshot unavailable: #{e.class}" unless @generation
+            Rails.logger.warn("[SeoSnapshot] retaining previous generation class=#{e.class}")
+          end
+        end
+        @generation
+      end
+      Thread.current[:seo_snapshot_read] = value
+    rescue Errno::ENOENT
+      # Never return an empty inventory or generate it inside an HTTP request.
+      raise Unavailable, "SEO snapshot has not been prepared" unless @generation
+      Thread.current[:seo_snapshot_read] = @generation
+    end
+
+    def refresh!(required: false)
+      locked = @refresh_lock.try_lock
+      return false unless locked
+      FileUtils.mkdir_p(path.dirname)
+      File.open(path.dirname.join("refresh.lock"), File::RDWR | File::CREAT, 0o600) do |lock|
+        return false unless lock.flock(File::LOCK_EX | File::LOCK_NB)
+        ActiveRecord::Base.connection_pool.with_connection do |connection|
+          postgres = connection.adapter_name == "PostgreSQL"
+          acquired = !postgres || ActiveModel::Type::Boolean.new.cast(connection.select_value("SELECT pg_try_advisory_lock(774239105)"))
+          raise Unavailable, "another SEO refresh is running" if required && !acquired
+          return false unless acquired
+          begin
+            generation = if postgres
+              connection.transaction(requires_new: true) do
+                connection.execute("SET TRANSACTION READ ONLY")
+                connection.execute("SET LOCAL statement_timeout = '5s'")
+                build
+              end
+            else
+              build
+            end
+            publish(generation)
+            true
+          ensure
+            connection.select_value("SELECT pg_advisory_unlock(774239105)") if postgres && acquired
+          end
+        end
+      end
+    ensure
+      @refresh_lock.unlock if locked
+    end
+
+    def build
+      started = Time.current.utc
+      building do
+        source = builder
+        directory = GeographicDirectory.new
+        SeoAreaMaster.snapshot
+        SeoGenreMaster.snapshot
+        directory.statistics
+        directory.master_canonicals
+        directory.article_published?(directory.definition("region", directory.regions.keys.first))
+        GeographicFacets.new(directory).send(:decisions)
+        ShopDiscoveryPages.new(directory).snapshot
+        LegacySeoPages.new.snapshot
+        ArticlePageLinks.new(directory).send(:references)
+        SeoPageCatalog.new(directory).rows
+        sitemap = PublicSitemap.new
+        sitemap.index
+        sitemap.pages
+        sitemap.facets
+        { "version" => VERSION, "source_started_at" => started, "built_at" => Time.current.utc,
+          "source_shop_count" => source.public_rows.size, "sections" => source.sections }
+      end
+    end
+
+    def publish(generation)
+      validate!(generation)
+      FileUtils.mkdir_p(path.dirname)
+      temp = Tempfile.new("generation", path.dirname)
+      temp.binmode
+      begin
+        writer = Zlib::GzipWriter.new(temp, Zlib::BEST_SPEED)
+        writer.write(Marshal.dump(generation))
+        writer.finish
+        temp.flush
+        temp.fsync
+        temp_path = temp.path
+        temp.close
+        File.rename(temp_path, path)
+      ensure
+        temp.close! if temp
+      end
+      File.unlink(dirty_path) if dirty_path.exist? && dirty_path.mtime <= generation.fetch("source_started_at")
+      @load_lock.synchronize { @generation = @signature = nil }
+      Rails.logger.info("[SeoSnapshot] published shops=#{generation.fetch('source_shop_count')} sections=#{generation.fetch('sections').size} seconds=#{(generation.fetch('built_at') - generation.fetch('source_started_at')).round(2)}")
+    end
+
+    def mark_dirty
+      return unless strict?
+      @mark_lock.synchronize do
+        return if @marked_at && @marked_at > 1.second.ago && dirty_path.exist?
+        FileUtils.mkdir_p(path.dirname)
+        FileUtils.touch(dirty_path)
+        @marked_at = Time.current
+      end
+    rescue SystemCallError => e
+      Rails.logger.warn("[SeoSnapshot] dirty marker failed class=#{e.class}")
+    end
+
+    def due?
+      pinned do
+        generation = read
+        generation.fetch("built_at") < INTERVAL.ago ||
+          (dirty_path.exist? && dirty_path.mtime > generation.fetch("source_started_at") && generation.fetch("built_at") < 30.seconds.ago)
+      end
+    rescue Unavailable
+      true
+    end
+
+    def clear_memory!
+      @load_lock.synchronize { @generation = @signature = nil }
+      Thread.current[:seo_snapshot_read] = nil
+    end
+
+    private
+
+    def validate!(value)
+      valid = value.is_a?(Hash) && value["version"] == VERSION && value["sections"].is_a?(Hash) &&
+        (REQUIRED_SECTIONS - value["sections"].keys).empty? && value["built_at"].respond_to?(:utc) && value["source_started_at"].respond_to?(:utc)
+      raise Unavailable, "incomplete SEO snapshot" unless valid
+    end
+
+    def freeze_tree(value)
+      case value
+      when Hash then value.each { |key, item| freeze_tree(key); freeze_tree(item) }
+      when Array then value.each { |item| freeze_tree(item) }
+      end
+      value.freeze
+    end
+
+    def file_signature
+      stat = path.stat
+      [stat.ino, stat.size, stat.mtime.to_r]
+    end
+  end
+end

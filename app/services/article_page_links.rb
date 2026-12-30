@@ -15,7 +15,8 @@ class ArticlePageLinks
   def for_page(entry, facet: nil, limit: 3)
     data = facet ? @facets.stats(entry, facet) : @directory.stats(entry)
     path = facet ? @facets.path(entry, facet) : @directory.path(entry)
-    active_ids = Shop.approved.where(id: data.fetch("ids")).pluck(:id)
+    referenced_ids = references.values.flat_map { |refs| refs[:shops] }.uniq & data.fetch("ids")
+    active_ids = referenced_ids.each_slice(500).flat_map { |ids| Shop.approved.where(id: ids).pluck(:id) }
     ids = references.filter_map do |id, refs|
       page_match = refs[:pages].any? { |target| target == path || (!facet && target.start_with?("#{path}/")) }
       id if page_match || (refs[:shops] & active_ids).any?
@@ -39,14 +40,12 @@ class ArticlePageLinks
   end
 
   def references
-    @references ||= begin
-      bodies = ActionText::RichText.where(record_type: "Article", name: "body")
-      version = [Article.count, Article.maximum(:updated_at)&.utc&.iso8601(6), bodies.maximum(:updated_at)&.utc&.iso8601(6)]
-      Rails.cache.fetch(["article-page-links/v1", *version], expires_in: 5.minutes) do
-        Article.published.left_joins(:rich_text_body).pluck("articles.id", "action_text_rich_texts.body").to_h do |id, body|
-          [id, extract(body)]
-        end
+    @references ||= SeoSnapshot.fetch(:article_references) do
+      result = {}
+      Article.published.reorder(nil).in_batches(of: 100) do |batch|
+        batch.left_joins(:rich_text_body).pluck("articles.id", "action_text_rich_texts.body").each { |id, body| result[id] = extract(body) }
       end
+      result
     end
   end
 

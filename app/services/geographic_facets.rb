@@ -54,7 +54,7 @@ class GeographicFacets
   end
 
   def self.keys_for(row)
-    tokens = ShopGenreFilter.tokens(row[:genre], row[:genre_other])
+    tokens = row[:seo_genre_tokens] || ShopGenreFilter.tokens(row[:genre], row[:genre_other])
     genres = GENRES.filter_map { |slug, config| "genre/#{slug}" if (tokens & config.fetch("terms")).any? }
     genres += Array(row[:seo_genre_keys])
     smoking = smoking_keys(row)
@@ -142,7 +142,7 @@ class GeographicFacets
   def fingerprint(ids) = Digest::SHA256.hexdigest(ids.sort.join(","))
 
   def decisions
-    @decisions ||= SeoSnapshotCache.fetch("geographic-facet-decisions/v1/#{GeographicDirectory::CACHE_KEY}", expires_in: 5.minutes) do
+    @decisions ||= SeoSnapshot.fetch(:facet_decisions) do
       seen = {}
       parents.each { |entry| seen[fingerprint(@directory.stats(entry).fetch("ids"))] ||= @directory.path(entry) }
       result = {}

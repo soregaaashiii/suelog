@@ -1,4 +1,6 @@
 class AreaNode < ApplicationRecord
+  after_commit { SeoSnapshot.mark_dirty }
+
   KINDS = %w[region prefecture municipality major station detail].freeze
   serialize :aliases, coder: JSON
   serialize :context, coder: JSON

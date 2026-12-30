@@ -6,6 +6,9 @@ allow_browser versions: :modern
 # Changes to the importmap will invalidate the etag for HTML responses
 stale_when_importmap_changes
 
+around_action :pin_seo_generation
+rescue_from SeoSnapshot::Unavailable, with: :seo_generation_unavailable
+
 helper_method :page_view_tracking_excluded?
 after_action :exclude_product_ad_measurement, if: -> { controller_path.start_with?("admin/") }
 
@@ -16,6 +19,21 @@ private :exclude_product_ad_measurement
 
 # --- アクセス計測（PV/UU/流入/ボット除外/自端末除外） ---
 private
+
+def pin_seo_generation(&action)
+  SeoSnapshot.pinned do
+    action.call
+    if (generation = SeoSnapshot.current_read)
+      response.set_header("X-SEO-Snapshot-At", generation.fetch("built_at").utc.iso8601)
+    end
+  end
+end
+
+def seo_generation_unavailable
+  response.set_header("Retry-After", "30")
+  response.set_header("Cache-Control", "no-store")
+  render plain: "掲載情報を準備しています。しばらくしてから再度お試しください。", status: :service_unavailable
+end
 
 def track_page_view(shop: nil)
 return if page_view_tracking_excluded?

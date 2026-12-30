@@ -1,5 +1,7 @@
 # /Users/kawamuratakuya/dev/suelog/app/models/article.rb
 class Article < ApplicationRecord
+  after_commit { SeoSnapshot.mark_dirty }
+
   attr_accessor :defer_aicoo_activity_delivery
 
   has_rich_text :body
