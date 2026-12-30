@@ -67,9 +67,11 @@ class ShopsController < ApplicationController
     @my_review = @shop.reviews.find_by(ip_hash: ip_hash)
 
     @defer_recommendation_images = true
+    @recommendation_loader = PublicRecommendationLoader.new(@shop)
     @nearby_shops = nearby_shops_for(@shop)
     @same_genre_shops = same_genre_shops_for(@shop)
     @popular_shops = popular_shops_for(@shop)
+    @nearby_shops, @same_genre_shops, @popular_shops = @recommendation_loader.load([@nearby_shops, @same_genre_shops, @popular_shops])
     PublicPhotoPreloader.call([@shop, *@nearby_shops, *@same_genre_shops, *@popular_shops, *@approved_reviews])
     @related_articles = related_articles_for(@shop)
   end
@@ -437,6 +439,9 @@ class ShopsController < ApplicationController
   end
 
   def load_recommendation_shops(ranked_shops, origin_shop:, radius_km:, clicks_count_by_id: nil)
+    if @recommendation_loader
+      return @recommendation_loader.request(ranked_shops, radius_km: radius_km, click_counts: clicks_count_by_id)
+    end
     ranked_ids = ranked_shops.map(&:id)
     return [] if ranked_ids.empty?
 

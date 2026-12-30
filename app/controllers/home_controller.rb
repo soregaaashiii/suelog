@@ -644,16 +644,28 @@ end
   end
   offset = (requested_page - 1) * @per
   skipped_ranked_rows = 0
+  prefetched_page_records = nil
   unless @open_now_only
     records, skipped_ranked_rows = ShopListingOrder.new(@current_sort, recommendation: recommendation).window_candidates(records, offset: offset, per: @per)
     if SeoSnapshot.strict?
       # Fetch the bulky schedules only after the exact ranking boundary is
       # known. Keep every tie and every schedule when the selected sort needs it.
-      narrow_schedule_ids = records.size <= 500 || (records.size <= 10_000 && records.size < @shops_count * 0.75)
-      schedule_scope = narrow_schedule_ids ? Shop.where(id: records.map(&:id)) : base
-      columns = ["id", *ShopOpeningStatus::COLUMNS]
-      schedules = schedule_scope.pluck(*columns).to_h { |values| [values.first, columns.zip(values).to_h] }
-      records.each { |shop| open_now_map[shop.id] = opening_status.for_row(schedules.fetch(shop.id, {})) }
+      if records.size <= @per * 2
+        # A small candidate set can supply both the current schedules and the
+        # final cards in one read. Large tie groups retain the narrow projection.
+        prefetched_page_records = Shop.where(id: records.map(&:id))
+          .select(*Shop.public_display_columns, *listing_statistics_projection(records)).index_by(&:id)
+        records.each do |shop|
+          schedule = prefetched_page_records[shop.id]&.attributes&.slice(*ShopOpeningStatus::COLUMNS) || {}
+          open_now_map[shop.id] = opening_status.for_row(schedule)
+        end
+      else
+        narrow_schedule_ids = records.size <= 500 || (records.size <= 10_000 && records.size < @shops_count * 0.75)
+        schedule_scope = narrow_schedule_ids ? Shop.where(id: records.map(&:id)) : base
+        columns = ["id", *ShopOpeningStatus::COLUMNS]
+        schedules = schedule_scope.pluck(*columns).to_h { |values| [values.first, columns.zip(values).to_h] }
+        records.each { |shop| open_now_map[shop.id] = opening_status.for_row(schedules.fetch(shop.id, {})) }
+      end
     else
       records.each { |shop| open_now_map[shop.id] = opening_status.for_row(shop.attributes) }
     end
@@ -666,18 +678,23 @@ end
   page_ids = paginated.map(&:id)
   # Review aggregates already belong to the ranking rows. Keep the same aliases
   # without joining and aggregating the reviews a second time for display.
-  statistics = %w[avg_rating reviews_count latest_review_at].map do |column|
-    cases = page_items.map { |item| "WHEN #{item.id.to_i} THEN #{Shop.connection.quote(item[column])}" }.join(" ")
-    cases.present? ? "CASE shops.id #{cases} END AS #{column}" : "NULL AS #{column}"
+  page_records = if prefetched_page_records
+    prefetched_page_records.slice(*page_ids)
+  else
+    Shop.where(id: page_ids).select(*Shop.public_display_columns, *listing_statistics_projection(page_items)).index_by(&:id)
   end
-  page_records = Shop.where(id: page_ids)
-    .select(*Shop.public_display_columns, *statistics)
-    .index_by(&:id)
   PublicPhotoPreloader.call(page_records.values)
 
   @open_now_map = open_now_map.slice(*page_ids)
   @shops = paginated.replace(page_ids.filter_map { |id| page_records[id] })
 end
+
+  def listing_statistics_projection(items)
+    %w[avg_rating reviews_count latest_review_at].map do |column|
+      cases = items.map { |item| "WHEN #{item.id.to_i} THEN #{Shop.connection.quote(item[column])}" }.join(" ")
+      cases.present? ? "CASE shops.id #{cases} END AS #{column}" : "NULL AS #{column}"
+    end
+  end
 
   def set_recommended_articles!
     return unless @is_area_page

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_010000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_010000) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -894,6 +894,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_010000) do
     t.string "thumbnail_kind"
     t.datetime "updated_at", null: false
     t.index ["address"], name: "index_shops_on_address"
+    t.index ["approved", "on_hold", "id", "hold_reason", "last_confirmed_on", "created_at"], name: "idx_shops_public_rank_cover"
     t.index ["approved", "rejected", "on_hold", "created_at", "id"], name: "idx_shops_admin_pending"
     t.index ["approved", "rejected"], name: "index_shops_on_approved_and_rejected"
     t.index ["created_at", "id", "duplicate_normalized_name", "duplicate_normalized_address"], name: "index_shops_on_registration_duplicate_candidates"

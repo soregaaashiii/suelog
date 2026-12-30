@@ -1,6 +1,17 @@
 require "test_helper"
 
 class PublicNavigationPerformanceTest < ActiveSupport::TestCase
+  test "broad approved rankings can use a covering index without table payload reads" do
+    connection = Shop.connection
+    index = connection.indexes(:shops).find { |entry| entry.name == "idx_shops_public_rank_cover" }
+    assert index
+    scope = Shop.approved.select(:id, :on_hold, :last_confirmed_on, :created_at)
+    if connection.adapter_name == "SQLite"
+      plan = connection.execute("EXPLAIN QUERY PLAN #{scope.to_sql}").to_a.to_s
+      assert_includes plan, "COVERING INDEX idx_shops_public_rank_cover"
+    end
+  end
+
   test "daily visitor and recent popularity queries can use dedicated indexes" do
     skip unless PageView.connection.adapter_name == "SQLite"
     conn = PageView.connection

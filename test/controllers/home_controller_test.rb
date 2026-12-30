@@ -217,6 +217,8 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
         # Ranking selects only a page prefix; schedules for discarded candidates
         # never need to be transferred or parsed.
         assert_match(/WHERE "shops"."id" IN/, schedule)
+        display_reads = queries.select { |sql| sql.include?("shops.address") || sql.include?('"shops"."address"') }
+        assert_equal 1, display_reads.size, "current schedules and final cards must share one small read"
         Shop.where(name: "候補読込0").update_all(opening_hours_json: { "monday" => { "closed" => true } })
         get root_path, params: { q: "候補読込0", open_now: "1" }, headers: request_headers
         assert_response :success
