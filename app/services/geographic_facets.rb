@@ -142,7 +142,7 @@ class GeographicFacets
   def fingerprint(ids) = Digest::SHA256.hexdigest(ids.sort.join(","))
 
   def decisions
-    @decisions ||= begin
+    @decisions ||= SeoSnapshotCache.fetch("geographic-facet-decisions/v1/#{GeographicDirectory::CACHE_KEY}", expires_in: 5.minutes) do
       seen = {}
       parents.each { |entry| seen[fingerprint(@directory.stats(entry).fetch("ids"))] ||= @directory.path(entry) }
       result = {}
