@@ -159,3 +159,7 @@ https://developers.google.com/crawling/docs/faceted-navigation
 - マスタ・集計・サイトマップは5分キャッシュ。表示時の外部API呼出しはない。新規マスタの少数・0件の複合条件を網羅生成せず、実在する店舗集合に限定する。マスタ修正の公開反映は最大約10分程度。
 
 GSCの実データ分析は管理画面のCSV取込が必要。検索クエリだけのCSVから掲載URLを推測しない。Googleへの実際の登録・順位上昇を保証するものではない。
+
+### デプロイ時の検索マスタ
+
+`search_masters:prepare` はマスタ・closure・所属が揃っている場合に全店舗の再分類を省略します。店舗追加・編集時の既存Indexerコールバックはそのままです。初回・未構築時は従来のrefreshタスクを実行します。分類ルールや初期設定ファイルを変更した場合は、確認のうえ `RAILS_ENV=production bundle exec rails areas:refresh genres:refresh` を実行してください。デプロイ時に明示的に再集計する場合のみ `REFRESH_SEARCH_MASTERS=1` を指定できます。通常のSEO・画面修正のデプロイで全店舗の削除・再挿入は繰り返しません。
