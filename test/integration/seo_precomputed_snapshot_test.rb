@@ -85,6 +85,7 @@ class SeoPrecomputedSnapshotTest < ActionDispatch::IntegrationTest
     shop = Shop.approved.find_by!(genre: "居酒屋", smoking_type: 0)
     PageView.create!(shop: shop, path: "/shops/#{shop.id}", is_bot: false)
     PageView.create!(shop: shop, path: "/shops/#{shop.id}", is_bot: true)
+    ShopClick.create!(shop: shop, kind: "map_click")
     SeoSnapshot.refresh!(required: true)
     Thread.current[:seo_snapshot_strict] = true
     SeoSnapshot.clear_memory!
@@ -94,10 +95,14 @@ class SeoPrecomputedSnapshotTest < ActionDispatch::IntegrationTest
       SeoSnapshot.pinned do
         assert_equal 1, ShopRecommendationScore.new(Shop.public_listing.select(:id)).for(shop)
         assert_equal 30, PublicListingSignals.snapshot.fetch("total")
+        assert_equal 1, PublicListingSignals.snapshot.fetch("clicks").fetch(shop.id)
       end
       get "/areas/suita/genre/izakaya/smoking/paper"
       assert_response :success
+      get "/shops/#{shop.id}"
+      assert_response :success
     end
+    refute queries.any? { |sql| sql.include?("shop_clicks") && sql.include?("GROUP BY") }
     refute queries.any? { |sql| sql.match?(/SELECT.*(?:COUNT|AVG|SUM).*FROM ["`]?page_views/i) }
     refute queries.any? { |sql| sql.match?(/LEFT.*JOIN ["`]?reviews/i) }
     refute queries.any? { |sql| sql.match?(/SELECT COUNT\(\*\) FROM ["`]?shops/i) }
