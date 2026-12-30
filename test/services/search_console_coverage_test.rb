@@ -1,3 +1,4 @@
+require "csv"
 require "test_helper"
 require_relative "../support/search_console_test_helpers"
 
@@ -31,7 +32,7 @@ class SearchConsoleCoverageTest < ActiveSupport::TestCase
     assert_nil report.query_metrics.sole.path
     row = SearchConsoleQueryOpportunities.new(report).call.sole
     assert_equal "/stations/esaka/genre/izakaya/smoking/paper", row[:candidate_path]
-    assert_nil row[:candidate_state]
+    assert_equal "noindex", row[:candidate_state]
     assert_not row[:page_comparison]
     assert_equal 0.5, row[:ctr]
   end

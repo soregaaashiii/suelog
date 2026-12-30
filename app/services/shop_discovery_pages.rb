@@ -8,14 +8,14 @@ class ShopDiscoveryPages
     "hours/late-night" => ["深夜営業の喫煙可能店舗", "登録された通常営業時間に午前0時〜5時の営業がある店舗です。深夜営業の曜日と、喫煙できる時間は各店舗で確認してください。"],
     "budget/under-3000" => ["予算3,000円以下の喫煙可能店舗", "登録された予算帯の上限が3,000円以下の店舗です。支払総額を保証するものではなく、注文内容や追加料金により変わります。"]
   }.freeze
-  CACHE_KEY = "shop-discovery-pages/v2"
+  CACHE_KEY = "shop-discovery-pages/v3"
 
   def initialize(directory = GeographicDirectory.new)
     @directory = directory
   end
 
   def contexts
-    @contexts ||= @directory.regions.map { |slug, data| ["/areas/#{slug}", data.merge("slug" => slug)] }.to_h.merge(
+    @contexts ||= @directory.regions.map { |slug, data| ["/areas/#{slug}", data.except("ids").merge("slug" => slug)] }.to_h.merge(
       "/areas/osaka" => { "label" => "大阪府", "slug" => "osaka" },
       "/umeda" => { "label" => "梅田", "slug" => "umeda" },
       "/namba" => { "label" => "難波", "slug" => "namba" })
@@ -30,7 +30,7 @@ class ShopDiscoveryPages
         { path: "#{base}/chain/#{slug}", base: base, context: context, filter: "chain/#{slug}", label: "#{context.fetch('label')}の喫煙可能な#{chain[:label]}", note: "登録店名からチェーンを識別しています。喫煙できる場所・たばこの種類・曜日・時間は店舗ごとに異なります。" }
       end
     end + ShopDiscoveryConditions::CHAINS.map do |slug, chain|
-      { path: "/chains/#{slug}", base: nil, context: { "label" => chain[:label] }, filter: "chain/#{slug}", label: "#{chain[:label]}の喫煙可能店舗", note: "吸えログに登録された大阪府内の店舗を掲載しています。チェーン全店が喫煙可能という意味ではありません。喫煙条件は店舗ごとに確認してください。" }
+      { path: "/chains/#{slug}", base: nil, context: { "label" => chain[:label] }, filter: "chain/#{slug}", label: "#{chain[:label]}の喫煙可能店舗", note: "吸えログに登録された店舗を掲載しています。チェーン全店が喫煙可能という意味ではありません。喫煙条件は店舗ごとに確認してください。" }
     end
   end
 
@@ -38,8 +38,16 @@ class ShopDiscoveryPages
 
   def context_paths(row)
     region = @directory.region_key(row[:address])
-    return [] unless region || row[:address].to_s.delete(" 　").start_with?("大阪府")
-    paths = ["/areas/osaka"]
+    @master_paths ||= begin
+      index = Hash.new { |hash, key| hash[key] = [] }
+      @directory.master_entries.select { |entry| entry["kind"] == "region" }.each do |entry|
+        entry.fetch("ids").each { |id| index[id] << @directory.path(entry) }
+      end
+      index
+    end
+    paths = @master_paths.fetch(row[:id], []).dup
+    return paths unless region || row[:address].to_s.delete(" 　").start_with?("大阪府")
+    paths << "/areas/osaka"
     paths << "/areas/#{region}" if region
     %w[umeda namba].each do |area|
       label = area == "umeda" ? "梅田" : "難波"
@@ -70,7 +78,7 @@ class ShopDiscoveryPages
     # Recheck current conditions after the cached snapshot, including moderation.
     base = Shop.approved.where(id: ids(entry))
     current_ids = base.reorder(nil).pluck(:id, *ShopDiscoveryConditions::COLUMNS).filter_map do |id, *values|
-      row = ShopDiscoveryConditions::COLUMNS.zip(values).to_h
+      row = ShopDiscoveryConditions::COLUMNS.zip(values).to_h.merge(id: id)
       id if (entry[:base].nil? || context_paths(row).include?(entry[:base])) && ShopDiscoveryConditions.keys(row).include?(entry[:filter])
     end
     base.where(id: current_ids)

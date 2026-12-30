@@ -4,7 +4,7 @@
 # as navigation and sitemaps; it never probes every URL or loads shop objects.
 class SeoPageCatalog
   HOST = PublicSitemap::HOST
-  KINDS = { "shop" => "店舗詳細", "article" => "記事", "legacy" => "従来の地域・駅", "main" => "主要ページ", "region" => "地域", "station" => "駅", "genre" => "ジャンル別", "smoking" => "喫煙条件別", "equipment" => "設備別", "hours" => "営業時間別", "budget" => "予算別", "chain" => "チェーン別" }.freeze
+  KINDS = { "compound" => "ジャンル×喫煙条件", "shop" => "店舗詳細", "article" => "記事", "legacy" => "従来の地域・駅", "main" => "主要ページ", "region" => "地域", "station" => "駅", "genre" => "ジャンル別", "smoking" => "喫煙条件別", "equipment" => "設備別", "hours" => "営業時間別", "budget" => "予算別", "chain" => "チェーン別" }.freeze
   STATUSES = { "index" => "index対象", "noindex" => "noindex", "not_found" => "404対象" }.freeze
   REASONS = {
     "public_page" => "公開ページの実績",
@@ -35,9 +35,9 @@ class SeoPageCatalog
         entry = @directory.definition(kind, slug)
         count = @directory.stats(entry).fetch("count")
         parent = row(entry, nil, count, @directory.path(entry),
-          published: @directory.published?(entry), canonical: @directory.path(entry),
-          reason: count.zero? ? "no_shops" : (@directory.published?(entry) ? "eligible" : "insufficient_shops"))
-        [parent] + @facets.definitions.map do |facet|
+          published: @directory.published?(entry), canonical: @directory.canonical_path(entry),
+          reason: count.zero? ? "no_shops" : (@directory.published?(entry) ? "eligible" : (count >= GeographicDirectory::MIN_SHOPS ? "duplicate" : "insufficient_shops")))
+        [parent] + @facets.definitions_for(entry).map do |facet|
           row(entry, facet, @facets.stats(entry, facet).fetch("count"), @facets.path(entry, facet), **@facets.decision(entry, facet))
         end
       end

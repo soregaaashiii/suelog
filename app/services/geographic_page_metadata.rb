@@ -7,12 +7,14 @@ class GeographicPageMetadata
     return { legacy: legacy } if legacy
     discovery = ShopDiscoveryPages.new.definition(path)
     return { discovery: discovery } if discovery
-    match = path.to_s.match(%r{\A/(areas|stations)/([a-z0-9-]+)(?:/(genre|smoking)/([a-z0-9-]+))?\z})
+    match = path.to_s.match(%r{\A/(areas|stations)/([a-z0-9-]+)(?:/(genre|smoking)/([a-z0-9-]+)(?:/smoking/([a-z0-9-]+))?)?\z})
     return unless match
     directory = GeographicDirectory.new
     entry = directory.definition(match[1] == "areas" ? "region" : "station", match[2])
     return unless entry
     facet = GeographicFacets.new(directory).definition(match[3], match[4]) if match[3]
+    facet = GeographicFacets.new(directory).compound_definition(match[4], match[5]) if match[5] && match[3] == "genre"
+    return if match[5] && match[3] != "genre"
     return if match[3] && !facet
     { entry: entry, facet: facet }
   end
@@ -21,7 +23,9 @@ class GeographicPageMetadata
     return LegacySeoPages.new.metadata(legacy, count: count) if legacy
     return ShopDiscoveryPages.new.metadata(discovery) if discovery
     context = entry.fetch("kind") == "station" ? "#{entry.fetch('label')}周辺" : entry.fetch("label")
-    heading = if facet && facet.fetch("slug") == "paper"
+    heading = if facet && facet.fetch("kind") == "compound"
+      GeographicFacets.new.heading(context, facet)
+    elsif facet && facet.fetch("slug") == "paper"
       "#{context}の紙タバコが吸える店"
     elsif facet
       facet.fetch("kind") == "genre" ? "#{context}で喫煙できる#{facet.fetch('label')}" : "#{context}の#{facet.fetch('label')}の店"

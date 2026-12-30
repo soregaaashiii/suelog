@@ -47,3 +47,6 @@
     <div class="geo-links"><% discovery_links.each do |entry| %><%= link_to entry[:label], entry[:path], class: "geo-link" %><% end %></div>
   </section>
 <% end %>
+
+<% compound_pages = @facets.published(@geographic_page).select { |facet| facet.fetch("kind") == "compound" && facet != @geographic_facet && (!@geographic_facet || @geographic_facet["kind"] != "genre" || facet["genre_slug"] == @geographic_facet["slug"]) } %>
+<% if compound_pages.any? %><section class="geo-context"><h2>ジャンルと喫煙条件から探す</h2><div class="geo-links"><% compound_pages.each do |facet| %><%= link_to "#{facet.fetch('label')}（#{@facets.stats(@geographic_page, facet).fetch('count')}店舗）", @facets.path(@geographic_page, facet), class: "geo-link" %><% end %></div></section><% end %>

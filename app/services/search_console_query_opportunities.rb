@@ -18,7 +18,7 @@ class SearchConsoleQueryOpportunities
       prior = previous[query] && aggregate(previous[query])
       { query: query, **values, paths: paths,
         page_comparison: paths.size > 1,
-        candidate_path: candidate, candidate_state: candidate_row && candidate_row[:status],
+        candidate_path: candidate, candidate_state: (candidate_row ? candidate_row[:status] : (candidate && GeographicPageMetadata.definition(candidate) ? "not_found" : nil)),
         click_change: prior && values[:clicks] - prior[:clicks],
         position_change: prior && values[:position] && prior[:position] && values[:position] - prior[:position] }
     end.sort_by { |row| [-row[:impressions], row[:query]] }.first(100)

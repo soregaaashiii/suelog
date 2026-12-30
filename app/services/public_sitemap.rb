@@ -65,7 +65,7 @@ class PublicSitemap
   private
 
   def cached(key, &block)
-    Rails.cache.fetch("public-sitemap/v7/#{key}", expires_in: CACHE_TTL, skip_nil: true, &block)
+    Rails.cache.fetch("public-sitemap/v8/#{key}", expires_in: CACHE_TTL, skip_nil: true, &block)
   end
 
   def urlset(entries)

@@ -133,7 +133,7 @@ class GeographiesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".geo-guide", text: /掲載22件のうち.*12件/
     assert_select ".geo-guide [data-smoking-condition='seat-smoking']", text: /この一覧内 12件/
     assert_select ".geo-guide [data-smoking-condition='smoking-room']", text: /この一覧内 0件/
-    assert_select ".geo-guide a[href='/areas/suita/smoking/seat-smoking']", text: /17件/
+    assert_select ".geo-guide a[href='/areas/suita/genre/izakaya/smoking/seat-smoking']", count: 0
     assert_select ".geo-guide a[href*='?']", count: 0
     document = Nokogiri::HTML(response.body)
     assert document.at_css(".geo-guide").previous_element.css(".shop-card__titleLink").any?, "Guide must follow the shop listing"

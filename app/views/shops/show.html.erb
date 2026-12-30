@@ -318,7 +318,7 @@
     "address": (@shop.address.present? ? {
       "@type": "PostalAddress",
       "streetAddress": @shop.address,
-      "addressRegion": "大阪府",
+      "addressRegion": JSON.parse(Rails.root.join("config/areas/municipalities.json").read).keys.find { |prefecture| @shop.address.to_s.start_with?(prefecture) },
       "addressCountry": "JP"
     } : nil),
     "servesCuisine": @shop.display_genre.presence,

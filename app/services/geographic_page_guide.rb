@@ -22,7 +22,7 @@ class GeographicPageGuide
     if @facet
       parent = @directory.stats(@entry).fetch("count")
       "#{context}の掲載#{parent}件のうち、#{@facet.fetch('label')}の条件に該当する店舗は#{count}件です。" +
-        (@facet.fetch("kind") == "genre" ? "複数ジャンルに登録されている店舗も含みます。" : CONDITIONS.fetch(@facet.fetch("slug")))
+        (@facet.fetch("kind") == "genre" ? "複数ジャンルに登録されている店舗も含みます。" : CONDITIONS.fetch(@facet["smoking_slug"] || @facet.fetch("slug")))
     elsif @entry.fetch("kind") == "station"
       "#{@entry.fetch('label')}が登録された最寄駅の店舗を#{count}件掲載しています。徒歩時間や駅の出口は店舗ごとに異なるため、地図・アクセス情報を見比べてください。"
     else
@@ -32,7 +32,8 @@ class GeographicPageGuide
 
   def conditions
     @conditions ||= GeographicFacets::SMOKING.map do |slug, config|
-      facet = @facets.definition("smoking", slug)
+      genre = @facet && (@facet["genre_slug"] || (@facet["kind"] == "genre" && @facet["slug"]))
+      facet = genre ? @facets.compound_definition(genre, slug) : @facets.definition("smoking", slug)
       source = @facets.stats(@entry, facet)
       count = (data.fetch("ids") & source.fetch("ids")).length
       published = @facets.decision(@entry, facet).fetch(:published)
@@ -45,6 +46,11 @@ class GeographicPageGuide
   def genre_links
     @genre_links ||= @facets.published(@entry).filter_map do |facet|
       next unless facet.fetch("kind") == "genre" && facet != @facet
+      smoking = @facet && (@facet["smoking_slug"] || (@facet["kind"] == "smoking" && @facet["slug"]))
+      if smoking
+        facet = @facets.compound_definition(facet.fetch("slug"), smoking)
+        next unless @facets.decision(@entry, facet).fetch(:published)
+      end
       source = @facets.stats(@entry, facet)
       count = (data.fetch("ids") & source.fetch("ids")).length
       next if count.zero?

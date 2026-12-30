@@ -25,8 +25,23 @@ class GeographicFacets
     @directory = directory
   end
 
+  def self.genres = GENRES.merge(SeoGenreMaster.snapshot)
+  def genres = @genres ||= self.class.genres
+
   def definitions
-    [ ["genre", GENRES], ["smoking", SMOKING] ].flat_map { |kind, configs| configs.map { |slug, config| config.merge("kind" => kind, "slug" => slug) } }
+    [ ["genre", genres], ["smoking", SMOKING] ].flat_map { |kind, configs| configs.map { |slug, config| config.except("ids").merge("kind" => kind, "slug" => slug) } }
+  end
+
+  def compound_definition(genre, smoking)
+    return unless genres.key?(genre) && SMOKING.key?(smoking)
+    genres.fetch(genre).except("ids").merge("kind" => "compound", "slug" => "#{genre}/smoking/#{smoking}", "genre_slug" => genre, "smoking_slug" => smoking, "label" => "#{genres.fetch(genre).fetch("label")}・#{SMOKING.fetch(smoking).fetch("label")}")
+  end
+
+  def definitions_for(entry)
+    definitions.select { |facet| (!entry["master_id"] && !facet["master_id"]) || stats(entry, facet).fetch("count").positive? } + genres.keys.product(SMOKING.keys).filter_map do |genre, smoking|
+      facet = compound_definition(genre, smoking)
+      facet if stats(entry, facet).fetch("count").positive?
+    end
   end
 
   def definition(kind, slug)
@@ -36,7 +51,9 @@ class GeographicFacets
   def self.keys_for(row)
     tokens = ShopGenreFilter.tokens(row[:genre], row[:genre_other])
     genres = GENRES.filter_map { |slug, config| "genre/#{slug}" if (tokens & config.fetch("terms")).any? }
-    genres + smoking_keys(row)
+    genres += Array(row[:seo_genre_keys])
+    smoking = smoking_keys(row)
+    genres + smoking + genres.product(smoking).map { |genre, condition| "#{genre}/#{condition}" }
   end
 
   # Match the public badges: legacy secondary fields are not displayed unless
@@ -64,7 +81,7 @@ class GeographicFacets
     keys
   end
 
-  def key(facet) = "#{facet.fetch('kind')}/#{facet.fetch('slug')}"
+  def key(facet) = facet.fetch("kind") == "compound" ? "genre/#{facet.fetch('slug')}" : "#{facet.fetch('kind')}/#{facet.fetch('slug')}"
   def path(entry, facet) = "#{@directory.path(entry)}/#{key(facet)}"
 
   def stats(entry, facet)
@@ -73,21 +90,28 @@ class GeographicFacets
 
   def scope(entry, facet)
     base = @directory.scope(entry)
-    return ShopGenreFilter.apply(base, facet.fetch("terms")) if facet.fetch("kind") == "genre"
+    if facet.fetch("kind") == "genre"
+      return facet["master_id"] ? GenreNode.active.find(facet["master_id"]).shop_scope(base) : ShopGenreFilter.apply(base, facet.fetch("terms"))
+    end
 
+    if facet.fetch("kind") == "compound"
+      base = facet["master_id"] ? GenreNode.active.find(facet["master_id"]).shop_scope(base) : ShopGenreFilter.apply(base, facet.fetch("terms"))
+    end
+    smoking_key = facet.fetch("kind") == "compound" ? "smoking/#{facet.fetch('smoking_slug')}" : key(facet)
     # Recheck current conditions, including shops updated during the statistics TTL.
     ids = base.reorder(nil).pluck(:id, *SMOKING_COLUMNS).filter_map do |id, *values|
-      id if self.class.smoking_keys(SMOKING_COLUMNS.zip(values).to_h).include?(key(facet))
+      id if self.class.smoking_keys(SMOKING_COLUMNS.zip(values).to_h).include?(smoking_key)
     end
     base.where(id: ids)
   end
 
   def heading(context, facet)
+    return "#{context}の#{SMOKING.fetch(facet.fetch('smoking_slug')).fetch('label')}の#{genres.fetch(facet.fetch('genre_slug')).fetch('label')}" if facet.fetch("kind") == "compound"
     facet.fetch("kind") == "genre" ? "#{context}で喫煙できる#{facet.fetch('label')}" : "#{context}の#{facet.fetch('label')}の店"
   end
 
   def published(entry)
-    definitions.select { |facet| decision(entry, facet).fetch(:published) }
+    definitions_for(entry).select { |facet| decision(entry, facet).fetch(:published) }
   end
 
   def all_published
@@ -106,6 +130,10 @@ class GeographicFacets
     @parents ||= %w[region station].flat_map { |kind| @directory.published(kind) }
   end
 
+  def decision_parent_path(entry, facet, result)
+    result.fetch(path(entry, facet), { canonical: path(entry, facet) }).fetch(:canonical)
+  end
+
   def fingerprint(ids) = Digest::SHA256.hexdigest(ids.sort.join(","))
 
   def decisions
@@ -115,7 +143,11 @@ class GeographicFacets
       result = {}
       parents.each do |entry|
         parent_count = @directory.stats(entry).fetch("count")
-        definitions.each do |facet|
+        definitions_for(entry).each do |facet|
+          compound = facet.fetch("kind") == "compound"
+          parent_facet = definition("genre", facet["genre_slug"]) if compound
+          parent_count = compound ? stats(entry, parent_facet).fetch("count") : @directory.stats(entry).fetch("count")
+          parent_path = compound ? decision_parent_path(entry, parent_facet, result) : @directory.path(entry)
           candidate_path = path(entry, facet)
           data = stats(entry, facet)
           count = data.fetch("count")
@@ -124,7 +156,7 @@ class GeographicFacets
           reason = published ? "eligible" : (count.zero? ? "no_shops" : "insufficient_shops")
           if published && (parent_count - count < MIN_DIFFERENCE || count.fdiv(parent_count) > MAX_PARENT_SHARE)
             published = false
-            canonical = @directory.path(entry)
+            canonical = parent_path
             reason = "near_parent"
           elsif published
             signature = fingerprint(data.fetch("ids"))
