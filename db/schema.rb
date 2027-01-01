@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_31_020000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_01_010000) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -906,6 +906,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_020000) do
     t.index ["hold_reason"], name: "index_shops_on_hold_reason"
     t.index ["hotpepper_api_identity_key"], name: "index_shops_on_hotpepper_api_identity_key"
     t.index ["hotpepper_api_url_key"], name: "index_shops_on_hotpepper_api_url_key"
+    t.index ["id"], name: "idx_shops_detailed_smoking_ids", where: "approved = TRUE AND on_hold = FALSE AND NOT (smoking_condition_schedules IS NULL OR CAST(smoking_condition_schedules AS TEXT) IN ('{}', 'null'))"
     t.index ["id"], name: "index_shops_missing_keyword_search", where: "keyword_search_text IS NULL OR keyword_station_text IS NULL"
     t.index ["last_confirmed_on", "id"], name: "idx_shops_approved_confirmation", where: "approved = TRUE AND on_hold = FALSE"
     t.index ["latitude", "longitude"], name: "idx_shops_public_coordinate_bounds", where: "approved = TRUE AND on_hold = FALSE AND latitude IS NOT NULL AND longitude IS NOT NULL"
