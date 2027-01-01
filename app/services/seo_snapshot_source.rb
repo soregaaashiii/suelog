@@ -13,19 +13,36 @@ class SeoSnapshotSource
   DEPENDENCIES = %i[area_master genre_master geography geography_canonicals article_publication facet_decisions discovery discovery_decisions legacy article_references].freeze
   attr_reader :sections, :reused_sections
 
-  def initialize(previous: nil)
+  def initialize(previous: nil, checkpoint: nil)
     @sections, @reused_sections = {}, []
-    @previous = previous
+    @previous, @checkpoint = previous, checkpoint
   end
 
   def fetch(section)
     return @sections.fetch(section) if @sections.key?(section)
-    @sections[section] = if (section == :geography && reusable_geography?) || (DERIVED.include?(section) && reusable_inputs?)
+    if (section == :geography && reusable_geography?) || (DERIVED.include?(section) && reusable_inputs?)
       @reused_sections << section
-      @previous.fetch("sections").fetch(section)
-    else
-      yield
+      return @sections[section] = @previous.fetch("sections").fetch(section)
     end
+    signature = checkpoint_signature(section) if @checkpoint && REUSABLE.include?(section)
+    resumed = @checkpoint.read(section, signature) if signature
+    if resumed
+      @reused_sections << section
+      Rails.logger.info("[SeoSnapshotCheckpoint] resumed section=#{section}")
+      return @sections[section] = resumed
+    end
+    value = yield
+    @checkpoint.write(section, signature, value) if signature
+    @sections[section] = value
+  end
+
+  def checkpoint_signature(section)
+    dependencies = section == :geography ? GEOGRAPHY_DEPENDENCIES : DEPENDENCIES
+    return unless dependencies.all? { |key| @sections.key?(key) }
+    sink = DigestWriter.new
+    Marshal.dump([@checkpoint.implementation_signature, source_rows_digest, section,
+      dependencies.map { |key| [key, @sections.fetch(key)] }], sink)
+    sink.hexdigest
   end
 
   def source_rows_digest

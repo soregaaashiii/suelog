@@ -30,6 +30,8 @@ Rails.application.routes.draw do
   get "areas/:slug", to: "geographies#show", as: :geographic_region, defaults: { geographic_kind: "region" }
   get "stations/:slug", to: "geographies#show", as: :geographic_station, defaults: { geographic_kind: "station" }
   get "sitemap.xml", to: "sitemaps#index", as: :sitemap, format: false
+  get "sitemaps/pages/:bucket.xml", to: "sitemaps#pages", constraints: { bucket: /[1-9][0-9]*/ }, format: false
+  get "sitemaps/geographic-facets/:bucket.xml", to: "sitemaps#facets", constraints: { bucket: /[1-9][0-9]*/ }, format: false
   get "sitemaps/geographic-facets.xml", to: "sitemaps#facets", format: false
   get "sitemaps/pages.xml", to: "sitemaps#pages", format: false
   get "sitemaps/:kind/:bucket.xml", to: "sitemaps#records", format: false,

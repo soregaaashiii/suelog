@@ -43,9 +43,9 @@ class SeoSnapshot
       building { fetch(section) { yield } }
     end
 
-    def building(previous_generation: nil)
+    def building(previous_generation: nil, checkpoint: nil)
       previous = builder
-      Thread.current[:seo_snapshot_builder] = SeoSnapshotSource.new(previous: previous_generation) unless previous
+      Thread.current[:seo_snapshot_builder] = SeoSnapshotSource.new(previous: previous_generation, checkpoint: checkpoint) unless previous
       yield
     ensure
       Thread.current[:seo_snapshot_builder]&.close unless previous
@@ -100,10 +100,10 @@ class SeoSnapshot
               connection.transaction(requires_new: true) do
                 connection.execute("SET TRANSACTION READ ONLY")
                 connection.execute("SET LOCAL statement_timeout = '5s'")
-                build(previous_generation: required ? nil : @generation)
+                build(previous_generation: required ? nil : @generation, checkpoint: SeoSnapshotCheckpoint.new)
               end
             else
-              build(previous_generation: required ? nil : @generation)
+              build(previous_generation: required ? nil : @generation, checkpoint: SeoSnapshotCheckpoint.new)
             end
             publish(generation)
             true
@@ -116,10 +116,10 @@ class SeoSnapshot
       @refresh_lock.unlock if locked
     end
 
-    def build(previous_generation: nil)
+    def build(previous_generation: nil, checkpoint: nil)
       started = Time.current.utc
       gc_started = GC.stat(:time)
-      building(previous_generation: previous_generation) do
+      building(previous_generation: previous_generation, checkpoint: checkpoint) do
         source = builder
         directory = GeographicDirectory.new
         PublicListingSignals.snapshot
