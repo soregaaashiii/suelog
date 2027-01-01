@@ -34,10 +34,11 @@ class SeoSnapshotSource
       # Per-row encoding bounds temporary memory and ignores incidental Ruby
       # object sharing between independent database reads. Key order differences
       # may rebuild conservatively; they can never hide a data change.
-      public_rows.each do |row|
+      public_rows.each_with_index do |row, index|
         encoded = JSON.generate(row)
         sink.write("#{encoded.bytesize}:")
         sink.write(encoded)
+        SeoRefreshBudget.checkpoint if (index % 64).zero?
       end
       sink.hexdigest
     end

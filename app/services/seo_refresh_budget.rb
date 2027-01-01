@@ -8,6 +8,12 @@ class SeoRefreshBudget
   MAX_PAUSE = 2.0
   POLL = 0.05
   MAX_RECOVERY_PAUSE = 0.5
+  CPU_SLICE = 0.02
+  CPU_RECOVERY = 0.01
+
+  def self.checkpoint
+    Thread.current[:seo_refresh_budget]&.checkpoint
+  end
 
   def self.run(**options)
     budget = new(**options)
@@ -31,6 +37,21 @@ class SeoRefreshBudget
     @queries = 0
     @sql_seconds = @pause_seconds = @max_sql_seconds = 0.0
     @queue_yields = @peak_backlog = 0
+    @cpu_yields = 0
+    @last_checkpoint = @clock.call
+  end
+
+  # Bound uninterrupted Ruby/serialization work as well as SQL batches. Only
+  # the refresh thread sleeps; readers never take a lock or join this budget.
+  def checkpoint
+    now = @clock.call
+    return if now - @last_checkpoint < CPU_SLICE
+    @last_checkpoint = now
+    state = pressure
+    if foreground_active?(state) || state.fetch("backlog", 0).to_i.positive?
+      @cpu_yields += 1
+      pause(CPU_RECOVERY)
+    end
   end
 
   def after_query(seconds)
@@ -57,7 +78,7 @@ class SeoRefreshBudget
   end
 
   def report
-    Rails.logger.info("[SeoRefreshBudget] #{ { queries: @queries, sql_ms: (@sql_seconds * 1000).round(1), max_sql_ms: (@max_sql_seconds * 1000).round(1), pause_ms: (@pause_seconds * 1000).round(1), queue_yields: @queue_yields, peak_backlog: @peak_backlog }.to_json}")
+    Rails.logger.info("[SeoRefreshBudget] #{ { queries: @queries, sql_ms: (@sql_seconds * 1000).round(1), max_sql_ms: (@max_sql_seconds * 1000).round(1), pause_ms: (@pause_seconds * 1000).round(1), queue_yields: @queue_yields, cpu_yields: @cpu_yields, peak_backlog: @peak_backlog }.to_json}")
   end
 
   private
