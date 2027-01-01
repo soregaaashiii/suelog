@@ -1,0 +1,16 @@
+== lib/request_wait_diagnostics.rb ==
+C: 32: 32: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+C: 36:  5: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+== test/lib/request_wait_diagnostics_test.rb ==
+C:  9: 53: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+C: 25: 53: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+C: 26:  5: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+C: 41: 40: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+C: 53:186: [Corrected] Layout/SpaceInsideBlockBraces: Space missing inside empty braces.
+C: 57:  7: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+C: 64: 18: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+C: 65: 18: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+C: 75: 53: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+C: 92:  1: [Corrected] Layout/EmptyLinesAroundClassBody: Extra empty line detected at class body end.
+
+9 files inspected, 12 offenses detected, 12 offenses corrected

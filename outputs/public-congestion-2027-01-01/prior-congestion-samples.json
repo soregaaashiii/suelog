@@ -1,0 +1,1100 @@
+{
+  "samples": [
+    {
+      "timestamp": "2027-01-01T20:09:08.138956741Z",
+      "status": 200,
+      "app_ms": 9413.8,
+      "proxy_wait_ms": 19046.3,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 136,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 141
+      },
+      "queries": [
+        {
+          "kind": "shop_hydration",
+          "ms": 1633.2,
+          "rows": 30
+        },
+        {
+          "kind": "shop_schedules",
+          "ms": 1418.7,
+          "rows": 155
+        },
+        {
+          "kind": "active_storage_attachments",
+          "ms": 376.7,
+          "rows": 0
+        },
+        {
+          "kind": "affiliate_ads",
+          "ms": 290,
+          "rows": 20
+        },
+        {
+          "kind": "other",
+          "ms": 141.1,
+          "rows": 0
+        }
+      ]
+    },
+    {
+      "timestamp": "2027-01-01T20:09:08.433500268Z",
+      "status": 200,
+      "app_ms": 6382.2,
+      "proxy_wait_ms": 20265.8,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 144,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 149
+      },
+      "queries": [
+        {
+          "kind": "nearby_candidates",
+          "ms": 1094,
+          "rows": 5210
+        },
+        {
+          "kind": "active_storage_blobs",
+          "ms": 714.4,
+          "rows": 62
+        },
+        {
+          "kind": "reviews",
+          "ms": 422.2,
+          "rows": 0
+        },
+        {
+          "kind": "other",
+          "ms": 363.9,
+          "rows": 62
+        },
+        {
+          "kind": "reviews",
+          "ms": 320,
+          "rows": 0
+        }
+      ]
+    },
+    {
+      "timestamp": "2027-01-01T20:09:10.167021074Z",
+      "status": 200,
+      "app_ms": 4459.9,
+      "proxy_wait_ms": 22944.7,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 152,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 157
+      },
+      "queries": [
+        {
+          "kind": "shop_ranking",
+          "ms": 603.2,
+          "rows": 602
+        },
+        {
+          "kind": "shop_hydration",
+          "ms": 596.3,
+          "rows": 30
+        },
+        {
+          "kind": "shops",
+          "ms": 511.2,
+          "rows": 1
+        },
+        {
+          "kind": "seo_page_settings",
+          "ms": 395.7,
+          "rows": 0
+        },
+        {
+          "kind": "shops",
+          "ms": 314.9,
+          "rows": 19
+        }
+      ]
+    },
+    {
+      "timestamp": "2027-01-01T20:09:10.369091219Z",
+      "status": 200,
+      "app_ms": 17016.9,
+      "proxy_wait_ms": 22575.1,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 149,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 154
+      },
+      "queries": [
+        {
+          "kind": "shop_ranking",
+          "ms": 12212.5,
+          "rows": 17696
+        },
+        {
+          "kind": "shop_hydration",
+          "ms": 1613.6,
+          "rows": 30
+        },
+        {
+          "kind": "affiliate_ads",
+          "ms": 236.2,
+          "rows": 20
+        },
+        {
+          "kind": "active_storage_attachments",
+          "ms": 195.6,
+          "rows": 0
+        }
+      ]
+    },
+    {
+      "timestamp": "2027-01-01T20:09:11.336702633Z",
+      "status": 200,
+      "app_ms": 4507,
+      "proxy_wait_ms": 24058.6,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 140,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 145
+      },
+      "queries": [
+        {
+          "kind": "shop_hydration",
+          "ms": 1696.2,
+          "rows": 22
+        },
+        {
+          "kind": "active_storage_attachments",
+          "ms": 310.2,
+          "rows": 0
+        },
+        {
+          "kind": "seo_page_settings",
+          "ms": 303.2,
+          "rows": 0
+        },
+        {
+          "kind": "shops",
+          "ms": 293.3,
+          "rows": 0
+        },
+        {
+          "kind": "other",
+          "ms": 274.5,
+          "rows": 1
+        }
+      ]
+    },
+    {
+      "timestamp": "2027-01-01T20:09:13.775267352Z",
+      "status": 200,
+      "app_ms": 5538.1,
+      "proxy_wait_ms": 25450.1,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 145,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 150
+      },
+      "queries": [
+        {
+          "kind": "shop_hydration",
+          "ms": 895.8,
+          "rows": 28
+        },
+        {
+          "kind": "seo_page_settings",
+          "ms": 701.6,
+          "rows": 0
+        },
+        {
+          "kind": "shops",
+          "ms": 499.5,
+          "rows": 1
+        },
+        {
+          "kind": "articles",
+          "ms": 452.5,
+          "rows": 1
+        },
+        {
+          "kind": "shop_ranking",
+          "ms": 221.2,
+          "rows": 28
+        }
+      ]
+    },
+    {
+      "timestamp": "2027-01-01T20:09:13.81067393Z",
+      "status": 302,
+      "app_ms": 20.1,
+      "proxy_wait_ms": 24573.2,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 135,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 140
+      },
+      "queries": []
+    },
+    {
+      "timestamp": "2027-01-01T20:09:13.924883415Z",
+      "status": 200,
+      "app_ms": 5490,
+      "proxy_wait_ms": 25645.5,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 131,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 136
+      },
+      "queries": [
+        {
+          "kind": "shop_hydration",
+          "ms": 2329.6,
+          "rows": 17
+        },
+        {
+          "kind": "nearby_candidates",
+          "ms": 1152.9,
+          "rows": 406
+        },
+        {
+          "kind": "reviews",
+          "ms": 491.5,
+          "rows": 0
+        },
+        {
+          "kind": "reviews",
+          "ms": 300.2,
+          "rows": 0
+        },
+        {
+          "kind": "shop_hydration",
+          "ms": 107.7,
+          "rows": 1
+        }
+      ]
+    },
+    {
+      "timestamp": "2027-01-01T20:09:15.630913702Z",
+      "status": 302,
+      "app_ms": 1811.8,
+      "proxy_wait_ms": 23422.7,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 130,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 135
+      },
+      "queries": []
+    },
+    {
+      "timestamp": "2027-01-01T20:09:17.318953579Z",
+      "status": 200,
+      "app_ms": 5947.5,
+      "proxy_wait_ms": 24346.6,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 138,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 143
+      },
+      "queries": [
+        {
+          "kind": "nearby_candidates",
+          "ms": 2051.4,
+          "rows": 5772
+        },
+        {
+          "kind": "shop_hydration",
+          "ms": 1159,
+          "rows": 18
+        },
+        {
+          "kind": "articles",
+          "ms": 399,
+          "rows": 30
+        },
+        {
+          "kind": "reviews",
+          "ms": 395.4,
+          "rows": 0
+        },
+        {
+          "kind": "active_storage_attachments",
+          "ms": 302.5,
+          "rows": 19
+        }
+      ]
+    },
+    {
+      "timestamp": "2027-01-01T20:09:19.252440658Z",
+      "status": 200,
+      "app_ms": 7984.9,
+      "proxy_wait_ms": 25195.2,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 141,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 146
+      },
+      "queries": [
+        {
+          "kind": "nearby_candidates",
+          "ms": 2676.1,
+          "rows": 9780
+        },
+        {
+          "kind": "shop_hydration",
+          "ms": 1639.3,
+          "rows": 17
+        },
+        {
+          "kind": "active_storage_blobs",
+          "ms": 505.9,
+          "rows": 62
+        },
+        {
+          "kind": "articles",
+          "ms": 382,
+          "rows": 30
+        },
+        {
+          "kind": "affiliate_ads",
+          "ms": 274,
+          "rows": 20
+        }
+      ]
+    },
+    {
+      "timestamp": "2027-01-01T20:09:19.377241681Z",
+      "status": 200,
+      "app_ms": 5436.6,
+      "proxy_wait_ms": 22121,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 141,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 146
+      },
+      "queries": [
+        {
+          "kind": "shop_hydration",
+          "ms": 1136.1,
+          "rows": 30
+        },
+        {
+          "kind": "active_storage_attachments",
+          "ms": 187.6,
+          "rows": 0
+        },
+        {
+          "kind": "affiliate_ads",
+          "ms": 174.8,
+          "rows": 20
+        },
+        {
+          "kind": "shop_schedules",
+          "ms": 13.4,
+          "rows": 42
+        },
+        {
+          "kind": "seo_page_settings",
+          "ms": 8.5,
+          "rows": 0
+        }
+      ]
+    },
+    {
+      "timestamp": "2027-01-01T20:09:21.368319139Z",
+      "status": 200,
+      "app_ms": 10493.8,
+      "proxy_wait_ms": 25109.6,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 155,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 160
+      },
+      "queries": [
+        {
+          "kind": "nearby_candidates",
+          "ms": 5756.8,
+          "rows": 9634
+        },
+        {
+          "kind": "shop_hydration",
+          "ms": 785.4,
+          "rows": 18
+        },
+        {
+          "kind": "affiliate_ads",
+          "ms": 676.7,
+          "rows": 20
+        },
+        {
+          "kind": "articles",
+          "ms": 660.4,
+          "rows": 30
+        },
+        {
+          "kind": "other",
+          "ms": 203.7,
+          "rows": 2
+        }
+      ]
+    },
+    {
+      "timestamp": "2027-01-01T20:09:21.770896015Z",
+      "status": 200,
+      "app_ms": 6038.7,
+      "proxy_wait_ms": 23914.8,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 157,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 162
+      },
+      "queries": [
+        {
+          "kind": "affiliate_ads",
+          "ms": 840.2,
+          "rows": 20
+        },
+        {
+          "kind": "shop_hydration",
+          "ms": 686.5,
+          "rows": 17
+        },
+        {
+          "kind": "active_storage_blobs",
+          "ms": 502.9,
+          "rows": 62
+        },
+        {
+          "kind": "other",
+          "ms": 491.7,
+          "rows": 2
+        },
+        {
+          "kind": "articles",
+          "ms": 301.9,
+          "rows": 30
+        }
+      ]
+    },
+    {
+      "timestamp": "2027-01-01T20:09:23.29443219Z",
+      "status": 200,
+      "app_ms": 5974.6,
+      "proxy_wait_ms": 25492.7,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 151,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 156
+      },
+      "queries": [
+        {
+          "kind": "shops",
+          "ms": 135.7,
+          "rows": 1
+        },
+        {
+          "kind": "seo_page_settings",
+          "ms": 61.1,
+          "rows": 0
+        },
+        {
+          "kind": "shop_hydration",
+          "ms": 30.3,
+          "rows": 30
+        },
+        {
+          "kind": "shop_schedules",
+          "ms": 23.9,
+          "rows": 99
+        },
+        {
+          "kind": "affiliate_ads",
+          "ms": 12.8,
+          "rows": 20
+        }
+      ]
+    },
+    {
+      "timestamp": "2027-01-01T20:09:23.296784348Z",
+      "status": 302,
+      "app_ms": 1241.3,
+      "proxy_wait_ms": 29993.1,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 151,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 156
+      },
+      "queries": []
+    },
+    {
+      "timestamp": "2027-01-01T20:09:24.516152099Z",
+      "status": 302,
+      "app_ms": 1214.2,
+      "proxy_wait_ms": 28498.5,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 148,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 153
+      },
+      "queries": []
+    },
+    {
+      "timestamp": "2027-01-01T20:09:26.540646172Z",
+      "status": 200,
+      "app_ms": 3423.2,
+      "proxy_wait_ms": 30304.6,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 154,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 159
+      },
+      "queries": [
+        {
+          "kind": "shop_hydration",
+          "ms": 1222.7,
+          "rows": 18
+        },
+        {
+          "kind": "articles",
+          "ms": 917.5,
+          "rows": 30
+        },
+        {
+          "kind": "active_storage_blobs",
+          "ms": 519,
+          "rows": 19
+        },
+        {
+          "kind": "active_storage_attachments",
+          "ms": 377.2,
+          "rows": 19
+        },
+        {
+          "kind": "other",
+          "ms": 94.1,
+          "rows": 62
+        }
+      ]
+    },
+    {
+      "timestamp": "2027-01-01T20:09:26.72159981Z",
+      "status": 200,
+      "app_ms": 7221,
+      "proxy_wait_ms": 27663,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 127,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 132
+      },
+      "queries": [
+        {
+          "kind": "shop_schedules",
+          "ms": 1407.3,
+          "rows": 815
+        },
+        {
+          "kind": "shop_ranking",
+          "ms": 96,
+          "rows": 815
+        },
+        {
+          "kind": "shop_hydration",
+          "ms": 31.4,
+          "rows": 30
+        },
+        {
+          "kind": "shops",
+          "ms": 7.3,
+          "rows": 1
+        },
+        {
+          "kind": "affiliate_ads",
+          "ms": 4.1,
+          "rows": 20
+        }
+      ]
+    },
+    {
+      "timestamp": "2027-01-01T20:09:27.047476888Z",
+      "status": 200,
+      "app_ms": 7548.5,
+      "proxy_wait_ms": 27656.3,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 97,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 102
+      },
+      "queries": [
+        {
+          "kind": "nearby_candidates",
+          "ms": 3166.2,
+          "rows": 6834
+        },
+        {
+          "kind": "shop_hydration",
+          "ms": 925.8,
+          "rows": 1
+        },
+        {
+          "kind": "reviews",
+          "ms": 814.5,
+          "rows": 0
+        },
+        {
+          "kind": "shop_hydration",
+          "ms": 724.2,
+          "rows": 18
+        },
+        {
+          "kind": "reviews",
+          "ms": 484.7,
+          "rows": 0
+        }
+      ]
+    },
+    {
+      "timestamp": "2027-01-01T20:09:27.893637955Z",
+      "status": 200,
+      "app_ms": 1317.1,
+      "proxy_wait_ms": 25539.5,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 102,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 107
+      },
+      "queries": []
+    },
+    {
+      "timestamp": "2027-01-01T20:09:32.547754765Z",
+      "status": 200,
+      "app_ms": 8026.6,
+      "proxy_wait_ms": 29224.9,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 116,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 121
+      },
+      "queries": [
+        {
+          "kind": "nearby_candidates",
+          "ms": 2559.6,
+          "rows": 9026
+        },
+        {
+          "kind": "shop_business_hour_windows",
+          "ms": 903,
+          "rows": 1
+        },
+        {
+          "kind": "articles",
+          "ms": 599.4,
+          "rows": 30
+        },
+        {
+          "kind": "shop_hydration",
+          "ms": 477.3,
+          "rows": 18
+        },
+        {
+          "kind": "shop_hydration",
+          "ms": 408.6,
+          "rows": 1
+        }
+      ]
+    },
+    {
+      "timestamp": "2027-01-01T20:09:32.664069539Z",
+      "status": 200,
+      "app_ms": 5917.3,
+      "proxy_wait_ms": 18840.4,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 115,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 120
+      },
+      "queries": [
+        {
+          "kind": "shops",
+          "ms": 304.5,
+          "rows": 1
+        },
+        {
+          "kind": "other",
+          "ms": 304.2,
+          "rows": 0
+        },
+        {
+          "kind": "other",
+          "ms": 298,
+          "rows": 1
+        },
+        {
+          "kind": "seo_page_settings",
+          "ms": 295.9,
+          "rows": 0
+        },
+        {
+          "kind": "shop_schedules",
+          "ms": 201.7,
+          "rows": 13
+        }
+      ]
+    },
+    {
+      "timestamp": "2027-01-01T20:09:32.959974436Z",
+      "status": 200,
+      "app_ms": 5010.4,
+      "proxy_wait_ms": 19649.4,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 115,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 120
+      },
+      "queries": [
+        {
+          "kind": "shop_schedules",
+          "ms": 320.1,
+          "rows": 17
+        },
+        {
+          "kind": "active_storage_attachments",
+          "ms": 187.4,
+          "rows": 0
+        },
+        {
+          "kind": "shop_hydration",
+          "ms": 119.8,
+          "rows": 17
+        },
+        {
+          "kind": "other",
+          "ms": 10.9,
+          "rows": 1
+        },
+        {
+          "kind": "shops",
+          "ms": 8.7,
+          "rows": 1
+        }
+      ]
+    },
+    {
+      "timestamp": "2027-01-01T20:09:36.421494328Z",
+      "status": 200,
+      "app_ms": 9274,
+      "proxy_wait_ms": 19083.7,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 122,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 127
+      },
+      "queries": [
+        {
+          "kind": "nearby_candidates",
+          "ms": 2689.6,
+          "rows": 9887
+        },
+        {
+          "kind": "reviews",
+          "ms": 701.2,
+          "rows": 0
+        },
+        {
+          "kind": "active_storage_blobs",
+          "ms": 479.4,
+          "rows": 62
+        },
+        {
+          "kind": "articles",
+          "ms": 450.7,
+          "rows": 30
+        },
+        {
+          "kind": "reviews",
+          "ms": 398.9,
+          "rows": 0
+        }
+      ]
+    },
+    {
+      "timestamp": "2027-01-01T20:09:37.647650723Z",
+      "status": 200,
+      "app_ms": 5093.6,
+      "proxy_wait_ms": 24248,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 129,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 134
+      },
+      "queries": [
+        {
+          "kind": "shop_hydration",
+          "ms": 2887.5,
+          "rows": 18
+        },
+        {
+          "kind": "nearby_candidates",
+          "ms": 531.8,
+          "rows": 9156
+        },
+        {
+          "kind": "other",
+          "ms": 360.9,
+          "rows": 1
+        },
+        {
+          "kind": "articles",
+          "ms": 232.3,
+          "rows": 30
+        },
+        {
+          "kind": "active_storage_attachments",
+          "ms": 196.4,
+          "rows": 0
+        }
+      ]
+    },
+    {
+      "timestamp": "2027-01-01T20:09:39.075533583Z",
+      "status": 200,
+      "app_ms": 6409.7,
+      "proxy_wait_ms": 24358.4,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 130,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 135
+      },
+      "queries": [
+        {
+          "kind": "shop_hydration",
+          "ms": 2298.5,
+          "rows": 30
+        },
+        {
+          "kind": "shop_ranking",
+          "ms": 957.3,
+          "rows": 232
+        },
+        {
+          "kind": "shops",
+          "ms": 505.2,
+          "rows": 1
+        },
+        {
+          "kind": "active_storage_attachments",
+          "ms": 373.3,
+          "rows": 0
+        },
+        {
+          "kind": "other",
+          "ms": 224.3,
+          "rows": 1
+        }
+      ]
+    },
+    {
+      "timestamp": "2027-01-01T20:09:39.220285362Z",
+      "status": 200,
+      "app_ms": 2797.8,
+      "proxy_wait_ms": 28094.1,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 128,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 133
+      },
+      "queries": [
+        {
+          "kind": "articles",
+          "ms": 402.5,
+          "rows": 30
+        },
+        {
+          "kind": "active_storage_attachments",
+          "ms": 398,
+          "rows": 19
+        },
+        {
+          "kind": "other",
+          "ms": 397.8,
+          "rows": 62
+        },
+        {
+          "kind": "reviews",
+          "ms": 397,
+          "rows": 0
+        },
+        {
+          "kind": "shop_hydration",
+          "ms": 312.7,
+          "rows": 14
+        }
+      ]
+    },
+    {
+      "timestamp": "2027-01-01T20:09:39.77814898Z",
+      "status": 200,
+      "app_ms": 16475.6,
+      "proxy_wait_ms": 28498.3,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 116,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 121
+      },
+      "queries": [
+        {
+          "kind": "shop_schedules",
+          "ms": 8777.5,
+          "rows": 3847
+        },
+        {
+          "kind": "shop_ranking",
+          "ms": 1798.3,
+          "rows": 3847
+        },
+        {
+          "kind": "shop_hydration",
+          "ms": 340.9,
+          "rows": 30
+        },
+        {
+          "kind": "seo_page_settings",
+          "ms": 162,
+          "rows": 0
+        },
+        {
+          "kind": "active_storage_attachments",
+          "ms": 55.2,
+          "rows": 0
+        }
+      ]
+    },
+    {
+      "timestamp": "2027-01-01T20:09:39.900783274Z",
+      "status": 200,
+      "app_ms": 6837.7,
+      "proxy_wait_ms": 24750.1,
+      "proxy_timestamp_verified": false,
+      "puma": {
+        "backlog": 103,
+        "running": 5,
+        "pool_capacity": 0,
+        "max_threads": 5,
+        "busy_threads": 108
+      },
+      "queries": [
+        {
+          "kind": "nearby_candidates",
+          "ms": 3580.8,
+          "rows": 9820
+        },
+        {
+          "kind": "shop_hydration",
+          "ms": 1663.9,
+          "rows": 18
+        },
+        {
+          "kind": "reviews",
+          "ms": 349.5,
+          "rows": 0
+        },
+        {
+          "kind": "active_storage_attachments",
+          "ms": 213,
+          "rows": 62
+        },
+        {
+          "kind": "active_storage_attachments",
+          "ms": 150.6,
+          "rows": 19
+        }
+      ]
+    }
+  ],
+  "complete_traffic_sample": false
+}

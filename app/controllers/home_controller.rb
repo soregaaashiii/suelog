@@ -596,8 +596,10 @@ end
       "CAST(shops.created_at AS VARCHAR) AS created_at_rank_text"
     )
     review_statistics = PublicListingSignals.snapshot.fetch("reviews")
-    records = Shop.connection.select_all(listing_ranking_sql(base, ranking_scope)).map do |row|
-      ListingRankedShop.new(row.merge(review_statistics.fetch(row.fetch("id"), {})))
+    result = Shop.connection.select_all(listing_ranking_sql(base, ranking_scope))
+    columns = result.columns.each_with_index.to_h.freeze
+    records = result.rows.map do |values|
+      ListingScalarRow.new(values, columns, review_statistics)
     end
   else
     ranking_scope = base
