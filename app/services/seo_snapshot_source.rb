@@ -1,13 +1,63 @@
 # frozen_string_literal: true
 
+require "digest"
+require "json"
+
 # Build-time source shared by every SEO aggregate. Bounded primary-key reads;
 # no large DISTINCT closure joins and no extra public-shop scan for legacy URLs.
 class SeoSnapshotSource
   BATCH_SIZE = 500
-  attr_reader :sections
+  DERIVED = %i[catalog_rows sitemap_index sitemap_pages sitemap_facets].freeze
+  DEPENDENCIES = %i[area_master genre_master geography geography_canonicals article_publication facet_decisions discovery discovery_decisions legacy article_references].freeze
+  attr_reader :sections, :reused_sections
 
-  def initialize
-    @sections = {}
+  def initialize(previous: nil)
+    @sections, @reused_sections = {}, []
+    @previous = previous
+  end
+
+  def fetch(section)
+    return @sections.fetch(section) if @sections.key?(section)
+    @sections[section] = if DERIVED.include?(section) && reusable_inputs?
+      @reused_sections << section
+      @previous.fetch("sections").fetch(section)
+    else
+      yield
+    end
+  end
+
+  def source_rows_digest
+    @source_rows_digest ||= begin
+      sink = DigestWriter.new
+      # Per-row encoding bounds temporary memory and ignores incidental Ruby
+      # object sharing between independent database reads. Key order differences
+      # may rebuild conservatively; they can never hide a data change.
+      public_rows.each do |row|
+        encoded = JSON.generate(row)
+        sink.write("#{encoded.bytesize}:")
+        sink.write(encoded)
+      end
+      sink.hexdigest
+    end
+  end
+
+  # The fingerprint never builds one string containing the entire source.
+  class DigestWriter
+    def initialize = @digest = Digest::SHA256.new
+    def write(bytes)
+      @digest.update(bytes)
+      bytes.bytesize
+    end
+    def hexdigest = @digest.hexdigest
+  end
+
+  def reusable_inputs?
+    return @reusable_inputs if defined?(@reusable_inputs)
+    return false unless @previous && DEPENDENCIES.all? { |key| @sections.key?(key) }
+    prior = @previous.fetch("sections")
+    @reusable_inputs = @previous["source_rows_digest"] == source_rows_digest &&
+      DERIVED.all? { |key| prior.key?(key) } &&
+      DEPENDENCIES.all? { |key| prior[key] == @sections.fetch(key) }
   end
 
   def public_rows

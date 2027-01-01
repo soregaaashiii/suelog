@@ -23,14 +23,14 @@ class SeoSnapshot
     def current_read = Thread.current[:seo_snapshot_read]
 
     def fetch(section)
-      return builder.sections.fetch(section) { builder.sections[section] = yield } if builder
+      return builder.fetch(section) { yield } if builder
       return read.fetch("sections").fetch(section) if strict?
       building { fetch(section) { yield } }
     end
 
-    def building
+    def building(previous_generation: nil)
       previous = builder
-      Thread.current[:seo_snapshot_builder] = SeoSnapshotSource.new unless previous
+      Thread.current[:seo_snapshot_builder] = SeoSnapshotSource.new(previous: previous_generation) unless previous
       yield
     ensure
       Thread.current[:seo_snapshot_builder] = previous
@@ -84,10 +84,10 @@ class SeoSnapshot
               connection.transaction(requires_new: true) do
                 connection.execute("SET TRANSACTION READ ONLY")
                 connection.execute("SET LOCAL statement_timeout = '5s'")
-                build
+                build(previous_generation: required ? nil : @generation)
               end
             else
-              build
+              build(previous_generation: required ? nil : @generation)
             end
             publish(generation)
             true
@@ -100,9 +100,9 @@ class SeoSnapshot
       @refresh_lock.unlock if locked
     end
 
-    def build
+    def build(previous_generation: nil)
       started = Time.current.utc
-      building do
+      building(previous_generation: previous_generation) do
         source = builder
         directory = GeographicDirectory.new
         PublicListingSignals.snapshot
@@ -112,7 +112,9 @@ class SeoSnapshot
         directory.master_canonicals
         directory.article_published?(directory.definition("region", directory.regions.keys.first))
         GeographicFacets.new(directory).send(:decisions)
-        ShopDiscoveryPages.new(directory).snapshot
+        discovery = ShopDiscoveryPages.new(directory)
+        discovery.snapshot
+        discovery.decisions
         LegacySeoPages.new.snapshot
         ArticlePageLinks.new(directory).send(:references)
         SeoPageCatalog.new(directory).rows
@@ -121,7 +123,8 @@ class SeoSnapshot
         sitemap.pages
         sitemap.facets
         { "version" => VERSION, "source_started_at" => started, "built_at" => Time.current.utc,
-          "source_shop_count" => source.public_rows.size, "sections" => source.sections }
+          "source_shop_count" => source.public_rows.size, "source_rows_digest" => source.source_rows_digest,
+          "reused_sections" => source.reused_sections, "sections" => source.sections }
       end
     end
 
@@ -132,7 +135,7 @@ class SeoSnapshot
       temp.binmode
       begin
         writer = Zlib::GzipWriter.new(temp, Zlib::BEST_SPEED)
-        writer.write(Marshal.dump(generation))
+        Marshal.dump(generation, writer)
         writer.finish
         temp.flush
         temp.fsync
@@ -149,7 +152,7 @@ class SeoSnapshot
         temp.close! if temp
       end
       File.unlink(dirty_path) if dirty_path.exist? && dirty_path.mtime <= generation.fetch("source_started_at")
-      Rails.logger.info("[SeoSnapshot] published shops=#{generation.fetch('source_shop_count')} sections=#{generation.fetch('sections').size} seconds=#{(generation.fetch('built_at') - generation.fetch('source_started_at')).round(2)}")
+      Rails.logger.info("[SeoSnapshot] published shops=#{generation.fetch('source_shop_count')} sections=#{generation.fetch('sections').size} reused=#{Array(generation['reused_sections']).join(',')} seconds=#{(generation.fetch('built_at') - generation.fetch('source_started_at')).round(2)}")
     end
 
     def mark_dirty
@@ -200,9 +203,18 @@ class SeoSnapshot
     end
 
     def freeze_tree(value)
+      # Only roots of the preceding, fully deep-frozen generation are trusted.
+      # A merely frozen new container can still have mutable children.
+      trusted = {}.compare_by_identity
+      @generation&.fetch("sections")&.each_value { |section| trusted[section] = true }
+      freeze_value(value, trusted)
+    end
+
+    def freeze_value(value, trusted)
+      return value if trusted.key?(value)
       case value
-      when Hash then value.each { |key, item| freeze_tree(key); freeze_tree(item) }
-      when Array then value.each { |item| freeze_tree(item) }
+      when Hash then value.each { |key, item| freeze_value(key, trusted); freeze_value(item, trusted) }
+      when Array then value.each { |item| freeze_value(item, trusted) }
       end
       value.freeze
     end
