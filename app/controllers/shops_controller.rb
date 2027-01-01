@@ -2,6 +2,18 @@
 # frozen_string_literal: true
 
 class ShopsController < ApplicationController
+  # Keep the adapter's scalar arrays instead of allocating two full Hashes per
+  # nearby candidate. Only the internal read interface used for ranking is exposed.
+  GeocodedRecommendationRow = Struct.new(:values, :distance, :columns) do
+    def fetch(key)
+      key == "distance" ? distance : values.fetch(columns.fetch(key))
+    end
+    def [](key)
+      return distance if key == "distance"
+      index = columns[key]
+      values[index] if index
+    end
+  end
   require "digest"
   require "set"
 
@@ -367,9 +379,13 @@ class ShopsController < ApplicationController
         scope = scope.where(longitude: (longitude - lng_delta)..(longitude + lng_delta))
       end
       scope = scope.select(:id, :genre, :genre_other, :smoking_area, :last_confirmed_on, :created_at, :latitude, :longitude)
-      Shop.connection.select_all(scope.to_sql).filter_map do |row|
-        distance = Geocoder::Calculations.distance_between([latitude, longitude], [row.fetch("latitude"), row.fetch("longitude")], units: :km)
-        row.merge("distance" => distance) if distance <= 5.0
+      result = Shop.connection.select_all(scope.to_sql)
+      columns = result.columns.each_with_index.to_h.freeze
+      latitude_index, longitude_index = columns.fetch("latitude"), columns.fetch("longitude")
+      origin = [latitude, longitude]
+      result.rows.filter_map do |values|
+        distance = Geocoder::Calculations.distance_between(origin, [values.fetch(latitude_index), values.fetch(longitude_index)], units: :km)
+        GeocodedRecommendationRow.new(values, distance, columns) if distance <= 5.0
       end.sort_by { |row| row.fetch("distance") }
     end
   end
