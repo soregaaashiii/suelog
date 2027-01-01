@@ -131,12 +131,16 @@ class SeoSnapshotSource
         ancestors[descendant] << ancestor
       end
     end
-    result = Hash.new { |hash, key| hash[key] = Set.new }
-    approved_rows.map { |row| row.fetch(:id) }.each_slice(BATCH_SIZE) do |ids|
+    result = Hash.new { |hash, key| hash[key] = SeoIdSet.new }
+    approved_rows.lazy.map { |row| row.fetch(:id) }.each_slice(BATCH_SIZE) do |ids|
+      # A shop can reach an ancestor through several reviewed descendants.
+      # Deduplicate just this bounded batch, not every shop/node pair globally.
+      targets = Hash.new { |hash, id| hash[id] = Set.new }
       model.where(shop_id: ids).pluck(node_column, :shop_id).each do |descendant, shop|
-        ancestors.fetch(descendant, []).each { |ancestor| result[ancestor] << shop }
+        ancestors.fetch(descendant, []).each { |ancestor| targets[shop] << ancestor }
       end
+      ids.sort.each { |id| targets.fetch(id, []).each { |ancestor| result[ancestor] << id } }
     end
-    result.transform_values { |ids| ids.to_a.sort }
+    result.transform_values(&:seal)
   end
 end

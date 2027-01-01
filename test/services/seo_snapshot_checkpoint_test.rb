@@ -43,6 +43,16 @@ class SeoSnapshotCheckpointTest < ActiveSupport::TestCase
     assert_empty Dir[@directory.join("checkpoint*").to_s]
   end
 
+  test "invalidated work is rebuilt without touching unrelated artifacts" do
+    source.fetch(:geography) { { "region" => [1] } }
+    unrelated = @directory.join("current.marshal.gz")
+    unrelated.write("last normal artifact")
+    @checkpoint.invalidate!
+    assert_equal "last normal artifact", unrelated.read
+    assert_not @directory.join("geography.marshal.gz").exist?
+    assert_equal ["fresh"], source.fetch(:geography) { ["fresh"] }
+  end
+
   private
 
   def source(rows = [{ id: 1, name: "店" }], checkpoint: @checkpoint)

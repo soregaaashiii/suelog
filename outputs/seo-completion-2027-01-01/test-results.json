@@ -1,0 +1,132 @@
+{
+  "measured_environment": {
+    "os": "macOS",
+    "ruby": "3.4.11",
+    "physical_ram_bytes": 19327352832,
+    "production_load_test": false
+  },
+  "groups": [
+    {
+      "group": "core",
+      "files": [
+        "test/services/seo_source_rows_test.rb",
+        "test/services/seo_id_set_test.rb",
+        "test/services/seo_snapshot_reuse_test.rb",
+        "test/services/seo_snapshot_checkpoint_test.rb",
+        "test/services/seo_snapshot_publication_test.rb",
+        "test/services/seo_refresh_budget_test.rb",
+        "test/integration/seo_precomputed_snapshot_test.rb"
+      ],
+      "exit_code": 0,
+      "log": "seo-verified-core.log",
+      "tests": 35,
+      "assertions": 291,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "peak_rss_bytes": 168820736,
+      "test_seconds": 3.189113
+    },
+    {
+      "group": "geography",
+      "files": [
+        "test/services/geographic_directory_test.rb",
+        "test/services/geographic_facets_test.rb",
+        "test/services/geographic_page_guide_test.rb",
+        "test/services/shop_discovery_conditions_test.rb",
+        "test/controllers/shop_discovery_controller_test.rb",
+        "test/integration/seo_compound_master_test.rb",
+        "test/integration/seo_reviewed_publication_test.rb"
+      ],
+      "exit_code": 0,
+      "log": "seo-verified-geography.log",
+      "tests": 32,
+      "assertions": 325,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "peak_rss_bytes": 175734784,
+      "test_seconds": 2.228276
+    },
+    {
+      "group": "gsc",
+      "files": [
+        "test/services/search_console_api_client_test.rb",
+        "test/services/search_console_api_worker_test.rb",
+        "test/services/search_console_api_rollup_test.rb",
+        "test/services/search_console_csv_importer_test.rb",
+        "test/services/search_console_coverage_test.rb"
+      ],
+      "exit_code": 0,
+      "log": "seo-verified-gsc.log",
+      "tests": 25,
+      "assertions": 177,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "peak_rss_bytes": 160399360,
+      "test_seconds": 0.850989
+    },
+    {
+      "group": "analysis",
+      "files": [
+        "test/services/seo_page_catalog_test.rb",
+        "test/services/search_console_performance_test.rb",
+        "test/services/seo_page_metadata_editor_test.rb",
+        "test/services/seo_revision_performance_test.rb",
+        "test/services/seo_page_worklist_test.rb",
+        "test/services/seo_admin_inventory_test.rb",
+        "test/services/seo_sorted_page_test.rb"
+      ],
+      "exit_code": 0,
+      "log": "seo-verified-analysis.log",
+      "tests": 26,
+      "assertions": 240,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "peak_rss_bytes": 177963008,
+      "test_seconds": 1.994432
+    },
+    {
+      "group": "http",
+      "files": [
+        "test/controllers/admin/seo_pages_controller_test.rb",
+        "test/controllers/admin/seo_page_metadata_test.rb",
+        "test/controllers/sitemaps_controller_test.rb",
+        "test/integration/seo_url_consistency_test.rb",
+        "test/integration/article_page_links_test.rb",
+        "test/services/article_page_links_test.rb"
+      ],
+      "exit_code": 0,
+      "log": "seo-verified-http.log",
+      "tests": 45,
+      "assertions": 457,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "peak_rss_bytes": 200835072,
+      "test_seconds": 7.38178
+    },
+    {
+      "group": "system",
+      "log": "seo-verified-system.log",
+      "exit_code": 0,
+      "tests": 12,
+      "assertions": 130,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "peak_rss_bytes": 289505280,
+      "test_seconds": 13.984787
+    }
+  ],
+  "total_tests": 175,
+  "total_assertions": 1620,
+  "failures": 0,
+  "errors": 0,
+  "skips": 0,
+  "postgres_verified": true,
+  "production_mutations": false,
+  "google_search_console_live_requests": 0
+}

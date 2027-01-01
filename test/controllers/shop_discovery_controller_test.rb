@@ -50,6 +50,15 @@ class ShopDiscoveryControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "empty new attribute combinations are not expanded into the inventory but direct URLs return 404" do
+    path = "/stations/temma/genre/izakaya/equipment/all-you-can-drink"
+    pages = ShopDiscoveryPages.new
+    assert pages.definition("/areas/osaka-kita/genre/izakaya/equipment/all-you-can-drink")
+    assert pages.definitions.none? { |entry| entry[:path].end_with?("/equipment/all-you-can-drink") }
+    get path
+    assert_response :not_found
+  end
+
   test "each classifier excludes shops outside its condition without excluding them from other pages" do
     budget_ids = @pages.ids(@pages.definition('/umeda/budget/under-3000'))
     Shop.where(id: budget_ids[0]).update_all(budget_range: '3000〜3999')

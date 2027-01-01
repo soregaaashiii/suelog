@@ -9,11 +9,12 @@ class SeoIdSet
   alias length size
 
   def initialize
-    @bytes, @size, @last = "".b, 0, 0
+    @bytes, @size, @last, @checkpoints = "".b, 0, 0, []
   end
 
   def <<(id)
     raise ArgumentError, "SEO IDs must be positive and strictly increasing" unless id.is_a?(Integer) && id > @last
+    @checkpoints << [@last, @bytes.bytesize] if (@size % 256).zero?
     @bytes << [id - @last].pack("w")
     @last, @size = id, @size + 1
     self
@@ -22,6 +23,8 @@ class SeoIdSet
 
   def seal
     @bytes.freeze
+    @checkpoints.each(&:freeze)
+    @checkpoints.freeze
     freeze
   end
 
@@ -37,6 +40,23 @@ class SeoIdSet
       end
     end
     self
+  end
+
+  def include?(wanted)
+    return false unless wanted.is_a?(Integer) && wanted.positive? && wanted <= @last
+    boundary = @checkpoints.bsearch_index { |id, _offset| id >= wanted }
+    id, offset = @checkpoints[boundary ? [boundary - 1, 0].max : -1]
+    delta = 0
+    while offset < @bytes.bytesize
+      byte = @bytes.getbyte(offset)
+      offset += 1
+      delta = (delta << 7) | (byte & 0x7f)
+      next if byte >= 0x80
+      id += delta
+      return id == wanted if id >= wanted
+      delta = 0
+    end
+    false
   end
 
   def empty? = @size.zero?
@@ -81,12 +101,15 @@ class SeoIdSet
 
   def marshal_dump
     raise IOError, "unfinished SEO ID set" unless frozen?
-    [@bytes, @size, @last]
+    [@bytes, @size, @last, @checkpoints]
   end
 
   def marshal_load(values)
-    @bytes, @size, @last = values
+    @bytes, @size, @last, @checkpoints = values
+    @checkpoints ||= [[0, 0]] # Read earlier complete packed artifacts exactly.
     @bytes.freeze
+    @checkpoints.each(&:freeze)
+    @checkpoints.freeze
     freeze
   end
 

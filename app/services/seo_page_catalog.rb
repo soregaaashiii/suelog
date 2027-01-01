@@ -11,6 +11,7 @@ class SeoPageCatalog
     "eligible" => "掲載基準を満たす",
     "no_shops" => "掲載店舗なし",
     "insufficient_shops" => "店舗数が基準未満",
+    "review_quality" => "掲載審査の確認状況が基準未満",
     "near_parent" => "親ページとの差が小さい",
     "duplicate" => "同じ店舗集合のページあり"
   }.freeze
@@ -19,6 +20,7 @@ class SeoPageCatalog
     "eligible" => "内部リンク・サイトマップへの掲載対象です。",
     "no_shops" => "掲載店舗が0件のため、ページは404になります。",
     "insufficient_shops" => "掲載店舗が#{GeographicDirectory::MIN_SHOPS}件未満のため、内部リンク・サイトマップの対象外です。",
+    "review_quality" => "個別に審査した最低店舗数は満たしますが、利用者確認済みの件数・割合が基準未満です。登録情報の確認状況を見直してください。",
     "near_parent" => "親ページとの差が#{GeographicFacets::MIN_DIFFERENCE}店舗未満、または親の#{(GeographicFacets::MAX_PARENT_SHARE * 100).to_i}%を超える店舗が重なるため、親ページに統合します。",
     "duplicate" => "同じ店舗集合のページがあるため、canonicalに表示したURLに統合します。"
   }.freeze
@@ -47,7 +49,7 @@ class SeoPageCatalog
         count = @directory.stats(entry).fetch("count")
         parent = row(entry, nil, count, @directory.path(entry),
           published: @directory.published?(entry), canonical: @directory.canonical_path(entry),
-          reason: count.zero? ? "no_shops" : (@directory.published?(entry) ? "eligible" : (count >= GeographicDirectory::MIN_SHOPS ? "duplicate" : "insufficient_shops")))
+          reason: @directory.publication_reason(entry))
         [parent] + @facets.definitions_for(entry).map do |facet|
           row(entry, facet, @facets.stats(entry, facet).fetch("count"), @facets.path(entry, facet), **@facets.decision(entry, facet))
         end

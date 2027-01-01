@@ -32,6 +32,7 @@ class ShopDiscoveryConditionsTest < ActiveSupport::TestCase
     assert_includes ShopDiscoveryConditions.keys(row), "equipment/semi-private-room"
     assert_includes ShopDiscoveryConditions.keys(row), "equipment/all-you-can-drink"
     assert_includes ShopDiscoveryConditions.keys(row), "hours/daytime"
+    assert ShopDiscoveryConditions.daytime?(row.merge(opening_hours_json: { "monday" => { "open" => "17:00", "close" => "13:00" } }))
     assert_not_includes ShopDiscoveryConditions.keys(row.merge(all_you_can_drink_type: 0)), "equipment/all-you-can-drink"
     assert_not ShopDiscoveryConditions.daytime?(row.merge(opening_hours_json: { "monday" => { "open" => "10:00", "close" => "19:00", "break_enabled" => true, "break_start" => "11:00", "break_end" => "15:00" } }))
   end

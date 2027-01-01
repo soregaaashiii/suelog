@@ -175,7 +175,7 @@ class GeographicFacets
           count = data.fetch("count")
           canonical = candidate_path
           published = policy.eligible?(candidate_path, count: count, ids: data.fetch("ids"))
-          reason = published ? "eligible" : (count.zero? ? "no_shops" : "insufficient_shops")
+          reason = policy.reason(candidate_path, count: count, ids: data.fetch("ids"))
           if published && (parent_count - count < MIN_DIFFERENCE || count.fdiv(parent_count) > MAX_PARENT_SHARE)
             published = false
             canonical = parent_path

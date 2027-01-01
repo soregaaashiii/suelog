@@ -12,6 +12,14 @@ class SeoIdSetTest < ActiveSupport::TestCase
     assert_equal set, values
     assert_equal [2, 129], set & [2, 4, 129]
     assert_equal [2, 129], [2, 4, 129] & set
+    assert_equal [], SeoIdSet::EMPTY
+    values.each { |id| assert set.include?(id) }
+    [0, -1, 127, 30_001, 2**62+1].each { |id| assert_not set.include?(id) }
+    indexed = (1..1000).each_with_object(SeoIdSet.new) { |id, result| result << id * 3 }.seal
+    assert indexed.include?(768)
+    assert indexed.include?(3000)
+    assert_not indexed.include?(2999)
+    assert Marshal.load(Marshal.dump(indexed)).include?(1536)
     assert_equal [], set & []
     assert_equal [], SeoIdSet::EMPTY & set
     assert_equal Digest::SHA256.hexdigest(values.join(",")), SeoIdSet.fingerprint(set)

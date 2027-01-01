@@ -96,17 +96,22 @@ class SeoSnapshot
           raise Unavailable, "another SEO refresh is running" if required && !acquired
           return false unless acquired
           begin
+            checkpoint = SeoSnapshotCheckpoint.new
             generation = if postgres
               connection.transaction(requires_new: true) do
                 connection.execute("SET TRANSACTION READ ONLY")
                 connection.execute("SET LOCAL statement_timeout = '5s'")
-                build(previous_generation: required ? nil : @generation, checkpoint: SeoSnapshotCheckpoint.new)
+                build(previous_generation: required ? nil : @generation, checkpoint: checkpoint)
               end
             else
-              build(previous_generation: required ? nil : @generation, checkpoint: SeoSnapshotCheckpoint.new)
+              build(previous_generation: required ? nil : @generation, checkpoint: checkpoint)
             end
             publish(generation)
             true
+          rescue Unavailable
+            # A semantically invalid checkpoint must not poison every retry.
+            checkpoint&.invalidate!
+            raise
           ensure
             connection.select_value("SELECT pg_advisory_unlock(774239105)") if postgres && acquired
           end
@@ -225,6 +230,51 @@ class SeoSnapshot
       valid = value.is_a?(Hash) && value["version"] == VERSION && value["sections"].is_a?(Hash) &&
         (REQUIRED_SECTIONS - value["sections"].keys).empty? && value["built_at"].respond_to?(:utc) && value["source_started_at"].respond_to?(:utc)
       raise Unavailable, "incomplete SEO snapshot" unless valid
+      sections = value.fetch("sections")
+      scalar_hashes = REQUIRED_SECTIONS - %i[area_master catalog_rows sitemap_index sitemap_pages sitemap_facets]
+      valid = value["source_shop_count"].is_a?(Integer) && value["source_shop_count"] >= 0 &&
+        value["source_rows_digest"].to_s.match?(/\A[0-9a-f]{64}\z/) &&
+        scalar_hashes.all? { |key| sections[key].is_a?(Hash) } && sections[:area_master].is_a?(Array) &&
+        sections[:catalog_rows].is_a?(Array) && sections[:catalog_rows].all? { |row| row.is_a?(Hash) } &&
+        %w[region station].all? { |kind| sections[:geography][kind].is_a?(Hash) } &&
+        sections[:index_policy]["verified_ids"].is_a?(Array) && sections[:index_policy]["reviews"].is_a?(Hash)
+      raise Unavailable, "invalid SEO snapshot structure" unless valid
+      sections[:geography].each_value do |entries|
+        entries.each_value do |data|
+          raise Unavailable, "inconsistent SEO shop counts" unless valid_stats?(data)
+          raise Unavailable, "invalid SEO facets" unless data["facets"].is_a?(Hash) && data["facets"].each_value.all? { |facet| valid_stats?(facet) }
+        end
+      end
+      raise Unavailable, "invalid sitemap index" unless valid_sitemap?(sections[:sitemap_index], "sitemapindex")
+      %i[sitemap_pages sitemap_facets].each do |section|
+        chunks = sections[section].is_a?(Array) ? sections[section] : [sections[section]]
+        raise Unavailable, "invalid sitemap section" unless chunks.all? { |xml| valid_sitemap?(xml, "urlset") }
+      end
+    end
+
+    def valid_stats?(data)
+      data.is_a?(Hash) && data["count"].is_a?(Integer) && data["count"] >= 0 &&
+        (data["ids"].is_a?(Array) || data["ids"].is_a?(SeoIdSet)) && data["ids"].size == data["count"]
+    end
+
+    # Streaming XML validation avoids building another complete sitemap DOM.
+    def valid_sitemap?(xml, root)
+      return false unless xml.is_a?(String) && xml.bytesize.between?(1, 50 * 1024 * 1024)
+      seen_root, count = false, 0
+      Nokogiri::XML::Reader(xml, nil, nil, Nokogiri::XML::ParseOptions::STRICT | Nokogiri::XML::ParseOptions::NONET).each do |node|
+        return false if node.node_type == 10 # No DTD/external entity declarations.
+        next unless node.node_type == 1
+        if node.depth.zero?
+          return false unless node.name == root && node.namespace_uri == PublicSitemap::NAMESPACE
+          seen_root = true
+        elsif node.depth == 1
+          count += 1
+          return false if count > 50_000
+        end
+      end
+      seen_root
+    rescue Nokogiri::XML::SyntaxError
+      false
     end
 
     def freeze_tree(value)

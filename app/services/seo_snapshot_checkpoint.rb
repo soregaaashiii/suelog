@@ -36,6 +36,13 @@ class SeoSnapshotCheckpoint
     temporary&.close!
   end
 
+  def invalidate!
+    SeoSnapshotSource::REUSABLE.each do |section|
+      file = @directory.join("#{section}.marshal.gz")
+      File.unlink(file) if file.file?
+    end
+  end
+
   def implementation_signature
     @implementation_signature ||= begin
       digest = Digest::SHA256.new

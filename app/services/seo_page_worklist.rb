@@ -40,7 +40,7 @@ class SeoPageWorklist
   def revision_ready_paths(wanted)
     latest = {}
     counts = Hash.new(0)
-    range = @report.previous_start.in_time_zone.beginning_of_day..@report.period_end.in_time_zone.end_of_day
+    range = @report.comparison_change_range
     revision_scope = SeoPageRevision.joins(:seo_page_setting)
     each_stored_batch(revision_scope, "seo_page_revisions", ["seo_page_revisions.id", "seo_page_settings.path", "seo_page_revisions.created_at"]) do |batch|
       batch.each do |_id, path, timestamp|
@@ -50,7 +50,7 @@ class SeoPageWorklist
       end
     end
     latest.filter_map do |path, timestamp|
-      day = timestamp.in_time_zone.to_date
+      day = @report.metric_date(timestamp)
       path if @report.previous_end < day && @report.period_start > day && counts[path] == 1
     end
   end

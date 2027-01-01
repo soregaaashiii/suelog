@@ -22,14 +22,17 @@ class SeoIndexPolicy
     @verified = @data.fetch("verified_ids")
   end
 
-  def eligible?(path, count:, ids: [])
-    return true if count >= DEFAULT_MINIMUM
+  def eligible?(path, count:, ids: []) = reason(path, count: count, ids: ids) == "eligible"
+
+  def reason(path, count:, ids: [])
+    return "eligible" if count >= DEFAULT_MINIMUM
+    return "no_shops" if count.zero?
     review = @data.fetch("reviews")[path]
-    return false unless review && review["approved"] == "1"
+    return "insufficient_shops" unless review && review["approved"] == "1"
     minimum = review.fetch("minimum_shops").to_i
-    return false unless (3...DEFAULT_MINIMUM).cover?(minimum) && count >= minimum
+    return "insufficient_shops" unless (3...DEFAULT_MINIMUM).cover?(minimum) && count >= minimum
     confirmed = ids.count { |id| @verified.bsearch { |candidate| candidate >= id } == id }
-    confirmed >= minimum && confirmed * 100 >= ids.size * 75
+    confirmed >= minimum && confirmed * 100 >= ids.size * 75 ? "eligible" : "review_quality"
   end
 
   def review(path) = @data.fetch("reviews")[path]

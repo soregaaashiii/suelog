@@ -111,7 +111,7 @@ class Admin::SeoPagesController < Admin::BaseController
     @revisions = @setting.revisions.order(id: :desc).page(params[:history_page]).per(10)
     @return_filters = params.fetch(:filters, ActionController::Parameters.new).permit(:q, :kind, :status, :reason, :performance, :sort, :page, :import_id, :task_status, :comparison).to_h
     @report = @return_filters["import_id"].present? ? SearchConsoleImport.completed.find(@return_filters["import_id"]) : SearchConsoleImport.visible_reports.order(id: :desc).first
-    @performance_row = SearchConsolePerformance.new(@report).apply([@row]).first if @report
+    @performance_row = SearchConsolePerformance.new(@report, paths: [@row.fetch(:path)]).apply([@row]).first if @report
     @revision_comparisons = SeoRevisionPerformance.new(report: @report, setting: @setting, performance: @performance_row&.fetch(:performance)).apply(@revisions)
   end
 

@@ -8,8 +8,10 @@ ActiveRecord::Base.establish_connection(adapter:"postgresql",host:socket,port:55
 require Rails.root.join("db/migrate/20261125000100_create_search_console_imports")
 require Rails.root.join("db/migrate/20261230010000_create_search_console_query_metrics")
 require Rails.root.join("db/migrate/20270101020000_add_resumable_search_console_sync")
+require Rails.root.join("db/migrate/20261125000200_create_seo_page_settings")
+require Rails.root.join("db/migrate/20270101020100_add_reviewed_seo_publication_policy")
 connection = ActiveRecord::Base.connection
-[CreateSearchConsoleImports,CreateSearchConsoleQueryMetrics,AddResumableSearchConsoleSync].each { |migration| migration.new.exec_migration(connection,:up) }
+[CreateSearchConsoleImports,CreateSearchConsoleQueryMetrics,AddResumableSearchConsoleSync,CreateSeoPageSettings,AddReviewedSeoPublicationPolicy].each { |migration| migration.new.exec_migration(connection,:up) }
 SearchConsoleSyncRun.enqueue_days(property:"sc-domain:suelog.jp",days:1)
 run = SearchConsoleSyncRun.last
 ready,release = Queue.new,Queue.new
@@ -55,7 +57,12 @@ result = rollup.search_console_import
 raise "page sum mismatch" unless result.page_metrics.period_current.sum(:clicks) == 501
 raise "weighted position mismatch" unless result.page_metrics.period_previous.first.position == BigDecimal("2.5")
 raise "query sum mismatch" unless result.query_metrics.period_current.first.clicks == 2
-puts "PostgreSQL verification passed: active/stale leases, no network-held DB connection, Unicode identity, 500-group cursors, exact totals and weighted positions. No external API called."
+review = { "minimum_shops" => "5", "approved" => "1", "demand_evidence" => "確認した検索需要の根拠", "intent_evidence" => "確認した検索意図の根拠" }
+setting = SeoPageSetting.new(path:"/areas/test-only", publication_review:review)
+setting.save!(validate:false) # No real SEO master tables in this disposable database.
+restored = SeoPageSetting.where.not(publication_review:nil).pluck(:publication_review).sole
+raise "publication JSON changed" unless restored == review
+puts "PostgreSQL verification passed: active/stale leases, no network-held DB connection, Unicode identity, 500-group cursors, exact totals, weighted positions and publication review JSON. No external API called."
 ensure
   release << true if defined?(release)
   publisher&.join(2) if defined?(publisher)

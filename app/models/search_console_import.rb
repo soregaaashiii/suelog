@@ -16,6 +16,13 @@ class SearchConsoleImport < ApplicationRecord
     comparison? ? "#{previous_start}〜#{previous_end}" : nil
   end
 
+  # Search Analytics days use Pacific time. CSV retains its existing display
+  # timezone; API comparisons must not attribute a Japanese midnight edit to
+  # the wrong day in the previous measurement period.
+  def metric_timezone = source_kind.to_s.start_with?("api_") ? "America/Los_Angeles" : Time.zone
+  def metric_date(timestamp) = timestamp.in_time_zone(metric_timezone).to_date
+  def comparison_change_range = previous_start.in_time_zone(metric_timezone).beginning_of_day..period_end.in_time_zone(metric_timezone).end_of_day
+
   private
 
   def valid_periods

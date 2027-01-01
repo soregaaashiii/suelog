@@ -107,6 +107,13 @@ class GeographicDirectory
     @index_policy.eligible?(path(entry), count: data.fetch("count"), ids: data.fetch("ids")) && canonical_path(entry) == path(entry)
   end
 
+  def publication_reason(entry)
+    @index_policy ||= SeoIndexPolicy.new
+    data = stats(entry)
+    reason = @index_policy.reason(path(entry), count: data.fetch("count"), ids: data.fetch("ids"))
+    reason == "eligible" && canonical_path(entry) != path(entry) ? "duplicate" : reason
+  end
+
   def published(kind)
     config = kind == "region" ? regions : stations
     config.keys.map { |slug| definition(kind, slug) }.select { |entry| published?(entry) }

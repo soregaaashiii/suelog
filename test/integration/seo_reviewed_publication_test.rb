@@ -34,6 +34,7 @@ class SeoReviewedPublicationTest < ActionDispatch::IntegrationTest
     with_precomputed_seo_snapshot do
       get path
       assert_select "meta[name='robots'][content='noindex,follow']"
+      assert_equal "review_quality", SeoPageCatalog.new.rows.find { |row| row[:path] == path }[:reason]
       get "/sitemaps/pages.xml"
       assert_not_includes response.body, "https://suelog.jp#{path}"
     end

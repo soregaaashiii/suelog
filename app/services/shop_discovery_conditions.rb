@@ -57,7 +57,7 @@ class ShopDiscoveryConditions
   end
 
   def self.daytime?(row)
-    registered_windows(row).any? { |start, finish| start < 15 * 60 && finish > 11 * 60 }
+    registered_windows(row).any? { |start, finish| [[660, 900], [2100, 2340]].any? { |a, b| start < b && finish > a } }
   end
 
   def self.registered_windows(row)
