@@ -98,7 +98,7 @@ class SeoSnapshotSource
         # payload query as before; no rows are cached or inferred here.
         ids = PublicShopIdQuery.batch_ids(after: cursor, limit: BATCH_SIZE)
         break if ids.empty?
-        Shop.public_listing.where(id: ids).reorder(nil).pluck(*columns).each do |values|
+        Shop.public_listing.where(id: ids).reorder(:id).pluck(*columns).each do |values|
           row = columns.zip(values).to_h
           row[:seo_genre_tokens] = ShopGenreFilter.tokens(row[:genre], row[:genre_other])
           rows << row

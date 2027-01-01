@@ -155,7 +155,7 @@ class GeographicFacets
     result.fetch(path(entry, facet), { canonical: path(entry, facet) }).fetch(:canonical)
   end
 
-  def fingerprint(ids) = Digest::SHA256.hexdigest(ids.sort.join(","))
+  def fingerprint(ids) = SeoIdSet.fingerprint(ids)
 
   def decisions
     @decisions ||= SeoSnapshot.fetch(:facet_decisions) do

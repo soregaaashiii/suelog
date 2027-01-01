@@ -50,6 +50,11 @@ class GeographicDirectory
       station = station_key(raw_station, region)
       counts[["station", station]] += 1 if station
     end
+    referenced = rows.map(&:first).to_set
+    master_entries.each do |entry|
+      matches = entry.fetch("ids").count { |id| referenced.include?(id) }
+      counts[[entry.fetch("kind"), entry.fetch("slug")]] += matches if matches.positive?
+    end
     counts.filter_map do |(kind, slug), matches|
       entry = definition(kind, slug)
       next unless article_published?(entry)
@@ -85,11 +90,11 @@ class GeographicDirectory
       %w[region station].each do |kind|
         CONFIG.fetch(kind == "region" ? "regions" : "stations").each_key do |slug|
           item = definition(kind, slug)
-          seen[Digest::SHA256.hexdigest(stats(item).fetch("ids").sort.join(","))] ||= path(item)
+          seen[SeoIdSet.fingerprint(stats(item).fetch("ids"))] ||= path(item)
         end
       end
       master_entries.to_h do |item|
-        signature = Digest::SHA256.hexdigest(stats(item).fetch("ids").sort.join(","))
+        signature = SeoIdSet.fingerprint(stats(item).fetch("ids"))
         seen[signature] ||= path(item)
         [item.fetch("master_id"), seen.fetch(signature)]
       end
@@ -133,7 +138,7 @@ class GeographicDirectory
       ["大阪府#{label}%", "#{label}%"]
     end
     relation = Shop.approved.where(conditions.join(" OR "), *bindings)
-    entry.fetch("kind") == "station" ? relation.where(id: stats(entry).fetch("ids")) : relation
+    entry.fetch("kind") == "station" ? relation.where(id: stats(entry).fetch("ids").to_a) : relation
   end
 
   def related(entry)
@@ -176,7 +181,7 @@ class GeographicDirectory
   def build_statistics
     result = { "region" => {}, "station" => {} }
     { "region" => regions, "station" => stations }.each do |kind, entries|
-      entries.each_key { |slug| result[kind][slug] = { "count" => 0, "genres" => {}, "ids" => [], "facets" => {} } }
+      entries.each_key { |slug| result[kind][slug] = { "count" => 0, "genres" => {}, "ids" => SeoIdSet.new, "facets" => {} } }
     end
     master_targets = Hash.new { |hash, key| hash[key] = [] }
     master_entries.each { |entry| entry.fetch("ids").each { |id| master_targets[id] << [entry.fetch("kind"), entry.fetch("slug")] } }
@@ -193,7 +198,7 @@ class GeographicDirectory
         data["count"] += 1
         data["ids"] << id
         facet_keys.each do |key|
-          facet = data["facets"][key] ||= { "count" => 0, "ids" => [], "genres" => {} }
+          facet = data["facets"][key] ||= { "count" => 0, "ids" => SeoIdSet.new, "genres" => {} }
           facet["count"] += 1
           facet["ids"] << id
           (row[:seo_genre_tokens] || ShopGenreFilter.tokens(genre, genre_other)).reject { |name| name == "その他" }.each do |name|
@@ -203,6 +208,12 @@ class GeographicDirectory
         genre.to_s.split(/[、,，\/／\s]+/).reject { |name| name.blank? || name == "その他" }.uniq.each do |name|
           data["genres"][name] = data["genres"].fetch(name, 0) + 1
         end
+      end
+    end
+    result.each_value do |entries|
+      entries.each_value do |data|
+        data.fetch("ids").seal
+        data.fetch("facets").each_value { |facet| facet.fetch("ids").seal }
       end
     end
     result

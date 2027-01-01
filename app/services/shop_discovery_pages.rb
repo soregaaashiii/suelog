@@ -90,17 +90,23 @@ class ShopDiscoveryPages
 
   def snapshot
     @snapshot ||= SeoSnapshot.fetch(:discovery) do
-      result = definitions.to_h { |entry| [entry[:path], []] }
+      result = definitions.to_h { |entry| [entry[:path], nil] }
       @directory.source_rows.each do |row|
         id = row.fetch(:id)
         bases = context_paths(row)
         next if bases.empty?
         ShopDiscoveryConditions.keys(row).each do |key|
-          bases.each { |base| result["#{base}/#{key}"]&.push(id) }
-          result.fetch("/chains/#{key.delete_prefix('chain/')}") << id if key.start_with?("chain/")
+          bases.each do |base|
+            path = "#{base}/#{key}"
+            (result[path] ||= SeoIdSet.new) << id if result.key?(path)
+          end
+          if key.start_with?("chain/")
+            path = "/chains/#{key.delete_prefix('chain/')}"
+            (result[path] ||= SeoIdSet.new) << id
+          end
         end
       end
-      result
+      result.transform_values { |ids| ids ? ids.seal : SeoIdSet::EMPTY }
     end
   end
 
@@ -108,7 +114,7 @@ class ShopDiscoveryPages
 
   def scope(entry)
     # Recheck current conditions after the cached snapshot, including moderation.
-    base = Shop.approved.where(id: ids(entry))
+    base = Shop.approved.where(id: ids(entry).to_a)
     current_ids = base.reorder(nil).pluck(:id, *ShopDiscoveryConditions::COLUMNS).filter_map do |id, *values|
       row = ShopDiscoveryConditions::COLUMNS.zip(values).to_h.merge(id: id)
       id if (entry[:base].nil? || context_paths(row).include?(entry[:base])) && ShopDiscoveryConditions.keys(row).include?(entry[:filter])
@@ -130,7 +136,7 @@ class ShopDiscoveryPages
         reason = count.zero? ? "no_shops" : "insufficient_shops"
         published = policy.eligible?(entry[:path], count: count, ids: ids(entry))
         if published
-          signature = Digest::SHA256.hexdigest(ids(entry).sort.join(","))
+          signature = SeoIdSet.fingerprint(ids(entry))
           if seen.key?(signature)
             canonical = seen.fetch(signature)
             published = false
