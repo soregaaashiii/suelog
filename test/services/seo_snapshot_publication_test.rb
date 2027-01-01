@@ -72,6 +72,23 @@ class SeoSnapshotPublicationTest < ActiveSupport::TestCase
     SeoSnapshot.pinned { assert_equal 1, SeoSnapshot.read.fetch("source_shop_count") }
   end
 
+  test "publication streams the same Marshal bytes and deeply freezes new shallow frozen containers" do
+    data = generation(2)
+    child = "mutable child".dup
+    data.fetch("sections")[:catalog_rows] = [child].freeze
+    expected = Marshal.dump(data)
+    original = Marshal.method(:dump)
+    test_case = self
+    replace_method(Marshal, :dump, ->(object, *args) {
+      test_case.assert args.first.respond_to?(:write), "a full-size intermediate Marshal string must not be allocated"
+      original.call(object, *args)
+    }) { SeoSnapshot.publish(data) }
+    assert_equal expected, Zlib::GzipReader.open(SeoSnapshot.path, &:read).b
+    assert child.frozen?
+    SeoSnapshot.clear_memory!
+    SeoSnapshot.pinned { assert_equal ["mutable child"], SeoSnapshot.read.fetch("sections").fetch(:catalog_rows) }
+  end
+
   private
 
   def replace_method(target, name, replacement)

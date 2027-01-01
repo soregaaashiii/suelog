@@ -39,6 +39,24 @@ class SeoPrecomputedSnapshotTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "unchanged structural inputs reuse derived sections but current access scores still refresh" do
+    travel_to Time.current.change(sec: 0) do
+      first = SeoSnapshot.build
+      SeoSnapshot.publish(first)
+      shop = Shop.approved.first
+      PageView.create!(shop: shop, path: "/shops/#{shop.id}", is_bot: false)
+      next_generation = SeoSnapshot.build(previous_generation: first)
+      assert_equal SeoSnapshotSource::REUSABLE, next_generation.fetch("reused_sections")
+      SeoSnapshotSource::REUSABLE.each { |key| assert_same first.fetch("sections").fetch(key), next_generation.fetch("sections").fetch(key) }
+      assert_equal 1, next_generation.fetch("sections").fetch(:listing_signals).fetch("access").fetch(shop.id)
+      assert_equal SeoSnapshot.build.fetch("sections"), next_generation.fetch("sections")
+      Shop.where(id: shop.id).update_all(name: "updated without changing timestamps")
+      changed = SeoSnapshot.build(previous_generation: first)
+      assert_empty changed.fetch("reused_sections")
+      assert_equal SeoSnapshot.build.fetch("sections"), changed.fetch("sections")
+    end
+  end
+
   test "one bounded source pass feeds all aggregates and cold readers issue no SQL" do
     queries = []
     record = ->(_name, _start, _finish, _id, payload) { queries << payload[:sql] if payload[:sql].match?(/SELECT.*FROM ["`]?shops/i) }
