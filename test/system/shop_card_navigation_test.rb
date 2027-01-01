@@ -24,7 +24,7 @@ class ShopCardNavigationTest < ApplicationSystemTestCase
   end
 
   test "station text and card padding open the shop on desktop and mobile" do
-    [1280, 390].each do |width|
+    [ 1280, 390 ].each do |width|
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: width < 640)
       visit "/"
       assert_selector ".shop-card", count: 1
