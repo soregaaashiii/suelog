@@ -46,4 +46,26 @@ class RequestWaitDiagnosticsTest < ActiveSupport::TestCase
   ensure
     Rails.logger = previous
   end
+  test "bounded SQL summaries isolate request threads and never expose query text" do
+    output = StringIO.new
+    previous = Rails.logger
+    Rails.logger = Logger.new(output)
+    signal = -> { ActiveSupport::Notifications.instrument("sql.active_record", name: "Shop Pluck", sql: "SELECT opening_hours_json FROM shops WHERE name='secret-name'", row_count: 123) {} }
+    app = ->(_) do
+      Thread.new { signal.call }.value
+      9.times { signal.call }
+      [200, {}, []]
+    end
+    env = { "REQUEST_METHOD" => "GET", "PATH_INFO" => "/shops/1", "HTTP_X_REQUEST_START" => "t=#{Time.now.to_f - 2}" }
+    RequestWaitDiagnostics.new(app).call(env)
+    message = output.string.lines.find { |line| line.include?("[RequestWait]") }
+    data = JSON.parse(message[message.index("{")..])
+    assert_equal 5, data.fetch("queries").size
+    assert_equal ["shop_schedules"], data.fetch("queries").map { |q| q.fetch("kind") }.uniq
+    assert_equal [123], data.fetch("queries").map { |q| q.fetch("rows") }.uniq
+    refute_match(/secret-name|SELECT|opening_hours_json/, output.string)
+  ensure
+    Rails.logger = previous
+  end
+
 end

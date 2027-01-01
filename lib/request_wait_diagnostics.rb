@@ -12,25 +12,49 @@ class RequestWaitDiagnostics
   def call(env)
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     queue_ms = proxy_wait_ms(env, Time.now.to_f)
+    samples = []
+    request_thread = Thread.current
+    if env["REQUEST_METHOD"] == "GET" && env["PATH_INFO"].to_s.match?(%r{\A(?:/|/shops/\d+|/(?:areas|stations)/[^/]+(?:/.*)?)\z})
+      subscriber = ActiveSupport::Notifications.monotonic_subscribe("sql.active_record") do |_name, first, last, _id, payload|
+        next unless Thread.current.equal?(request_thread)
+        next if payload[:cached] || %w[SCHEMA TRANSACTION].include?(payload[:name])
+        samples << { kind: query_kind(payload), ms: ((last - first) * 1_000).round(1), rows: payload[:row_count].is_a?(Numeric) ? payload[:row_count] : nil }
+        samples.sort_by! { |sample| -sample[:ms] }
+        samples.pop while samples.size > 5
+      end
+    end
     status, headers, body = @app.call(env)
     elapsed = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1_000
     headers = headers.dup
     timing = "app;dur=#{elapsed.round(1)}"
     headers["server-timing"] = [headers["server-timing"], timing].compact.reject(&:empty?).join(", ")
     if elapsed >= 3_000 || (queue_ms && queue_ms >= 1_000)
-      log_slow(env, status, elapsed, queue_ms)
+      log_slow(env, status, elapsed, queue_ms, samples)
     end
     [status, headers, body]
+  ensure
+    ActiveSupport::Notifications.unsubscribe(subscriber) if subscriber
   end
 
   private
 
-  def log_slow(env, status, elapsed, queue_ms)
+  def log_slow(env, status, elapsed, queue_ms, samples)
     Rails.logger.info("[RequestWait] #{JSON.generate(request_id: env['action_dispatch.request_id'], status: status,
-      app_ms: elapsed.round(1), proxy_wait_ms: queue_ms, proxy_timestamp_verified: false, puma: puma_stats)}")
+      app_ms: elapsed.round(1), proxy_wait_ms: queue_ms, proxy_timestamp_verified: false, puma: puma_stats, queries: samples)}")
   rescue StandardError
     # Diagnostics must not change response delivery.
     nil
+  end
+
+  def query_kind(payload)
+    # Inspect only a bounded prefix; never retain query text or binds.
+    sql = payload[:sql].to_s[0, 2_048]
+    return "shop_schedules" if payload[:name].to_s == "Shop Pluck" && sql.include?("opening_hours_json")
+    return "shop_ranking" if sql.include?("confirmed_on_sort")
+    return "nearby_candidates" if sql.include?("latitude") && sql.include?("longitude") && !sql.include?("opening_hours_json")
+    return "shop_hydration" if sql.include?("opening_hours_json") && sql.include?("shops")
+    table = sql.match(/FROM\s+["`]?([a-z_]+)["`]?/i)&.[](1)
+    %w[shops reviews shop_business_hour_windows articles affiliate_ads active_storage_attachments active_storage_blobs solid_cache_entries seo_page_settings].include?(table) ? table : "other"
   end
 
   def proxy_wait_ms(env, now)
