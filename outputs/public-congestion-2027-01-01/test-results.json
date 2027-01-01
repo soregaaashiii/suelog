@@ -1,0 +1,31 @@
+{
+  "groups": [
+    {
+      "tests": 55,
+      "assertions": 3212,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "group": "targeted"
+    },
+    {
+      "tests": 31,
+      "assertions": 335,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "group": "regression"
+    },
+    {
+      "tests": 5,
+      "assertions": 40,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "group": "browser"
+    }
+  ],
+  "tests": 91,
+  "assertions": 3587,
+  "external_requests": 0
+}

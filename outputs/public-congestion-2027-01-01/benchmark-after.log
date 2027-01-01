@@ -1,0 +1,19 @@
+{"mode":"optimized","candidate_rows":10000,"recommendation":[{"seconds":0.12999799998942763,"allocated_objects":440334},{"seconds":0.11965999996755272,"allocated_objects":438215},{"seconds":0.11843999999109656,"allocated_objects":438214},{"seconds":0.11828900000546128,"allocated_objects":438214}],"ids":[[6634,9058,4206,4034,5394,7526],[2842,7234,4906,9514,3658,226],[8634,206,232,260,3582,8571]],"projection":{"seconds":0.00978000002214685,"allocated_objects":70884,"rows":17704,"checksum":156822020},"production_load_test":false,"real_external_requests":0}
+        1.40 real         1.17 user         0.22 sys
+           132055040  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               14915  page reclaims
+                   4  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   1  signals received
+                   6  voluntary context switches
+                 267  involuntary context switches
+         15739005743  instructions retired
+          4417041928  cycles elapsed
+           113526464  peak memory footprint

@@ -382,9 +382,9 @@ class ShopsController < ApplicationController
       result = Shop.connection.select_all(scope.to_sql)
       columns = result.columns.each_with_index.to_h.freeze
       latitude_index, longitude_index = columns.fetch("latitude"), columns.fetch("longitude")
-      origin = [latitude, longitude]
+      calculator = RecommendationDistance.new(latitude, longitude)
       result.rows.filter_map do |values|
-        distance = Geocoder::Calculations.distance_between(origin, [values.fetch(latitude_index), values.fetch(longitude_index)], units: :km)
+        distance = calculator.between(values.fetch(latitude_index), values.fetch(longitude_index))
         GeocodedRecommendationRow.new(values, distance, columns) if distance <= 5.0
       end.sort_by { |row| row.fetch("distance") }
     end
@@ -427,8 +427,8 @@ class ShopsController < ApplicationController
       row.fetch("distance").to_f,
       -click_counts.fetch(id, 0),
       confirmed_on.present? ? 0 : 1,
-      -recommendation_date_rank(confirmed_on),
-      -recommendation_created_at_value(row.fetch("created_at"))
+      DeferredRecommendationRank.new(self, :recommendation_date_rank, confirmed_on),
+      DeferredRecommendationRank.new(self, :recommendation_created_at_value, row.fetch("created_at"))
     ]
   end
 
@@ -436,7 +436,7 @@ class ShopsController < ApplicationController
     return 0 if value.blank?
     return value.jd if value.respond_to?(:jd)
 
-    Date.iso8601(value.to_s).jd
+    (@recommendation_date_ranks ||= {})[value] ||= Date.iso8601(value.to_s).jd
   end
 
   def recommendation_created_at_second(value)
@@ -446,7 +446,7 @@ class ShopsController < ApplicationController
   def recommendation_created_at_value(value)
     return value.to_f if value.respond_to?(:to_f) && !value.is_a?(String)
 
-    Time.zone.parse(value.to_s).to_f
+    (@recommendation_time_ranks ||= {})[value] ||= Time.zone.parse(value.to_s).to_f
   end
 
   def load_recommendation_shops(ranked_shops, origin_shop:, radius_km:, clicks_count_by_id: nil)

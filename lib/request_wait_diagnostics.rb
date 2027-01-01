@@ -7,6 +7,8 @@ require "json"
 class RequestWaitDiagnostics
   def initialize(app)
     @app = app
+    @contention_lock = Mutex.new
+    @last_contention_sample = -Float::INFINITY
   end
 
   def call(env)
@@ -27,11 +29,11 @@ class RequestWaitDiagnostics
     elapsed = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1_000
     headers = headers.dup
     timing = "app;dur=#{elapsed.round(1)}"
-    headers["server-timing"] = [headers["server-timing"], timing].compact.reject(&:empty?).join(", ")
+    headers["server-timing"] = [ headers["server-timing"], timing ].compact.reject(&:empty?).join(", ")
     if elapsed >= 3_000 || (queue_ms && queue_ms >= 1_000)
       log_slow(env, status, elapsed, queue_ms, samples)
     end
-    [status, headers, body]
+    [ status, headers, body ]
   ensure
     ActiveSupport::Notifications.unsubscribe(subscriber) if subscriber
   end
@@ -39,11 +41,34 @@ class RequestWaitDiagnostics
   private
 
   def log_slow(env, status, elapsed, queue_ms, samples)
+    pressure = puma_stats
     Rails.logger.info("[RequestWait] #{JSON.generate(request_id: env['action_dispatch.request_id'], status: status,
-      app_ms: elapsed.round(1), proxy_wait_ms: queue_ms, proxy_timestamp_verified: false, puma: puma_stats, queries: samples)}")
+      app_ms: elapsed.round(1), proxy_wait_ms: queue_ms, proxy_timestamp_verified: false, puma: pressure, queries: samples)}")
+    log_contention(pressure) if pressure && pressure.fetch("backlog", 0).to_i >= 5
   rescue StandardError
     # Diagnostics must not change response delivery.
     nil
+  end
+
+  # Once a minute during real congestion, capture only code locations, never
+  # locals, SQL, request fields or user identities. No monitoring thread/DB work.
+  def log_contention(pressure)
+    return unless @contention_lock.try_lock
+    begin
+      now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      return if now - @last_contention_sample < 60
+      @last_contention_sample = now
+      threads = Thread.list.first(24).map do |thread|
+        frames = thread.backtrace_locations.to_a.first(8).map do |location|
+          { file: File.basename(location.path.to_s), line: location.lineno, method: location.base_label.to_s.first(80) }
+        end
+        { name: thread.name.to_s.first(64), status: thread.status, frames: frames }
+      end
+      Rails.logger.info("[RuntimeContention] #{JSON.generate(puma: pressure,
+        gc: GC.stat.slice(:heap_live_slots, :heap_allocated_pages, :total_allocated_objects, :time), threads: threads)}")
+    ensure
+      @contention_lock.unlock
+    end
   end
 
   def query_kind(payload)

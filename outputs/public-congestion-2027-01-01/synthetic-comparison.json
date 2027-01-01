@@ -1,0 +1,11 @@
+{
+  "same_recommendation_ids_and_order": true,
+  "same_projection_checksum": true,
+  "old_median_seconds": 0.31002400000579655,
+  "new_median_seconds": 0.11843999999109656,
+  "time_reduction_percent": 61.79650608053504,
+  "old_allocated_objects": 1275011,
+  "new_allocated_objects": 438214,
+  "allocation_reduction_percent": 65.63057103036758,
+  "production_load_test": false
+}
