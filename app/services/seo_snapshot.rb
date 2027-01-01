@@ -101,6 +101,7 @@ class SeoSnapshot
               connection.transaction(requires_new: true) do
                 connection.execute("SET TRANSACTION READ ONLY")
                 connection.execute("SET LOCAL statement_timeout = '5s'")
+                connection.execute("SET LOCAL idle_in_transaction_session_timeout = '15min'")
                 build(previous_generation: required ? nil : @generation, checkpoint: checkpoint)
               end
             else
@@ -216,10 +217,15 @@ class SeoSnapshot
 
     def acquire_database_lock(connection, wait:)
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 120
+      recovery_checked = false
       loop do
         acquired = ActiveModel::Type::Boolean.new.cast(connection.select_value("SELECT pg_try_advisory_lock(774239105)"))
         return true if acquired
         return false unless wait && Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
+        unless recovery_checked
+          SeoSnapshotLockRecovery.recover(connection)
+          recovery_checked = true
+        end
         # During rolling deployments let the old instance finish its refresh.
         # The build waits; HTTP requests keep using the previous artifact.
         sleep 2
