@@ -89,6 +89,27 @@ class SeoSnapshotPublicationTest < ActiveSupport::TestCase
     SeoSnapshot.pinned { assert_equal ["mutable child"], SeoSnapshot.read.fetch("sections").fetch(:catalog_rows) }
   end
 
+  test "cooperative writer preserves bytes and return values while bounding checkpoint frequency" do
+    sink = StringIO.new("".b)
+    checkpoints = 0
+    budget = Object.new
+    budget.define_singleton_method(:checkpoint) { checkpoints += 1 }
+    Thread.current[:seo_refresh_budget] = budget
+    writer = SeoSnapshot::CooperativeWriter.new(sink)
+    assert_equal 1024, writer.write("x" * 1024)
+    assert_equal 0, checkpoints
+    63.times { writer.write("x" * 1024) }
+    assert_equal 1, checkpoints
+    assert_equal "x" * 65_536, sink.string
+    data = Array.new(5_000) { |i| [i, "payload#{i}"] }
+    second = StringIO.new("".b)
+    Marshal.dump(data, SeoSnapshot::CooperativeWriter.new(second))
+    assert_equal Marshal.dump(data), second.string
+    assert_operator checkpoints, :>, 1
+  ensure
+    Thread.current[:seo_refresh_budget] = nil
+  end
+
   private
 
   def replace_method(target, name, replacement)

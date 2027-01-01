@@ -15,6 +15,21 @@ class SeoSnapshot
   @refresh_lock = Mutex.new
   @mark_lock = Mutex.new
 
+  class CooperativeWriter
+    def initialize(writer)
+      @writer, @bytes = writer, 0
+    end
+    def write(bytes)
+      result = @writer.write(bytes)
+      @bytes += bytes.bytesize
+      if @bytes >= 65_536
+        @bytes = 0
+        SeoRefreshBudget.checkpoint
+      end
+      result
+    end
+  end
+
   class << self
     def path = (Thread.current[:seo_snapshot_directory] || Rails.root.join("tmp/seo_snapshot")).join("current-v#{VERSION}.marshal.gz")
     def dirty_path = path.dirname.join("dirty")
@@ -102,6 +117,7 @@ class SeoSnapshot
 
     def build(previous_generation: nil)
       started = Time.current.utc
+      gc_started = GC.stat(:time)
       building(previous_generation: previous_generation) do
         source = builder
         directory = GeographicDirectory.new
@@ -122,21 +138,26 @@ class SeoSnapshot
         sitemap.index
         sitemap.pages
         sitemap.facets
-        { "version" => VERSION, "source_started_at" => started, "built_at" => Time.current.utc,
+        generation = { "version" => VERSION, "source_started_at" => started, "built_at" => Time.current.utc,
           "source_shop_count" => source.public_rows.size, "source_rows_digest" => source.source_rows_digest,
           "reused_sections" => source.reused_sections, "sections" => source.sections }
+        Rails.logger.info("[SeoSnapshotBuild] #{ { process_gc_ms: GC.stat(:time) - gc_started }.to_json}")
+        generation
       end
     end
 
     def publish(generation)
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      gc_started = GC.stat(:time)
       validate!(generation)
       FileUtils.mkdir_p(path.dirname)
       temp = Tempfile.new("generation", path.dirname)
       temp.binmode
       begin
         writer = Zlib::GzipWriter.new(temp, Zlib::BEST_SPEED)
-        Marshal.dump(generation, writer)
+        Marshal.dump(generation, CooperativeWriter.new(writer))
         writer.finish
+        serialized = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         temp.flush
         temp.fsync
         temp_path = temp.path
@@ -144,6 +165,7 @@ class SeoSnapshot
         # Prepare immutable data in the refresh thread, never in the first
         # visitor after a refresh. Existing pinned readers keep their generation.
         prepared = freeze_tree(generation)
+        frozen_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         @load_lock.synchronize do
           File.rename(temp_path, path)
           @generation, @signature = prepared, file_signature
@@ -153,6 +175,7 @@ class SeoSnapshot
       end
       File.unlink(dirty_path) if dirty_path.exist? && dirty_path.mtime <= generation.fetch("source_started_at")
       Rails.logger.info("[SeoSnapshot] published shops=#{generation.fetch('source_shop_count')} sections=#{generation.fetch('sections').size} reused=#{Array(generation['reused_sections']).join(',')} seconds=#{(generation.fetch('built_at') - generation.fetch('source_started_at')).round(2)}")
+      Rails.logger.info("[SeoSnapshotPublication] #{ { serialize_ms: ((serialized - started) * 1000).round(1), prepare_ms: ((frozen_at - serialized) * 1000).round(1), gc_ms: GC.stat(:time) - gc_started }.to_json}")
     end
 
     def mark_dirty
@@ -212,9 +235,21 @@ class SeoSnapshot
 
     def freeze_value(value, trusted)
       return value if trusted.key?(value)
+      count = 0
       case value
-      when Hash then value.each { |key, item| freeze_value(key, trusted); freeze_value(item, trusted) }
-      when Array then value.each { |item| freeze_value(item, trusted) }
+      when Hash
+        value.each do |key, item|
+          freeze_value(key, trusted)
+          freeze_value(item, trusted)
+          count += 1
+          SeoRefreshBudget.checkpoint if (count % 64).zero?
+        end
+      when Array
+        value.each do |item|
+          freeze_value(item, trusted)
+          count += 1
+          SeoRefreshBudget.checkpoint if (count % 64).zero?
+        end
       end
       value.freeze
     end

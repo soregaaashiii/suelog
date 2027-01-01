@@ -1,6 +1,31 @@
 require "test_helper"
 
 class SeoRefreshBudgetTest < ActiveSupport::TestCase
+  test "CPU checkpoints yield only after a slice and never block idle or other request threads" do
+    elapsed, pauses = 0.0, []
+    active = true
+    budget = SeoRefreshBudget.new(pressure: -> { { "running" => 5, "max_threads" => 5, "pool_capacity" => active ? 4 : 5 } },
+      sleeper: ->(seconds) { pauses << seconds; elapsed += seconds }, clock: -> { elapsed })
+    budget.checkpoint
+    assert_empty pauses
+    elapsed += 0.021
+    budget.checkpoint
+    assert_equal [0.01], pauses
+    active = false
+    elapsed += 0.021
+    budget.checkpoint
+    assert_equal [0.01], pauses
+    Thread.current[:seo_refresh_budget] = budget
+    Thread.new { 10.times { SeoRefreshBudget.checkpoint } }.value
+    assert_equal [0.01], pauses
+    active = true
+    100.times { elapsed += 0.021; budget.checkpoint }
+    assert_equal 101, pauses.size
+    assert pauses.all? { |seconds| seconds == 0.01 }, "continuous traffic still permits progress every slice"
+  ensure
+    Thread.current[:seo_refresh_budget] = nil
+  end
+
   test "idle server adds no pauses and returns the original value" do
     calls = []
     result = SeoRefreshBudget.run(pressure: -> { { "running" => 5, "max_threads" => 5, "pool_capacity" => 5, "backlog" => 0 } }, sleeper: ->(s) { calls << s }) do
