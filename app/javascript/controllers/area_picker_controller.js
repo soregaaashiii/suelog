@@ -72,13 +72,12 @@ export default class extends Controller {
     const form = this.element.closest("form")
     if (form) form.action = this.formActionValue || this.searchRootValue
     if (id && !item) {
-      fetch(this.choicesUrl({ ids: id }), { headers: { Accept: "application/json" } })
-        .then(response => response.json()).then(data => {
-          const node = data.results?.find(row => String(row.id) === id)
-          if (!node || !this.element.isConnected || this.valueTarget.value !== id) return
-          this.selectedValue = node; this.labelTarget.textContent = node.name; this.triggerTarget.title = node.label
-          this.selectedLabelTarget.textContent = `現在：${node.label}`
-        }).catch(() => {})
+      this.fetchData({ ids: id }).then(data => {
+        const node = data.results?.find(row => String(row.id) === id)
+        if (!node || !this.element.isConnected || this.valueTarget.value !== id) return
+        this.selectedValue = node; this.labelTarget.textContent = node.name; this.triggerTarget.title = node.label
+        this.selectedLabelTarget.textContent = `現在：${node.label}`
+      }).catch(() => {})
     }
   }
 
@@ -287,9 +286,7 @@ export default class extends Controller {
   async loadRecent(seq) {
     const ids = this.recentIds()
     if (!ids.length) return
-    const response = await fetch(this.choicesUrl({ ids: ids.join(',') }), { headers: { Accept: "application/json" } })
-    if (!response.ok || seq !== this.sequence) return
-    const data = await response.json()
+    const data = await this.fetchData({ ids: ids.join(',') })
     if (seq !== this.sequence) return
     this.section(this.recentTarget, `最近選んだ${this.entityName}`, ids.map(id => data.results.find(item => item.id === id)).filter(Boolean).slice(0, 3))
   }

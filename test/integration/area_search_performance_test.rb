@@ -63,4 +63,30 @@ class AreaSearchPerformanceTest < ActionDispatch::IntegrationTest
     found, = measured_request(q: "小岩")
     assert_equal "小岩駅", found.fetch("results").sole.fetch("name")
   end
+
+  test "one aggregation supplies current and child counts across alternate breadcrumbs" do
+    first, queries = measured_request(parent: @edogawa.id)
+    aggregations = queries.grep(/COUNT\(DISTINCT.*shop_id/i)
+    assert_equal 1, aggregations.length
+    assert_equal 1, first.fetch("current").fetch("count")
+    assert_equal 1, first.fetch("children").sole.fetch("count")
+    second, queries = measured_request(parent: @edogawa.id, trail: "#{@region.id},#{@tokyo.id}")
+    assert_equal first, second
+    assert_empty queries.grep(/COUNT\(DISTINCT.*shop_id/i)
+  end
+
+  test "registration and public root share popular aggregation without extending stale counts" do
+    travel_to Time.current.change(usec: 0) do
+      first, = measured_request({})
+      travel 20.seconds
+      second, queries = measured_request(registration: "1")
+      assert_equal first.fetch("popular"), second.fetch("popular")
+      assert_empty queries.grep(/COUNT\(DISTINCT.*shop_id/i)
+      assert_operator response.headers["Cache-Control"][/max-age=(\d+)/, 1].to_i, :<=, 10
+      @shop.update!(approved: false)
+      travel 11.seconds
+      fresh, = measured_request(registration: "1")
+      assert_empty fresh.fetch("popular")
+    end
+  end
 end

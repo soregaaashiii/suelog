@@ -36,8 +36,8 @@ class GenreChoicesController < ApplicationController
           path = trail.map { |id| Genres::Catalog.serialize(active.fetch(id)) } + [Genres::Catalog.serialize(node)]
         end
       end
-      { current: node && Genres::Catalog.serialize(node, count: Genres::Catalog.counts([node.id])[node.id].to_i), breadcrumbs: path,
-        children: Genres::Catalog.children(node, include_empty: params[:registration] == "1"), popular: node ? [] : Genres::Catalog.popular }
+      Genres::Catalog.browse(node, include_empty: params[:registration] == "1").merge(
+        breadcrumbs: path, popular: node ? [] : Genres::Catalog.popular)
     end
   end
 end

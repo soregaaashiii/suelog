@@ -54,6 +54,7 @@ class GenreSearchTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select '.shop-card', count: 1
     assert_select '[data-genre-picker-target="trigger"]', text: /焼き鳥/
+    genre_shop("梅田居酒屋", genre: "居酒屋")
     get umeda_genre_path("izakaya"), headers: UA
     assert_response :success
     assert_select 'link[rel="canonical"]' do |tags|

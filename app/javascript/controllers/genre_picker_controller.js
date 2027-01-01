@@ -20,7 +20,7 @@ export default class extends AreaPickerController {
     const item = [this.selectedValue, this.initialValue].find(node => String(node.id || "") === id)
     this.selectedValue = item || {}
     this.updateLabel(item)
-    if (id && !item) fetch(this.choicesUrl({ ids: id })).then(response => response.json()).then(data => {
+    if (id && !item) this.fetchData({ ids: id }).then(data => {
       const node = data.results?.find(row => String(row.id) === id)
       if (node && this.element.isConnected && this.valueTarget.value === id) { this.selectedValue = node; this.updateLabel(node) }
     }).catch(() => {})
@@ -40,7 +40,7 @@ export default class extends AreaPickerController {
     this.selectedValue = item || {}
     this.updateLabel(item)
     if (id && !item) {
-      fetch(this.choicesUrl({ ids: id })).then(response => response.json()).then(data => {
+      this.fetchData({ ids: id }).then(data => {
         const node = data.results?.find(row => String(row.id) === id)
         if (node && this.element.isConnected && this.valueTarget.value === id) { this.selectedValue = node; this.updateLabel(node) }
       }).catch(() => {})

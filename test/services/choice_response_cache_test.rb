@@ -65,4 +65,32 @@ class ChoiceResponseCacheTest < ActiveSupport::TestCase
     assert_raises(RuntimeError) { ChoiceResponseCache.fetch("failure") { raise "unavailable" } }
     assert_equal [1], ChoiceResponseCache.fetch("failure") { [1] }.fetch(:payload)
   end
+
+  test "shared fragments expire at their original deadline including dependent responses" do
+    travel_to Time.current.change(usec: 0) do
+      assert_equal [1], ChoiceResponseCache.fragment("counts") { [1] }
+      travel 20.seconds
+      entry = ChoiceResponseCache.fetch("new-response") do
+        ChoiceResponseCache.fragment("counts") { flunk "reuse counts" }
+      end
+      assert_equal [1], entry.fetch(:payload)
+      assert_in_delta 10, entry.fetch(:expires_at) - Time.current.to_f, 0.01
+      travel 11.seconds
+      assert_equal [2], ChoiceResponseCache.fetch("new-response") {
+        ChoiceResponseCache.fragment("counts") { [2] }
+      }.fetch(:payload)
+      Rails.cache.clear
+      assert_equal [3], ChoiceResponseCache.fragment("counts") { [3] }
+      Rails.cache = CountingStore.new
+      assert_equal [4], ChoiceResponseCache.fragment("counts") { [4] }
+    end
+  end
+
+  test "failed fragments do not poison responses or leak expiry between requests" do
+    assert_raises(RuntimeError) do
+      ChoiceResponseCache.fetch("broken") { ChoiceResponseCache.fragment("broken-count") { raise "unavailable" } }
+    end
+    assert_nil Thread.current[:choice_cache_expiry]
+    assert_equal [1], ChoiceResponseCache.fetch("broken") { ChoiceResponseCache.fragment("broken-count") { [1] } }.fetch(:payload)
+  end
 end

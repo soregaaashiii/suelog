@@ -2,26 +2,33 @@ module Areas
   class Catalog
     def self.counts(ids)
       return {} if ids.empty?
-      count_scope(ids).distinct.count(:shop_id)
+      key = "areas/counts/v1/#{Digest::SHA256.hexdigest(ids.sort.join(','))}"
+      ChoiceResponseCache.fragment(key) { count_scope(ids).distinct.count(:shop_id) }
     end
     def self.count_scope(ids)
       ShopAreaMembership.joins(PublicShopIdQuery.join("shop_area_memberships.shop_id"))
         .joins("INNER JOIN area_closures ON area_closures.descendant_id = shop_area_memberships.area_node_id")
         .where(area_closures: { ancestor_id: ids }).group("area_closures.ancestor_id")
     end
-    def self.visible(nodes, include_empty: false)
+    def self.visible(nodes, include_empty: false, numbers: nil)
       nodes = nodes.to_a.map(&:canonical).uniq(&:id)
-      counts = counts(nodes.map(&:id))
-      nodes.select { |node| include_empty || counts.fetch(node.id, 0).positive? }.map { |node| serialize(node, count: counts[node.id]) }
+      numbers ||= counts(nodes.map(&:id))
+      nodes.select { |node| include_empty || numbers.fetch(node.id, 0).positive? }.map { |node| serialize(node, count: numbers[node.id]) }
     end
     def self.serialize(node, count: nil)
       node = node.canonical
       { id: node.id, name: node.name, label: node.label, kind: node.kind, count: count, priority: node.priority }
     end
     def self.children(node, include_empty: false)
+      browse(node, include_empty: include_empty).fetch(:children)
+    end
+    def self.browse(node, include_empty: false)
       node = node&.canonical
       ids = node ? AreaLink.where(parent_id: node.id, navigation: true).select(:child_id) : AreaNode.where.not(id: AreaLink.select(:child_id)).select(:id)
-      visible(AreaNode.active.where(id: ids).order(priority: :desc, name: :asc), include_empty: include_empty)
+      nodes = AreaNode.active.where(id: ids).order(priority: :desc, name: :asc).to_a.map(&:canonical).uniq(&:id)
+      numbers = counts((nodes.map(&:id) + [node&.id]).compact.uniq)
+      { current: node && serialize(node, count: numbers.fetch(node.id, 0)),
+        children: visible(nodes, include_empty: include_empty, numbers: numbers) }
     end
     def self.breadcrumbs(node)
       node = node&.canonical
@@ -56,7 +63,9 @@ module Areas
         .map { |node| serialize(node, count: node[:available_count].to_i) }
     end
     def self.popular
-      ranked(AreaNode.active.where(kind: %w[major station]), limit: 6)
+      ChoiceResponseCache.fragment("areas/popular/v1") do
+        ranked(AreaNode.active.where(kind: %w[major station]), limit: 6)
+      end
     end
     def self.search(query, include_empty: false)
       terms = ShopKeywordSearch.tokens(query.to_s.first(100))

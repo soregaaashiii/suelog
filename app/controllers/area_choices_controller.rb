@@ -36,8 +36,8 @@ class AreaChoicesController < ApplicationController
         valid = trail.all? { |id| active.key?(id) } && chain.each_cons(2).all? { |a, b| AreaLink.exists?(parent_id: a, child_id: b, navigation: true) }
         path = trail.map { |id| Areas::Catalog.serialize(active.fetch(id)) } + [Areas::Catalog.serialize(node)] if valid
       end
-      { current: node && Areas::Catalog.serialize(node, count: Areas::Catalog.counts([node.id])[node.id].to_i),
-        breadcrumbs: path, children: Areas::Catalog.children(node, include_empty: params[:registration] == "1"), popular: node ? [] : Areas::Catalog.popular }
+      Areas::Catalog.browse(node, include_empty: params[:registration] == "1").merge(
+        breadcrumbs: path, popular: node ? [] : Areas::Catalog.popular)
     end
   end
 end
