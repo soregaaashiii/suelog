@@ -14,6 +14,32 @@ class ShopsControllerRecommendationsTest < ActiveSupport::TestCase
     @sequence = 0
   end
 
+  test "nearby scalar result arrays preserve exact distances without materializing hash rows" do
+    origin = insert_shop(latitude: 34.6937, longitude: 135.5023, genre: "バー")
+    columns = %w[id genre genre_other smoking_area last_confirmed_on created_at latitude longitude]
+    points = [[34.694, 135.502], [34.71, 135.51], [35.1, 135.9], [34.694, 135.502]]
+    values = points.each_with_index.map { |(lat, lng), i| [i+10000, "バー", nil, 1, nil, Time.current, lat, lng] }
+    result = ActiveRecord::Result.new(columns, values)
+    result.define_singleton_method(:each) { |*| raise "hash materialization is forbidden" }
+    expected = values.filter_map do |row|
+      distance = Geocoder::Calculations.distance_between([origin.latitude.to_f, origin.longitude.to_f], [row[6], row[7]], units: :km)
+      columns.zip(row).to_h.merge("distance" => distance) if distance <= 5.0
+    end.sort_by { |row| row.fetch("distance") }
+    connection = Shop.connection
+    original = connection.method(:select_all)
+    reads = 0
+    connection.define_singleton_method(:select_all) { |*, **| reads += 1; result }
+    actual = @controller.send(:geocoded_recommendation_rows_for, origin)
+    assert_equal expected, actual.map { |row| (columns + ["distance"]).to_h { |key| [key, row.fetch(key)] } }
+    assert actual.all? { |row| row.columns.frozen? }
+    assert_nil actual.first["missing"]
+    assert_raises(KeyError) { actual.first.fetch("missing") }
+    assert_same actual, @controller.send(:geocoded_recommendation_rows_for, origin)
+    assert_equal 1, reads
+  ensure
+    connection.define_singleton_method(:select_all, original) if connection && original
+  end
+
   test "related article cards retain the slug used by public links" do
     now = Time.current
     Article.insert_all!([{ title: "梅田のバー", slug: "umeda-bar-regression", summary: "梅田", published: true, published_at: now, created_at: now, updated_at: now }])
