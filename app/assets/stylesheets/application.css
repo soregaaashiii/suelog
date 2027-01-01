@@ -1357,6 +1357,31 @@ transition:
   border-color 0.18s ease;
 }
 
+/* Native card-wide link; keep the image slider and independent links above it. */
+.shop-card--clickable {
+  position: relative;
+  isolation: isolate;
+}
+
+.shop-card__fullLink {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+
+.shop-card--clickable .shop-card__mediaLink,
+.shop-card--clickable .shop-card__body a,
+.shop-card--clickable .shop-card__body button {
+  position: relative;
+  z-index: 2;
+}
+
+.shop-card__fullLink:focus-visible,
+.suelog-refine .shop-card__fullLink:focus-visible {
+  outline-offset: -4px;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .shop-card--clickable:hover {
     transform: translateY(-3px);
