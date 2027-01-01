@@ -25,6 +25,26 @@ class SeoSnapshotReuseTest < ActiveSupport::TestCase
     assert_equal ["fresh"], incomplete.fetch(:catalog_rows) { ["fresh"] }
   end
 
+  test "geography reuse requires current rows and both current masters before deriving anything" do
+    rows = [{ id: 1, name: "店" }]
+    prior = { "source_rows_digest" => fixture_source(rows).source_rows_digest,
+      "sections" => { geography: ["verified result"], area_master: [1], genre_master: [2] } }
+    source = fixture_source(rows, prior)
+    source.sections.merge!(area_master: [1], genre_master: [2])
+    assert_same prior.fetch("sections").fetch(:geography), source.fetch(:geography) { flunk "unchanged geography should be reused" }
+    %i[area_master genre_master].each do |key|
+      changed = fixture_source(rows, prior)
+      changed.sections.merge!(area_master: [1], genre_master: [2]).merge!(key => ["updated"])
+      assert_equal ["fresh"], changed.fetch(:geography) { ["fresh"] }
+      assert_empty changed.reused_sections
+    end
+    changed_rows = fixture_source([{ id: 1, name: "changed" }], prior)
+    changed_rows.sections.merge!(area_master: [1], genre_master: [2])
+    assert_equal ["fresh"], changed_rows.fetch(:geography) { ["fresh"] }
+    incomplete = fixture_source(rows, prior)
+    assert_equal ["fresh"], incomplete.fetch(:geography) { ["fresh"] }
+  end
+
   private
 
   def fixture_source(rows, previous = nil)

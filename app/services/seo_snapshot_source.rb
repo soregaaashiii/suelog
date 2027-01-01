@@ -8,6 +8,8 @@ require "json"
 class SeoSnapshotSource
   BATCH_SIZE = 500
   DERIVED = %i[catalog_rows sitemap_index sitemap_pages sitemap_facets].freeze
+  REUSABLE = [:geography, *DERIVED].freeze
+  GEOGRAPHY_DEPENDENCIES = %i[area_master genre_master].freeze
   DEPENDENCIES = %i[area_master genre_master geography geography_canonicals article_publication facet_decisions discovery discovery_decisions legacy article_references].freeze
   attr_reader :sections, :reused_sections
 
@@ -18,7 +20,7 @@ class SeoSnapshotSource
 
   def fetch(section)
     return @sections.fetch(section) if @sections.key?(section)
-    @sections[section] = if DERIVED.include?(section) && reusable_inputs?
+    @sections[section] = if (section == :geography && reusable_geography?) || (DERIVED.include?(section) && reusable_inputs?)
       @reused_sections << section
       @previous.fetch("sections").fetch(section)
     else
@@ -49,6 +51,12 @@ class SeoSnapshotSource
       bytes.bytesize
     end
     def hexdigest = @digest.hexdigest
+  end
+
+  def reusable_geography?
+    return false unless @previous && @previous.fetch("sections").key?(:geography)
+    @previous["source_rows_digest"] == source_rows_digest &&
+      GEOGRAPHY_DEPENDENCIES.all? { |key| @sections.key?(key) && @previous.fetch("sections")[key] == @sections.fetch(key) }
   end
 
   def reusable_inputs?

@@ -46,8 +46,8 @@ class SeoPrecomputedSnapshotTest < ActionDispatch::IntegrationTest
       shop = Shop.approved.first
       PageView.create!(shop: shop, path: "/shops/#{shop.id}", is_bot: false)
       next_generation = SeoSnapshot.build(previous_generation: first)
-      assert_equal SeoSnapshotSource::DERIVED, next_generation.fetch("reused_sections")
-      SeoSnapshotSource::DERIVED.each { |key| assert_same first.fetch("sections").fetch(key), next_generation.fetch("sections").fetch(key) }
+      assert_equal SeoSnapshotSource::REUSABLE, next_generation.fetch("reused_sections")
+      SeoSnapshotSource::REUSABLE.each { |key| assert_same first.fetch("sections").fetch(key), next_generation.fetch("sections").fetch(key) }
       assert_equal 1, next_generation.fetch("sections").fetch(:listing_signals).fetch("access").fetch(shop.id)
       assert_equal SeoSnapshot.build.fetch("sections"), next_generation.fetch("sections")
       Shop.where(id: shop.id).update_all(name: "updated without changing timestamps")
