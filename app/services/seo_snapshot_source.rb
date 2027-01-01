@@ -72,7 +72,8 @@ class SeoSnapshotSource
   def public_rows
     @public_rows ||= begin
       columns = ([:id, :approved, :on_hold, :keyword_station_text] + ShopDiscoveryConditions::COLUMNS).uniq
-      rows = []
+      rows = SeoSourceRows.new
+      @approved_row_count = 0
       cursor = nil
       loop do
         # Read the cursor from narrow public IDs, avoiding the broad OR scan
@@ -84,15 +85,26 @@ class SeoSnapshotSource
           row = columns.zip(values).to_h
           row[:seo_genre_tokens] = ShopGenreFilter.tokens(row[:genre], row[:genre_other])
           rows << row
+          @approved_row_count += 1 if row[:approved] && !row[:on_hold]
         end
         cursor = ids.last
         break if ids.size < BATCH_SIZE
       end
-      rows
+      rows.seal
+    rescue Exception
+      rows&.close
+      raise
     end
   end
 
-  def approved_rows = @approved_rows ||= public_rows.select { |row| row[:approved] && !row[:on_hold] }
+  def approved_rows
+    rows = public_rows
+    @approved_rows ||= SeoSourceRows::View.new(rows, size: @approved_row_count, filter: ->(row) { row[:approved] && !row[:on_hold] })
+  end
+
+  def close
+    @public_rows.close if @public_rows.respond_to?(:close)
+  end
 
   def memberships(model, node_column, closure_model, node_ids)
     return {} if node_ids.empty?

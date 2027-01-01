@@ -24,12 +24,14 @@ class GeographicDirectory
 
   # One scalar query is shared by geographic and discovery counts on a cache miss.
   def source_rows
-    @source_rows ||= begin
+    raise SeoSnapshot::Unavailable, "source rows are build-only" if SeoSnapshot.strict? && !SeoSnapshot.builder
+    source = SeoSnapshot.builder || (@fallback_source ||= SeoSnapshotSource.new)
+    return @source_rows if @source_rows && @source_rows_source.equal?(source)
+    @source_rows_source = source
+    @source_rows = begin
       genre_keys = Hash.new { |hash, key| hash[key] = [] }
       SeoGenreMaster.snapshot.each { |slug, config| config.fetch("ids").each { |id| genre_keys[id] << "genre/#{slug}" } }
-      raise SeoSnapshot::Unavailable, "source rows are build-only" if SeoSnapshot.strict? && !SeoSnapshot.builder
-      source = SeoSnapshot.builder || SeoSnapshotSource.new
-      source.approved_rows.map { |row| row.merge(seo_genre_keys: genre_keys[row.fetch(:id)]) }
+      SeoSourceRows::View.new(source.approved_rows, transform: ->(row) { row.merge(seo_genre_keys: genre_keys[row.fetch(:id)]) })
     end
   end
 

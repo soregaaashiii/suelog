@@ -48,6 +48,7 @@ class SeoSnapshot
       Thread.current[:seo_snapshot_builder] = SeoSnapshotSource.new(previous: previous_generation) unless previous
       yield
     ensure
+      Thread.current[:seo_snapshot_builder]&.close unless previous
       Thread.current[:seo_snapshot_builder] = previous
     end
 
