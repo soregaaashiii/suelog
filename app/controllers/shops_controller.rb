@@ -378,12 +378,7 @@ class ShopsController < ApplicationController
     now = Time.zone.now
     key = [ now.wday, now.hour * 60 + now.min ]
     @current_open_shop_ids ||= {}
-    @current_open_shop_ids[key] ||= ShopBusinessHourWindow
-      .where(weekday: key.first)
-      .where("opens_at_minute <= ? AND closes_at_minute > ?", key.last, key.last)
-      .distinct
-      .pluck(:shop_id)
-      .to_set
+    @current_open_shop_ids[key] ||= CurrentOpenShopIds.fetch(now: now)
   end
 
   def rank_geocoded_rows(rows, open_shop_ids:)
