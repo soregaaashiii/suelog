@@ -46,7 +46,8 @@ class LegacySeoPages
   def decision(entry)
     count = snapshot.fetch(entry[:path]).size
     canonical = entry[:path]
-    published = count >= GeographicDirectory::MIN_SHOPS
+    @index_policy ||= SeoIndexPolicy.new
+    published = @index_policy.eligible?(entry[:path], count: count, ids: snapshot.fetch(entry[:path]))
     reason = count.zero? ? "no_shops" : (published ? "eligible" : "insufficient_shops")
     if published && %w[genre smoking].include?(entry[:type])
       parent = snapshot.fetch("/#{entry[:market]}").size

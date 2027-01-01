@@ -1,8 +1,10 @@
 require "test_helper"
 require_relative "../../support/search_console_test_helpers"
+require_relative "../../support/seo_snapshot_test_helpers"
 
 class Admin::SeoPageMetadataTest < ActionDispatch::IntegrationTest
   include SearchConsoleTestHelpers
+  include SeoSnapshotTestHelpers
   UA = { "User-Agent" => "Mozilla/5.0 Chrome/138.0 Safari/537.36" }.freeze
   setup do
     seed_gsc_catalog
@@ -97,7 +99,9 @@ class Admin::SeoPageMetadataTest < ActionDispatch::IntegrationTest
     patch admin_update_seo_page_metadata_path, params: update_params("new", title: "個別タイトル"), headers: @headers
     queries = []
     callback = ->(_name, _start, _finish, _id, payload) { queries << payload[:sql] if payload[:sql].match?(/SELECT.*FROM ["`]?seo_page_settings/i) }
-    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { get admin_seo_pages_path, headers: @headers }
+    with_precomputed_seo_snapshot do
+      ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { get admin_seo_pages_path, headers: @headers }
+    end
     assert_response :success
     assert_select "tr[data-seo-path]", count: 50
     assert_equal 1, queries.length
@@ -197,6 +201,24 @@ class Admin::SeoPageMetadataTest < ActionDispatch::IntegrationTest
     assert_equal "in_progress", task.reload.status
     patch admin_update_seo_page_task_path, params: { page_path: "/shops/1", seo_page_task: { version: "new", status: "completed" } }, headers: @headers
     assert_response :not_found
+  end
+
+  test "publication review needs explicit approval records history and survives metadata reset" do
+    review = { minimum_shops: "5", approved: "1", demand_evidence: "具体的な地域検索需要が確認できた", intent_evidence: "条件に合う店舗の比較に役立つことを確認した" }
+    patch admin_update_seo_page_metadata_path, params: update_params("new", publication_review: review), headers: @headers
+    assert_response :see_other
+    setting = SeoPageSetting.find_by!(path: @path)
+    assert_equal "5", setting.publication_review["minimum_shops"]
+    assert_equal 1, setting.revisions.count
+    get admin_seo_pages_path, headers: @headers
+    assert_select "tr[data-seo-path='/areas/suita']", text: /掲載審査あり/
+    patch admin_update_seo_page_metadata_path, params: update_params(setting.version_token, title: "ignored").merge(commit_action: "reset"), headers: @headers
+    assert_response :see_other
+    assert_equal "5", setting.reload.publication_review["minimum_shops"]
+    patch admin_update_seo_page_metadata_path, params: update_params(setting.version_token, publication_review: review.merge(approved: "0")), headers: @headers
+    assert_response :unprocessable_entity
+    assert_select ".seo-editor__error", text: /明示承認/
+    assert_equal "1", setting.reload.publication_review["approved"]
   end
 
   private

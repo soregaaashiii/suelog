@@ -118,6 +118,7 @@ class ShopDiscoveryPages
 
   def decisions
     @decisions ||= SeoSnapshot.fetch(:discovery_decisions) do
+      policy = SeoIndexPolicy.new
       seen = {}
       definitions.sort_by do |entry|
         existing = !entry[:context]["genre_key"] && !entry[:base].to_s.start_with?("/stations/") &&
@@ -127,7 +128,7 @@ class ShopDiscoveryPages
         count = ids(entry).size
         canonical = entry[:path]
         reason = count.zero? ? "no_shops" : "insufficient_shops"
-        published = count >= GeographicDirectory::MIN_SHOPS
+        published = policy.eligible?(entry[:path], count: count, ids: ids(entry))
         if published
           signature = Digest::SHA256.hexdigest(ids(entry).sort.join(","))
           if seen.key?(signature)

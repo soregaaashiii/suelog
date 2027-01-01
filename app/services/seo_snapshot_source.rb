@@ -10,7 +10,7 @@ class SeoSnapshotSource
   DERIVED = %i[catalog_rows sitemap_index sitemap_pages sitemap_facets].freeze
   REUSABLE = [:geography, *DERIVED].freeze
   GEOGRAPHY_DEPENDENCIES = %i[area_master genre_master].freeze
-  DEPENDENCIES = %i[area_master genre_master geography geography_canonicals article_publication facet_decisions discovery discovery_decisions legacy article_references].freeze
+  DEPENDENCIES = %i[index_policy area_master genre_master geography geography_canonicals article_publication facet_decisions discovery discovery_decisions legacy article_references].freeze
   attr_reader :sections, :reused_sections
 
   def initialize(previous: nil, checkpoint: nil)

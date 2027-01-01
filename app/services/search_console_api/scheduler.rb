@@ -18,9 +18,13 @@ module SearchConsoleApi
                 end
                 seeded_on = Config.available_date
               end
-              Worker.new(client: client).perform
-              ActiveRecord::Base.connection_pool.with_connection do
-                Rollup.enqueue(property: Config.property, search_type: Config.search_type)
+              SeoRefreshBudget.exclusive do
+                SeoRefreshBudget.run do
+                  Worker.new(client: client).perform
+                  ActiveRecord::Base.connection_pool.with_connection do
+                    Rollup.enqueue(property: Config.property, search_type: Config.search_type)
+                  end
+                end
               end
             end
           rescue StandardError => error

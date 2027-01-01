@@ -96,7 +96,11 @@ class GeographicDirectory
     end
   end
 
-  def published?(entry) = stats(entry).fetch("count") >= MIN_SHOPS && canonical_path(entry) == path(entry)
+  def published?(entry)
+    @index_policy ||= SeoIndexPolicy.new
+    data = stats(entry)
+    @index_policy.eligible?(path(entry), count: data.fetch("count"), ids: data.fetch("ids")) && canonical_path(entry) == path(entry)
+  end
 
   def published(kind)
     config = kind == "region" ? regions : stations

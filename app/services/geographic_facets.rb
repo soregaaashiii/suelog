@@ -159,6 +159,7 @@ class GeographicFacets
 
   def decisions
     @decisions ||= SeoSnapshot.fetch(:facet_decisions) do
+      policy = SeoIndexPolicy.new
       seen = {}
       parents.each { |entry| seen[fingerprint(@directory.stats(entry).fetch("ids"))] ||= @directory.path(entry) }
       result = {}
@@ -173,7 +174,7 @@ class GeographicFacets
           data = stats(entry, facet)
           count = data.fetch("count")
           canonical = candidate_path
-          published = count >= GeographicDirectory::MIN_SHOPS
+          published = policy.eligible?(candidate_path, count: count, ids: data.fetch("ids"))
           reason = published ? "eligible" : (count.zero? ? "no_shops" : "insufficient_shops")
           if published && (parent_count - count < MIN_DIFFERENCE || count.fdiv(parent_count) > MAX_PARENT_SHARE)
             published = false

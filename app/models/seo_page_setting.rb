@@ -8,6 +8,8 @@ class SeoPageSetting < ApplicationRecord
   validates :title, length: { maximum: 200 }
   validates :description, length: { maximum: 500 }
   validate :known_page
+  validate :valid_publication_review
+  after_commit { SeoSnapshot.mark_dirty if previous_changes.key?("publication_review") }
 
   def customized? = title.present? || description.present?
   def version_token = persisted? ? lock_version.to_s : "new"
@@ -17,7 +19,7 @@ class SeoPageSetting < ApplicationRecord
   end
 
   def snapshot(defaults)
-    { "title" => title, "description" => description,
+    { "title" => title, "description" => description, "publication_review" => publication_review,
       "effective_title" => effective(defaults).fetch(:title), "effective_description" => effective(defaults).fetch(:description) }
   end
 
@@ -26,6 +28,15 @@ class SeoPageSetting < ApplicationRecord
   def normalize_metadata
     self.title = title.to_s.squish.presence
     self.description = description.to_s.squish.presence
+  end
+
+  def valid_publication_review
+    return if publication_review == {}
+    review = publication_review
+    unless review.is_a?(Hash) && review["approved"] == "1" && review["minimum_shops"].to_s.match?(/\A[3-9]\z/) &&
+        %w[demand_evidence intent_evidence].all? { |key| review[key].is_a?(String) && review[key].strip.length.between?(10, 500) }
+      errors.add(:publication_review, "は3〜9店舗の明示承認と、需要・検索意図の根拠を各10〜500文字で記入してください")
+    end
   end
 
   def known_page

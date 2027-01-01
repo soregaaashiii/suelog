@@ -16,12 +16,14 @@ class SearchConsoleQueryOpportunities
       .select("query", "path", Arel.sql("ROW_NUMBER() OVER (PARTITION BY query ORDER BY impressions DESC, id) AS query_row"))
     paths_by_query = SearchConsoleQueryMetric.unscoped.from("(#{urls.to_sql}) ranked_queries")
       .where("query_row <= 6").pluck(Arel.sql("ranked_queries.query"), Arel.sql("ranked_queries.path")).group_by(&:first)
-    pages = @catalog.rows.index_by { |row| row[:path] }
     intent = SeoQueryIntent.new
+    candidates = current.to_h { |query, values| [query, values[:impressions] >= 100 ? intent.candidate_path(query) : nil] }
+    wanted = candidates.values.compact.to_set
+    pages = @catalog.generated_rows.select { |row| wanted.include?(row[:path]) }.index_by { |row| row[:path] }
     current.map do |query, values|
       paths = paths_by_query.fetch(query, []).map(&:last).uniq
       path_count = path_counts.fetch(query, 0)
-      candidate = intent.candidate_path(query) if values[:impressions] >= 100
+      candidate = candidates[query]
       candidate_row = pages[candidate]
       prior = previous[query]
       { query: query, **values, paths: paths,

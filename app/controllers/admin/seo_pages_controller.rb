@@ -44,7 +44,11 @@ class Admin::SeoPagesController < Admin::BaseController
 
   def update_metadata
     load_editor
-    attributes = params.fetch(:seo_page_setting, ActionController::Parameters.new).permit(:title, :description).to_h.symbolize_keys
+    attributes = params.fetch(:seo_page_setting, ActionController::Parameters.new).permit(:title, :description, publication_review: %i[minimum_shops approved demand_evidence intent_evidence]).to_h.symbolize_keys
+    if attributes[:publication_review].is_a?(Hash)
+      review = attributes[:publication_review]
+      attributes[:publication_review] = review["minimum_shops"].blank? ? {} : review.slice("minimum_shops", "approved", "demand_evidence", "intent_evidence")
+    end
     attributes = { title: nil, description: nil } if params[:commit_action] == "reset"
     result = SeoPageMetadataEditor.new(path: @row.fetch(:path), attributes: attributes,
       expected_version: params.dig(:seo_page_setting, :version), defaults: @generated,
@@ -128,16 +132,15 @@ class Admin::SeoPagesController < Admin::BaseController
     @task_status = SeoPageTask::STATUSES.key?(params[:task_status]) ? params[:task_status] : ""
     @comparison_filter = %w[ready not_ready].include?(params[:comparison]) ? params[:comparison] : ""
     @sort = (%w[shops_desc shops_asc url] + SearchConsolePerformance::SORTS.keys).include?(params[:sort]) ? params[:sort] : (@report ? "priority" : "shops_desc")
-    rows = @catalog.search(query: @query, kind: @kind, status: @status, reason: @reason, sort: @sort)
-    performance = SearchConsolePerformance.new(@report)
-    @candidate_counts = performance.apply(@catalog.rows).each_with_object(Hash.new(0)) do |row, counts|
-      row[:performance][:candidates].each { |flag| counts[flag] += 1 }
-    end if @report
-    rows = performance.apply(rows, filter: @performance_filter, sort: @sort)
-    rows = SeoPageWorklist.new(@report).apply(rows, status: @task_status, comparison: @comparison_filter)
-    @rows = Kaminari.paginate_array(rows).page([params[:page].to_i, 1].max).per(50)
-    @page_settings = SeoPageSetting.where(path: @rows.map { |row| row.fetch(:path) }).pluck(:path, :title, :description, :updated_at).to_h do |path, title, description, updated_at|
-      [path, { customized: title.present? || description.present?, updated_at: updated_at }]
+    page = [params[:page].to_i, 1].max
+    inventory = SeoAdminInventory.new(catalog: @catalog, report: @report, page: page,
+      query: @query, kind: @kind, status: @status, reason: @reason,
+      performance: @performance_filter, sort: @sort, task_status: @task_status, comparison: @comparison_filter)
+    selected, total = inventory.call
+    @candidate_counts = inventory.candidate_counts if @report
+    @rows = Kaminari.paginate_array(selected, limit: 50, offset: (page - 1) * 50, total_count: total)
+    @page_settings = SeoPageSetting.where(path: @rows.map { |row| row.fetch(:path) }).pluck(:path, :title, :description, :updated_at, :publication_review).to_h do |path, title, description, updated_at, review|
+      [path, { customized: title.present? || description.present?, publication_review: review.present?, updated_at: updated_at }]
     end
     @editor_filters = { q: @query, kind: @kind, status: @status, reason: @reason, performance: @performance_filter, sort: @sort, page: @rows.current_page, task_status: @task_status, comparison: @comparison_filter, import_id: @report&.id }.compact
   end

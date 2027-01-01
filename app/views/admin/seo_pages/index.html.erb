@@ -81,7 +81,7 @@
                 <div class="admin-seo__metadata">
                   <%= link_to "SEO設定を編集", admin_edit_seo_page_path(page_path: row.fetch(:path), filters: @editor_filters) %>
                   <% setting = @page_settings[row.fetch(:path)] %>
-                  <small><%= setting && setting[:customized] ? "個別設定あり" : "自動生成" %><% if setting %><br>設定変更：<%= setting[:updated_at].strftime("%Y/%m/%d %H:%M:%S") %><% end %></small>
+                  <small><%= setting && setting[:customized] ? "個別設定あり" : "自動生成" %><% if setting && setting[:publication_review] %><br>掲載審査あり<% end %><% if setting %><br>設定変更：<%= setting[:updated_at].strftime("%Y/%m/%d %H:%M:%S") %><% end %></small>
                 </div>
                 <% else %>
                   <% if (edit_path = seo_record_edit_path(row)) %><div><%= link_to "元の管理画面で編集", edit_path %></div><% end %>

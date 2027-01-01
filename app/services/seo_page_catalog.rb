@@ -28,7 +28,14 @@ class SeoPageCatalog
     @facets = GeographicFacets.new(directory)
   end
 
-  def rows
+  def rows = generated_rows
+
+  def each_row
+    return enum_for(:each_row) unless block_given?
+    generated_rows.each { |row| yield row }
+  end
+
+  def generated_rows
     @rows ||= SeoSnapshot.fetch(:catalog_rows) { build_rows }
   end
 

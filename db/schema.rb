@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2027_01_01_020000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_01_020100) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -720,6 +720,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_01_020000) do
     t.text "description"
     t.integer "lock_version", default: 0, null: false
     t.string "path", limit: 512, null: false
+    t.json "publication_review", default: {}, null: false
     t.string "title", limit: 200
     t.datetime "updated_at", null: false
     t.index ["path"], name: "index_seo_page_settings_on_path", unique: true

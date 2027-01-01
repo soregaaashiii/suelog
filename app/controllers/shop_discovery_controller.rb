@@ -18,8 +18,9 @@ class ShopDiscoveryController < HomeController
     decision = @discovery_pages.decision(@discovery_page)
     @canonical_url = "https://suelog.jp#{decision[:canonical]}"
     track_page_view
+    @seo_publication_ids = @discovery_pages.ids(@discovery_page)
     build_listing!
-    @seo_noindex = !decision[:published] || @shops_count < GeographicDirectory::MIN_SHOPS
+    @seo_noindex = !decision[:published] || !SeoIndexPolicy.new.eligible?(request.path, count: @shops_count, ids: @seo_publication_ids)
     render "home/index"
   end
 end

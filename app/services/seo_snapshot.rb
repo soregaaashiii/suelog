@@ -8,9 +8,9 @@ require "fileutils"
 # read a complete generation; expiry and cache eviction never run a full scan.
 class SeoSnapshot
   class Unavailable < StandardError; end
-  VERSION = 3
+  VERSION = 4
   INTERVAL = 5.minutes
-  REQUIRED_SECTIONS = %i[area_master genre_master geography geography_canonicals article_publication facet_decisions discovery discovery_decisions legacy article_references catalog_rows sitemap_index sitemap_pages sitemap_facets listing_signals].freeze
+  REQUIRED_SECTIONS = %i[index_policy area_master genre_master geography geography_canonicals article_publication facet_decisions discovery discovery_decisions legacy article_references catalog_rows sitemap_index sitemap_pages sitemap_facets listing_signals].freeze
   @load_lock = Mutex.new
   @refresh_lock = Mutex.new
   @mark_lock = Mutex.new
@@ -123,6 +123,7 @@ class SeoSnapshot
         source = builder
         directory = GeographicDirectory.new
         PublicListingSignals.snapshot
+        SeoIndexPolicy.snapshot
         SeoAreaMaster.snapshot
         SeoGenreMaster.snapshot
         directory.statistics

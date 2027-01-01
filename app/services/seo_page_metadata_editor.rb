@@ -28,11 +28,11 @@ class SeoPageMetadataEditor
 
   def persist(setting)
     before_values = setting.snapshot(@defaults)
-    setting.assign_attributes(@attributes.slice(:title, :description))
+    setting.assign_attributes(@attributes.slice(:title, :description, :publication_review))
     setting.valid?
     setting.errors.add(:base, "変更メモは500文字以内で入力してください。") if @change_note && @change_note.length > 500
     raise ActiveRecord::RecordInvalid, setting if setting.errors.any?
-    changed = setting.will_save_change_to_title? || setting.will_save_change_to_description?
+    changed = setting.will_save_change_to_title? || setting.will_save_change_to_description? || setting.will_save_change_to_publication_review?
     return Result.new(setting: setting, changed: false) unless changed
 
     setting.save!
