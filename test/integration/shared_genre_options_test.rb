@@ -18,12 +18,18 @@ class SharedGenreOptionsTest < ActionDispatch::IntegrationTest
     assert_equal expected, Shop.selectable_genre_options
     assert_not_includes Shop.genre_options, "レコードバー" # Parser's standard vocabulary stays fixed.
     [ [ root_path, "genre" ], [ umeda_path, "genre" ], [ "/map", "map-genre" ],
-      [ new_shop_path, "shop_genre" ], [ new_shop_shop_edit_request_path(@shop), "shop_edit_request_genre" ] ].each do |path, id|
+      [ new_shop_path, "shop_genre" ] ].each do |path, id|
       get path
       assert_response :success
-      values = css_select("select##{id} option").map { |option| option["value"].to_s.delete_prefix("custom_genre:") }.reject(&:blank?)
-      assert_equal expected, values, path
+      assert_select "input##{id}[data-genre-picker-target='legacy']", count: 1
+      assert_select "[data-genre-picker-target='trigger']", count: 1
+      endpoint = css_select("[data-controller~='genre-picker']").first["data-genre-picker-endpoint-value"]
+      assert_equal genre_choices_path, URI.parse(endpoint).path
     end
+    get new_shop_shop_edit_request_path(@shop)
+    assert_response :success
+    values = css_select("select#shop_edit_request_genre option").map { |option| option["value"].to_s.delete_prefix("custom_genre:") }.reject(&:blank?)
+    assert_equal expected, values
   end
 
   test "each separator supported by the map also works in home genre search" do

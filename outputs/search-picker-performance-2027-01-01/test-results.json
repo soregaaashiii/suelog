@@ -1,0 +1,25 @@
+{
+  "groups": [
+    {
+      "tests": 67,
+      "assertions": 529,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "group": "unit"
+    },
+    {
+      "tests": 15,
+      "assertions": 185,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "group": "browser"
+    }
+  ],
+  "tests": 82,
+  "assertions": 714,
+  "production_deployment": false,
+  "migration": false,
+  "verification": "local SQLite and headless Chrome; no production timing claim"
+}

@@ -126,6 +126,7 @@ class GenrePickerBrowserTest < ApplicationSystemTestCase
     assert_no_selector 'dialog[open]'
   end
   test "desktop cancellation and changing genre from SEO route retain area" do
+    genre_shop("梅田居酒屋", genre: "居酒屋")
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
     visit umeda_genre_path('izakaya')
     open_genres

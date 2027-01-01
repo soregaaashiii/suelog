@@ -1,0 +1,13 @@
+
+Run options: --seed 30587
+
+# Running:
+
+.............................................AREA_CHOICES_PROFILE params=root cold_queries=3 warm_queries=0
+AREA_CHOICES_PROFILE params=q cold_queries=1 warm_queries=0
+AREA_CHOICES_PROFILE params=parent cold_queries=9 warm_queries=0
+AREA_CHOICES_PROFILE params=ids cold_queries=2 warm_queries=0
+......................
+
+Finished in 9.986200s, 6.7093 runs/s, 52.9731 assertions/s.
+67 runs, 529 assertions, 0 failures, 0 errors, 0 skips
