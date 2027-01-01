@@ -26,7 +26,7 @@ module Areas
       node = node&.canonical
       ids = node ? AreaLink.where(parent_id: node.id, navigation: true).select(:child_id) : AreaNode.where.not(id: AreaLink.select(:child_id)).select(:id)
       nodes = AreaNode.active.where(id: ids).order(priority: :desc, name: :asc).to_a.map(&:canonical).uniq(&:id)
-      numbers = counts((nodes.map(&:id) + [node&.id]).compact.uniq)
+      numbers = counts((nodes.map(&:id) + [ node&.id ]).compact.uniq)
       { current: node && serialize(node, count: numbers.fetch(node.id, 0)),
         children: visible(nodes, include_empty: include_empty, numbers: numbers) }
     end

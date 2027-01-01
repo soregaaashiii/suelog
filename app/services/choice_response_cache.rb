@@ -25,7 +25,7 @@ class ChoiceResponseCache
         return backend.fetch(key, expires_in: TTL) { { payload: yield, expires_at: TTL.from_now.to_f } }
       end
       revision = revision_for(backend)
-      local_key = [revision, key]
+      local_key = [ revision, key ]
       cached = MEMORY.read(local_key)
       return cached if fresh?(cached)
 
@@ -38,7 +38,7 @@ class ChoiceResponseCache
           begin
             payload = yield
             expires_at = Thread.current[:choice_cache_expiry]
-            options.expires_in = [expires_at - Time.current.to_f, 0].max
+            options.expires_in = [ expires_at - Time.current.to_f, 0 ].max
             { payload: payload, expires_at: expires_at }
           ensure
             Thread.current[:choice_cache_expiry] = previous
@@ -57,7 +57,7 @@ class ChoiceResponseCache
     def fragment(key)
       return yield if Rails.cache.is_a?(ActiveSupport::Cache::NullStore)
       revision = revision_for(Rails.cache)
-      local_key = [revision, :fragment, key]
+      local_key = [ revision, :fragment, key ]
       entry = MEMORY.read(local_key)
       unless fresh?(entry)
         entry = FRAGMENT_LOCKS[key.hash % FRAGMENT_LOCKS.length].synchronize do
@@ -72,7 +72,7 @@ class ChoiceResponseCache
         end
       end
       if (expires_at = Thread.current[:choice_cache_expiry])
-        Thread.current[:choice_cache_expiry] = [expires_at, entry.fetch(:expires_at)].min
+        Thread.current[:choice_cache_expiry] = [ expires_at, entry.fetch(:expires_at) ].min
       end
       entry.fetch(:payload)
     end

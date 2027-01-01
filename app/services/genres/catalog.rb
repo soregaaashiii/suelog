@@ -23,7 +23,7 @@ module Genres
     def self.browse(node, include_empty: false)
       scope = node ? GenreNode.where(id: GenreLink.where(parent_id: node.id).select(:child_id)) : GenreNode.where(category: true)
       nodes = scope.active.order(priority: :desc, name: :asc).to_a
-      numbers = counts((nodes.map(&:id) + [node&.id]).compact.uniq)
+      numbers = counts((nodes.map(&:id) + [ node&.id ]).compact.uniq)
       { current: node && serialize(node, count: numbers.fetch(node.id, 0)),
         children: visible(nodes, include_empty: include_empty, numbers: numbers) }
     end
@@ -42,7 +42,7 @@ module Genres
       known = exact_id ? Set[GenreNode.normalize(raw)] : Set.new
       terms = Inventory.tokens(raw, known: known).map { |term| GenreNode.normalize(term) }
       return [] if terms.empty? || terms.any?(&:blank?)
-      terms = ([GenreNode.normalize(raw)] + terms).uniq
+      terms = ([ GenreNode.normalize(raw) ] + terms).uniq
       conditions = terms.map { "genre_nodes.search_text LIKE ? ESCAPE '\\'" }.join(" OR ")
       scope = GenreNode.active.where(conditions, *terms.map { |term| "%#{GenreNode.sanitize_sql_like(term)}%" })
       visible(scope.order(priority: :desc, name: :asc), include_empty: include_empty).sort_by { |item| item[:id] == exact_id || GenreNode.normalize(item[:name]) == GenreNode.normalize(raw) ? 0 : 1 }.first(30)

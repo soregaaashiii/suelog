@@ -2,7 +2,7 @@ class GenreChoicesController < ApplicationController
   def index
     response.headers["X-Robots-Tag"] = "noindex"
     entry = ChoiceResponseCache.fetch(cache_key) { choices }
-    remaining = [(entry.fetch(:expires_at) - Time.current.to_f).floor, 0].max
+    remaining = [ (entry.fetch(:expires_at) - Time.current.to_f).floor, 0 ].max
     response.headers["Cache-Control"] = "private, max-age=#{remaining}"
     render json: entry.fetch(:payload)
   end
@@ -11,13 +11,13 @@ class GenreChoicesController < ApplicationController
 
   def cache_key
     selection = if params[:q].present?
-      ["search", params[:q].to_s.first(100)]
+      [ "search", params[:q].to_s.first(100) ]
     elsif params[:ids].present?
-      ["recent", params[:ids].to_s.split(",").first(8).map(&:to_i).uniq.sort]
+      [ "recent", params[:ids].to_s.split(",").first(8).map(&:to_i).uniq.sort ]
     else
-      ["browse", params[:parent].presence, params[:trail].to_s.split(",").first(3).map(&:to_i)]
+      [ "browse", params[:parent].presence, params[:trail].to_s.split(",").first(3).map(&:to_i) ]
     end
-    "genres/choices/v1/#{Digest::SHA256.hexdigest([params[:registration] == "1", selection].to_json)}"
+    "genres/choices/v1/#{Digest::SHA256.hexdigest([ params[:registration] == "1", selection ].to_json)}"
   end
 
   def choices
@@ -30,10 +30,10 @@ class GenreChoicesController < ApplicationController
       path = node ? Genres::Catalog.breadcrumbs(node) : []
       trail = params[:trail].to_s.split(",").first(3).map(&:to_i)
       if node && trail.any? && trail.uniq == trail
-        chain = trail + [node.id]
+        chain = trail + [ node.id ]
         active = GenreNode.active.where(id: trail).index_by(&:id)
         if trail.all? { |id| active.key?(id) } && chain.each_cons(2).all? { |a, b| GenreLink.exists?(parent_id: a, child_id: b) }
-          path = trail.map { |id| Genres::Catalog.serialize(active.fetch(id)) } + [Genres::Catalog.serialize(node)]
+          path = trail.map { |id| Genres::Catalog.serialize(active.fetch(id)) } + [ Genres::Catalog.serialize(node) ]
         end
       end
       Genres::Catalog.browse(node, include_empty: params[:registration] == "1").merge(

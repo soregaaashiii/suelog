@@ -22,11 +22,11 @@ class AreaSearchPerformanceTest < ActionDispatch::IntegrationTest
       end
     end
     assert_response :success
-    [response.parsed_body, queries]
+    [ response.parsed_body, queries ]
   end
 
   test "repeated roots searches child areas and recent choices reuse results without membership aggregation" do
-    [{}, { q: "小岩" }, { parent: @edogawa.id }, { ids: @edogawa.id.to_s }].each do |params|
+    [ {}, { q: "小岩" }, { parent: @edogawa.id }, { ids: @edogawa.id.to_s } ].each do |params|
       first, cold = measured_request(params)
       second, warm = measured_request(params)
       assert_equal first, second

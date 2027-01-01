@@ -12,7 +12,7 @@ class GenreChoicesPerformanceTest < ActionDispatch::IntegrationTest
   teardown { Rails.cache = @original_cache; Genres::Indexer.clear_cache! }
 
   test "root search child and recent responses avoid catalog queries on repeat" do
-    [{}, { q: "カフェ" }, { parent: category("cafe").id }, { ids: genre_named("カフェ").id.to_s }].each do |params|
+    [ {}, { q: "カフェ" }, { parent: category("cafe").id }, { ids: genre_named("カフェ").id.to_s } ].each do |params|
       get genre_choices_path, params: params
       assert_response :success
       first = response.parsed_body
