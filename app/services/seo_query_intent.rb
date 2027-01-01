@@ -4,8 +4,8 @@
 class SeoQueryIntent
   def candidate_path(query)
     text = query.to_s.unicode_normalize(:nfkc).downcase.delete(" 　")
-    directory = GeographicDirectory.new
-    entries = %w[region station].flat_map do |kind|
+    directory = @directory ||= GeographicDirectory.new
+    entries = @entries ||= %w[region station].flat_map do |kind|
       configs = kind == "region" ? directory.regions : directory.stations
       configs.keys.map { |slug| directory.definition(kind, slug) }
     end

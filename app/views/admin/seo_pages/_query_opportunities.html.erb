@@ -9,6 +9,7 @@
         <th scope="row"><%= row[:query] %></th>
         <% %i[clicks impressions ctr position].each do |key| %><td><%= seo_metric_value(row, key) %><% if key == :clicks && !row[:click_change].nil? %><small>前期間比 <%= row[:click_change] %></small><% end %></td><% end %>
         <td><% row[:paths].each do |path| %><div><%= link_to path, path, target: "_blank", rel: "noopener noreferrer" %></div><% end %>
+          <% if row[:paths_truncated] %><p>ほか<%= row[:path_count] - row[:paths].size %>URL（掲載URLの多いクエリは先頭6件を表示）</p><% end %>
           <% if row[:page_comparison] %><p>同じクエリに複数URL。検索意図と役割分担を確認</p><% end %>
           <% if row[:candidate_path] %><p><%= row[:candidate_state] ? "専用ページの掲載判定：#{SeoPageCatalog::STATUSES.fetch(row[:candidate_state])}" : "未対応の専用ページ候補" %><br><code><%= row[:candidate_path] %></code></p><% end %>
         </td>

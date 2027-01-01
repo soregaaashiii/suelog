@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class SearchConsoleImport < ApplicationRecord
+  scope :completed, -> { where(state: "completed") }
+  scope :visible_reports, -> { completed.where.not(source_kind: "api_daily") }
   has_many :query_metrics, class_name: "SearchConsoleQueryMetric", dependent: :delete_all
   has_many :page_metrics, class_name: "SearchConsolePageMetric", dependent: :delete_all
   validates :period_start, :period_end, :current_filename, :search_context, presence: true

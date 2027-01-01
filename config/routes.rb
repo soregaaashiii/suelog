@@ -140,6 +140,8 @@ Rails.application.routes.draw do
     end
     resources :area_nodes, except: [:show, :destroy]
     post "seo_pages/import", to: "seo_pages#import_csv", as: :import_seo_pages
+    post "seo_pages/api", to: "seo_pages#enqueue_api", as: :enqueue_seo_api
+    post "seo_pages/api/:id/resume", to: "seo_pages#resume_api", as: :resume_seo_api
     get "seo_pages/edit", to: "seo_pages#edit", as: :edit_seo_page
     patch "seo_pages/task", to: "seo_pages#update_task", as: :update_seo_page_task
     patch "seo_pages/metadata", to: "seo_pages#update_metadata", as: :update_seo_page_metadata

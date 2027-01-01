@@ -4,6 +4,7 @@
   <p class="admin-seo__note">「index対象」はサイト側の設定であり、Googleへのインデックス登録状況ではありません。全候補の件数は専用SEO候補と選択したCSV内の公開URLの合計です。追加の検索条件・並べ替え・ページ送りがない基本URLを表示しています。店舗詳細・記事・従来ページは、選択したCSVに含まれる公開URLを追加表示します。</p>
 
   <%= render "search_console" %>
+  <%= render "search_console_api" %>
   <%= render "query_opportunities" if @report %>
 
   <% if @report %>

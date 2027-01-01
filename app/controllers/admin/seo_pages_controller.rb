@@ -7,6 +7,23 @@ class Admin::SeoPagesController < Admin::BaseController
     load_inventory
   end
 
+  def enqueue_api
+    raise ArgumentError unless SearchConsoleApi::Config.ready?
+    days = Integer(params[:days].presence || 56)
+    SearchConsoleSyncRun.enqueue_days(property: SearchConsoleApi::Config.property, search_type: SearchConsoleApi::Config.search_type, days: days)
+    redirect_to admin_seo_pages_path, status: :see_other, flash: { admin_notice: "API取得を予約しました。画面の表示中には取得しません。" }
+  rescue ArgumentError
+    redirect_to admin_seo_pages_path, status: :see_other, flash: { admin_notice: "API設定と取得日数（1〜90日）を確認してください。" }
+  end
+
+  def resume_api
+    run = SearchConsoleSyncRun.find(params[:id])
+    params[:refetch] == "1" ? run.refetch! : run.resume!
+    redirect_to admin_seo_pages_path, status: :see_other, flash: { admin_notice: "取得の再開を予約しました。完了済みの集計結果は保持します。" }
+  rescue ArgumentError
+    redirect_to admin_seo_pages_path, status: :see_other, flash: { admin_notice: "実行中の取得は変更できません。完了済みの場合は再取得を選択してください。" }
+  end
+
   def import_csv
     @import_values = import_attributes.to_h
     report = SearchConsoleCsvImporter.new(current_file: params.dig(:search_console_import, :current_file),
@@ -89,14 +106,17 @@ class Admin::SeoPagesController < Admin::BaseController
     @task = SeoPageTask.find_or_initialize_by(path: @row.fetch(:path))
     @revisions = @setting.revisions.order(id: :desc).page(params[:history_page]).per(10)
     @return_filters = params.fetch(:filters, ActionController::Parameters.new).permit(:q, :kind, :status, :reason, :performance, :sort, :page, :import_id, :task_status, :comparison).to_h
-    @report = @return_filters["import_id"].present? ? SearchConsoleImport.find(@return_filters["import_id"]) : SearchConsoleImport.order(id: :desc).first
+    @report = @return_filters["import_id"].present? ? SearchConsoleImport.completed.find(@return_filters["import_id"]) : SearchConsoleImport.visible_reports.order(id: :desc).first
     @performance_row = SearchConsolePerformance.new(@report).apply([@row]).first if @report
     @revision_comparisons = SeoRevisionPerformance.new(report: @report, setting: @setting, performance: @performance_row&.fetch(:performance)).apply(@revisions)
   end
 
   def load_inventory
-    @reports = SearchConsoleImport.order(id: :desc).limit(20).to_a
-    @report = params[:import_id].present? ? SearchConsoleImport.find(params[:import_id]) : @reports.first
+    @api_missing = SearchConsoleApi::Config.missing
+    @api_enabled = SearchConsoleApi::Config.enabled?
+    @api_runs = SearchConsoleSyncRun.order(id: :desc).limit(20).select(:id, :data_date, :kind, :state, :phase, :next_row, :attempts, :error_code, :search_console_import_id, :updated_at).to_a
+    @reports = SearchConsoleImport.visible_reports.order(id: :desc).limit(20).to_a
+    @report = params[:import_id].present? ? SearchConsoleImport.completed.find(params[:import_id]) : @reports.first
     @reports.unshift(@report) if @report && !@reports.include?(@report)
     @catalog = SearchConsolePageCatalog.new(report: @report)
     @query_opportunities = SearchConsoleQueryOpportunities.new(@report, catalog: @catalog).call if @report

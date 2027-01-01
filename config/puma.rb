@@ -19,4 +19,5 @@ after_booted do
   ProductAds::Scheduler.start
   SeoSnapshot.pinned { SeoSnapshot.read } if Rails.env.production?
   SeoSnapshotScheduler.start
+  SearchConsoleApi::Scheduler.start
 end
