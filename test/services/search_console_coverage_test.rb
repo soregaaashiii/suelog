@@ -55,7 +55,16 @@ class SearchConsoleCoverageTest < ActiveSupport::TestCase
     assert_equal 200, row[:impressions]
     assert_equal BigDecimal("10"), row[:position]
     assert_equal 0, row[:click_change]
-    assert_nil row[:candidate_path]
+    assert_equal "/stations/esaka/genre/izakaya", row[:candidate_path]
+  end
+
+  test "attribute intent keeps genre and never equates daytime opening with daytime drinking" do
+    intent = SeoQueryIntent.new
+    assert_equal "/stations/esaka/genre/izakaya/equipment/all-you-can-drink", intent.candidate_path("江坂駅 居酒屋 飲み放題")
+    assert_equal "/stations/esaka/genre/izakaya/equipment/semi-private-room", intent.candidate_path("江坂 居酒屋 半個室")
+    assert_equal "/stations/esaka/genre/izakaya/hours/daytime", intent.candidate_path("江坂 居酒屋 ランチ")
+    assert_nil intent.candidate_path("江坂 居酒屋 昼飲み")
+    assert_nil intent.candidate_path("江坂 居酒屋 個室 飲み放題")
   end
 
   test "invalid query imports are atomic and query duplicates are rejected" do

@@ -7,6 +7,23 @@ class Admin::SeoPagesController < Admin::BaseController
     load_inventory
   end
 
+  def enqueue_api
+    raise ArgumentError unless SearchConsoleApi::Config.ready?
+    days = Integer(params[:days].presence || 56)
+    SearchConsoleSyncRun.enqueue_days(property: SearchConsoleApi::Config.property, search_type: SearchConsoleApi::Config.search_type, days: days)
+    redirect_to admin_seo_pages_path, status: :see_other, flash: { admin_notice: "API取得を予約しました。画面の表示中には取得しません。" }
+  rescue ArgumentError
+    redirect_to admin_seo_pages_path, status: :see_other, flash: { admin_notice: "API設定と取得日数（1〜90日）を確認してください。" }
+  end
+
+  def resume_api
+    run = SearchConsoleSyncRun.find(params[:id])
+    params[:refetch] == "1" ? run.refetch! : run.resume!
+    redirect_to admin_seo_pages_path, status: :see_other, flash: { admin_notice: "取得の再開を予約しました。完了済みの集計結果は保持します。" }
+  rescue ArgumentError
+    redirect_to admin_seo_pages_path, status: :see_other, flash: { admin_notice: "実行中の取得は変更できません。完了済みの場合は再取得を選択してください。" }
+  end
+
   def import_csv
     @import_values = import_attributes.to_h
     report = SearchConsoleCsvImporter.new(current_file: params.dig(:search_console_import, :current_file),
@@ -27,7 +44,11 @@ class Admin::SeoPagesController < Admin::BaseController
 
   def update_metadata
     load_editor
-    attributes = params.fetch(:seo_page_setting, ActionController::Parameters.new).permit(:title, :description).to_h.symbolize_keys
+    attributes = params.fetch(:seo_page_setting, ActionController::Parameters.new).permit(:title, :description, publication_review: %i[minimum_shops approved demand_evidence intent_evidence]).to_h.symbolize_keys
+    if attributes[:publication_review].is_a?(Hash)
+      review = attributes[:publication_review]
+      attributes[:publication_review] = review["minimum_shops"].blank? ? {} : review.slice("minimum_shops", "approved", "demand_evidence", "intent_evidence")
+    end
     attributes = { title: nil, description: nil } if params[:commit_action] == "reset"
     result = SeoPageMetadataEditor.new(path: @row.fetch(:path), attributes: attributes,
       expected_version: params.dig(:seo_page_setting, :version), defaults: @generated,
@@ -89,14 +110,17 @@ class Admin::SeoPagesController < Admin::BaseController
     @task = SeoPageTask.find_or_initialize_by(path: @row.fetch(:path))
     @revisions = @setting.revisions.order(id: :desc).page(params[:history_page]).per(10)
     @return_filters = params.fetch(:filters, ActionController::Parameters.new).permit(:q, :kind, :status, :reason, :performance, :sort, :page, :import_id, :task_status, :comparison).to_h
-    @report = @return_filters["import_id"].present? ? SearchConsoleImport.find(@return_filters["import_id"]) : SearchConsoleImport.order(id: :desc).first
-    @performance_row = SearchConsolePerformance.new(@report).apply([@row]).first if @report
+    @report = @return_filters["import_id"].present? ? SearchConsoleImport.completed.find(@return_filters["import_id"]) : SearchConsoleImport.visible_reports.order(id: :desc).first
+    @performance_row = SearchConsolePerformance.new(@report, paths: [@row.fetch(:path)]).apply([@row]).first if @report
     @revision_comparisons = SeoRevisionPerformance.new(report: @report, setting: @setting, performance: @performance_row&.fetch(:performance)).apply(@revisions)
   end
 
   def load_inventory
-    @reports = SearchConsoleImport.order(id: :desc).limit(20).to_a
-    @report = params[:import_id].present? ? SearchConsoleImport.find(params[:import_id]) : @reports.first
+    @api_missing = SearchConsoleApi::Config.missing
+    @api_enabled = SearchConsoleApi::Config.enabled?
+    @api_runs = SearchConsoleSyncRun.order(id: :desc).limit(20).select(:id, :data_date, :kind, :state, :phase, :next_row, :attempts, :error_code, :search_console_import_id, :updated_at).to_a
+    @reports = SearchConsoleImport.visible_reports.order(id: :desc).limit(20).to_a
+    @report = params[:import_id].present? ? SearchConsoleImport.completed.find(params[:import_id]) : @reports.first
     @reports.unshift(@report) if @report && !@reports.include?(@report)
     @catalog = SearchConsolePageCatalog.new(report: @report)
     @query_opportunities = SearchConsoleQueryOpportunities.new(@report, catalog: @catalog).call if @report
@@ -108,16 +132,15 @@ class Admin::SeoPagesController < Admin::BaseController
     @task_status = SeoPageTask::STATUSES.key?(params[:task_status]) ? params[:task_status] : ""
     @comparison_filter = %w[ready not_ready].include?(params[:comparison]) ? params[:comparison] : ""
     @sort = (%w[shops_desc shops_asc url] + SearchConsolePerformance::SORTS.keys).include?(params[:sort]) ? params[:sort] : (@report ? "priority" : "shops_desc")
-    rows = @catalog.search(query: @query, kind: @kind, status: @status, reason: @reason, sort: @sort)
-    performance = SearchConsolePerformance.new(@report)
-    @candidate_counts = performance.apply(@catalog.rows).each_with_object(Hash.new(0)) do |row, counts|
-      row[:performance][:candidates].each { |flag| counts[flag] += 1 }
-    end if @report
-    rows = performance.apply(rows, filter: @performance_filter, sort: @sort)
-    rows = SeoPageWorklist.new(@report).apply(rows, status: @task_status, comparison: @comparison_filter)
-    @rows = Kaminari.paginate_array(rows).page([params[:page].to_i, 1].max).per(50)
-    @page_settings = SeoPageSetting.where(path: @rows.map { |row| row.fetch(:path) }).pluck(:path, :title, :description, :updated_at).to_h do |path, title, description, updated_at|
-      [path, { customized: title.present? || description.present?, updated_at: updated_at }]
+    page = [params[:page].to_i, 1].max
+    inventory = SeoAdminInventory.new(catalog: @catalog, report: @report, page: page,
+      query: @query, kind: @kind, status: @status, reason: @reason,
+      performance: @performance_filter, sort: @sort, task_status: @task_status, comparison: @comparison_filter)
+    selected, total = inventory.call
+    @candidate_counts = inventory.candidate_counts if @report
+    @rows = Kaminari.paginate_array(selected, limit: 50, offset: (page - 1) * 50, total_count: total)
+    @page_settings = SeoPageSetting.where(path: @rows.map { |row| row.fetch(:path) }).pluck(:path, :title, :description, :updated_at, :publication_review).to_h do |path, title, description, updated_at, review|
+      [path, { customized: title.present? || description.present?, publication_review: review.present?, updated_at: updated_at }]
     end
     @editor_filters = { q: @query, kind: @kind, status: @status, reason: @reason, performance: @performance_filter, sort: @sort, page: @rows.current_page, task_status: @task_status, comparison: @comparison_filter, import_id: @report&.id }.compact
   end

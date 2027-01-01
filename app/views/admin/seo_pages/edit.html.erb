@@ -4,8 +4,8 @@
   <h2><%= @row.fetch(:label) %></h2>
   <p class="seo-editor__url"><%= @row.fetch(:url) %></p>
   <p>店舗数：<%= number_with_delimiter @row.fetch(:count) %>件 ／ サイト側の判定：<strong><%= SeoPageCatalog::STATUSES.fetch(@row.fetch(:status)) %></strong></p>
-  <p>タイトル・説明文の空欄の項目には自動生成の文面を使います。保存すると検索用メタ情報とSNS共有用のメタ情報に反映されます。本文の見出しやcanonical、indexの判定は変更しません。</p>
-  <% if @row.fetch(:status) != "index" %><p class="seo-editor__notice">現在は<%= SeoPageCatalog::STATUSES.fetch(@row.fetch(:status)) %>です。<%= SeoPageCatalog::REASON_DETAILS.fetch(@row.fetch(:reason)) %> SEO設定を保存しても掲載基準は変わりません。</p><% end %>
+  <p>タイトル・説明文の空欄の項目には自動生成の文面を使います。保存すると検索用メタ情報とSNS共有用のメタ情報に反映されます。本文の見出しは変更しません。少数店舗ページの掲載審査は下の専用欄で明示的に指定した場合だけ反映します。</p>
+  <% if @row.fetch(:status) != "index" %><p class="seo-editor__notice">現在は<%= SeoPageCatalog::STATUSES.fetch(@row.fetch(:status)) %>です。<%= SeoPageCatalog::REASON_DETAILS.fetch(@row.fetch(:reason)) %> タイトル・説明文だけの保存では掲載基準は変わりません。</p><% end %>
   <p class="seo-editor__muted">最終設定変更：<%= @setting.persisted? ? @setting.updated_at.strftime("%Y/%m/%d %H:%M:%S") : "変更履歴なし（自動生成）" %></p>
 
   <% if @edit_error || @setting.errors.any? %>
@@ -37,6 +37,19 @@
     <%= form.hidden_field :version, value: @setting.version_token %>
     <div><%= form.label :title, "検索用タイトル" %><%= form.text_field :title, value: @setting.title, maxlength: 200, placeholder: @generated.fetch(:title), aria: { describedby: "seo-title-help" } %><p id="seo-title-help" class="seo-editor__muted">200文字以内。末尾の「｜吸えログ」を含むタイトル全文を入力してください。空欄なら自動生成です。</p></div>
     <div><%= form.label :description, "説明文（meta description）" %><%= form.text_area :description, value: @setting.description, maxlength: 500, rows: 4, placeholder: @generated.fetch(:description), aria: { describedby: "seo-description-help" } %><p id="seo-description-help" class="seo-editor__muted">500文字以内。HTMLを使わず文章で入力してください。空欄なら自動生成です。</p></div>
+    <fieldset>
+      <legend>少数店舗ページの掲載審査（通常は設定不要）</legend>
+      <p class="seo-editor__muted">標準は10店舗です。需要・検索意図を確認した特定ページだけ3〜9店舗へ変更できます。対象の75%以上かつ指定店舗数以上が利用者確認済みであること、既存の重複判定を満たすことが必要です。GSC実績がなくても需要なしとは扱いません。保存後の次回集計から反映します。</p>
+      <% review = @setting.publication_review || {} %>
+      <%= label_tag "seo_page_setting_publication_review_minimum_shops", "審査後の最低店舗数（空欄は標準10店舗）" %>
+      <%= number_field_tag "seo_page_setting[publication_review][minimum_shops]", review["minimum_shops"], min: 3, max: 9, id: "seo_page_setting_publication_review_minimum_shops" %>
+      <%= label_tag "seo_review_demand", "検索需要の根拠（10〜500文字）" %>
+      <%= text_area_tag "seo_page_setting[publication_review][demand_evidence]", review["demand_evidence"], maxlength: 500, rows: 2, id: "seo_review_demand" %>
+      <%= label_tag "seo_review_intent", "検索意図と掲載価値の根拠（10〜500文字）" %>
+      <%= text_area_tag "seo_page_setting[publication_review][intent_evidence]", review["intent_evidence"], maxlength: 500, rows: 2, id: "seo_review_intent" %>
+      <%= hidden_field_tag "seo_page_setting[publication_review][approved]", "0" %>
+      <label><%= check_box_tag "seo_page_setting[publication_review][approved]", "1", review["approved"] == "1" %>このページに限り、根拠を確認して掲載審査を承認する</label>
+    </fieldset>
     <div><%= form.label :change_note, "変更メモ（任意）" %><%= form.text_area :change_note, value: @change_note, maxlength: 500, rows: 2, placeholder: "例：検索実績を確認し、対象エリアと喫煙条件を明確にした" %></div>
     <div class="seo-editor__actions"><%= form.submit "保存して反映", data: { turbo_submits_with: "保存中…" } %><%= form.button "自動生成に戻す", name: :commit_action, value: "reset", formnovalidate: true, class: "seo-editor__reset" %></div>
   <% end %>
@@ -76,6 +89,7 @@
         <div class="seo-editor__historyGrid">
           <% { "変更前" => revision.before_values, "変更後" => revision.after_values }.each do |heading, values| %>
             <div><h4><%= heading %></h4><dl>
+              <% if values["publication_review"].present? %><dt>掲載審査</dt><dd>最低<%= values["publication_review"]["minimum_shops"] %>店舗 ／ 需要：<%= values["publication_review"]["demand_evidence"] %> ／ 検索意図：<%= values["publication_review"]["intent_evidence"] %></dd><% end %>
               <dt>タイトル（<%= values["title"].present? ? "個別設定" : "自動生成" %>）</dt><dd><%= values["effective_title"] %></dd>
               <dt>説明文（<%= values["description"].present? ? "個別設定" : "自動生成" %>）</dt><dd><%= values["effective_description"] %></dd>
             </dl></div>

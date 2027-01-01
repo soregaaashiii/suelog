@@ -26,6 +26,17 @@ class ShopDiscoveryConditionsTest < ActiveSupport::TestCase
     assert_not ShopDiscoveryConditions.late_night?(opening_hours_json: {}, opening_hours_text: "不明")
   end
 
+  test "registered daytime and amenities never infer unknown facilities or daytime drinking" do
+    row = { smoking_area: 1, smoking_type: 0, private_room_type: 2, all_you_can_drink_type: 2,
+      opening_hours_json: { "monday" => { "open" => "10:00", "close" => "16:00" } } }
+    assert_includes ShopDiscoveryConditions.keys(row), "equipment/semi-private-room"
+    assert_includes ShopDiscoveryConditions.keys(row), "equipment/all-you-can-drink"
+    assert_includes ShopDiscoveryConditions.keys(row), "hours/daytime"
+    assert ShopDiscoveryConditions.daytime?(row.merge(opening_hours_json: { "monday" => { "open" => "17:00", "close" => "13:00" } }))
+    assert_not_includes ShopDiscoveryConditions.keys(row.merge(all_you_can_drink_type: 0)), "equipment/all-you-can-drink"
+    assert_not ShopDiscoveryConditions.daytime?(row.merge(opening_hours_json: { "monday" => { "open" => "10:00", "close" => "19:00", "break_enabled" => true, "break_start" => "11:00", "break_end" => "15:00" } }))
+  end
+
   test "private room does not imply smoking inside the room and known nonsmoking is excluded" do
     row = { genre: "居酒屋", private_room_type: "full_private_room", smoking_area: "all_smoking", smoking_type: "both_ok" }
     assert_includes ShopDiscoveryConditions.keys(row), "equipment/private-room-izakaya"

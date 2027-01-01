@@ -60,6 +60,18 @@ class SeoRevisionPerformanceTest < ActiveSupport::TestCase
     assert_equal 1, queries.size
   end
 
+  test "API change attribution uses Pacific days and preserves the CSV timezone" do
+    @report.assign_attributes(source_kind: "api_rollup", previous_start: Date.new(2026,11,16), previous_end: Date.new(2026,11,29),
+      period_start: Date.new(2026,12,1), period_end: Date.new(2026,12,14))
+    @revision.update_columns(created_at: Time.find_zone!("Tokyo").local(2026,11,30,0,30))
+    assert_not compare[:available], "the edit is still in the API previous period in PT"
+    @report.source_kind = "csv"
+    assert compare[:available], "existing CSV date handling remains unchanged"
+    @report.source_kind = "api_rollup"
+    @revision.update_columns(created_at: Time.find_zone!("Tokyo").local(2026,11,30,23,30))
+    assert compare[:available], "an edit in the gap PT day can be compared"
+  end
+
   private
 
   def compare

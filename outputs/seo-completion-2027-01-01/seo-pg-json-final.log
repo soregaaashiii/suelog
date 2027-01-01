@@ -1,0 +1,53 @@
+-- create_table(:search_console_imports)
+   -> 0.0082s
+-- create_table(:search_console_page_metrics)
+   -> 0.0018s
+-- add_index(:search_console_page_metrics, [:search_console_import_id, :period, :path], {unique: true, name: "index_search_console_metrics_on_import_period_path"})
+   -> 0.0003s
+-- create_table(:search_console_query_metrics)
+   -> 0.0012s
+-- add_index(:search_console_query_metrics, [:search_console_import_id, :period], {name: "idx_gsc_queries_report_period"})
+   -> 0.0002s
+-- add_column(:search_console_imports, :state, :string, {null: false, default: "completed"})
+   -> 0.0004s
+-- add_column(:search_console_imports, :source_kind, :string, {null: false, default: "csv"})
+   -> 0.0003s
+-- add_column(:search_console_query_metrics, :row_key, :string, {limit: 64})
+   -> 0.0001s
+-- add_index(:search_console_query_metrics, [:search_console_import_id, :period, :row_key], {unique: true, name: "idx_gsc_query_api_identity"})
+   -> 0.0003s
+-- create_table(:search_console_sync_runs)
+   -> 0.0023s
+-- add_index(:search_console_sync_runs, :sync_key, {unique: true})
+   -> 0.0002s
+-- add_index(:search_console_sync_runs, [:state, :next_attempt_at, :id], {name: "idx_gsc_sync_ready"})
+   -> 0.0003s
+-- create_table(:seo_page_settings)
+   -> 0.0008s
+-- add_index(:seo_page_settings, :path, {unique: true})
+   -> 0.0002s
+-- create_table(:seo_page_revisions)
+   -> 0.0012s
+-- add_index(:seo_page_revisions, [:seo_page_setting_id, :id])
+   -> 0.0002s
+-- add_column(:seo_page_settings, :publication_review, :json, {default: {}, null: false})
+   -> 0.0002s
+PostgreSQL verification passed: active/stale leases, no network-held DB connection, Unicode identity, 500-group cursors, exact totals, weighted positions and publication review JSON. No external API called.
+        0.81 real         0.56 user         0.19 sys
+           123043840  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               14135  page reclaims
+                  15  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                 279  messages sent
+                 265  messages received
+                   1  signals received
+                 354  voluntary context switches
+                 156  involuntary context switches
+          9381620663  instructions retired
+          2918839308  cycles elapsed
+           105514624  peak memory footprint

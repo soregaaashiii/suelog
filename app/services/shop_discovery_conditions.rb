@@ -2,7 +2,7 @@
 
 # Conservative classifiers shared by cached counts and current listing queries.
 class ShopDiscoveryConditions
-  COLUMNS = %i[name area genre genre_other address nearest_station private_room_type budget_range opening_hours_json opening_hours_text smoking_area smoking_type smoking_area_2 smoking_type_2 smoking_condition_schedules smoking_unverified].freeze
+  COLUMNS = %i[name area genre genre_other address nearest_station private_room_type all_you_can_drink_type budget_range opening_hours_json opening_hours_text smoking_area smoking_type smoking_area_2 smoking_type_2 smoking_condition_schedules smoking_unverified].freeze
   CHAINS = {
     "doutor" => { label: "ドトール", names: ["ドトールコーヒーショップ", "ドトール"] },
     "komeda" => { label: "コメダ珈琲店", names: ["コメダ珈琲店", "珈琲所コメダ珈琲店", "珈琲所 コメダ珈琲店"] },
@@ -37,6 +37,9 @@ class ShopDiscoveryConditions
       keys << "equipment/private-room"
       keys << "equipment/private-room-izakaya" if ShopGenreFilter.tokens(row[:genre], row[:genre_other]).include?("居酒屋")
     end
+    keys << "equipment/semi-private-room" if [2, "semi_private_room"].include?(row[:private_room_type])
+    keys << "equipment/all-you-can-drink" if [2, "has_all_you_can_drink"].include?(row[:all_you_can_drink_type])
+    keys << "hours/daytime" if daytime?(row)
     keys << "hours/late-night" if late_night?(row)
     keys << "budget/under-3000" if budget_upper(row[:budget_range])&.<=(3000)
     chain_slug = chain(row)
@@ -53,24 +56,30 @@ class ShopDiscoveryConditions
     match && match[1].to_i
   end
 
-  def self.late_night?(row)
+  def self.daytime?(row)
+    registered_windows(row).any? { |start, finish| [[660, 900], [2100, 2340]].any? { |a, b| start < b && finish > a } }
+  end
+
+  def self.registered_windows(row)
     schedule = row[:opening_hours_json].to_h
     schedule = OpeningHoursParser.parse_legacy_text(row[:opening_hours_text]) if schedule.empty?
-    schedule.values.any? do |day|
+    schedule.values.flat_map do |day|
       day = day.to_h.stringify_keys
-      next false if ActiveModel::Type::Boolean.new.cast(day["closed"])
-      pairs = if ActiveModel::Type::Boolean.new.cast(day["break_enabled"])
-        [[day["open"], day["break_start"]], [day["break_end"], day["close"]]]
-      else
-        [[day["open"], day["close"]]]
-      end
-      pairs.any? do |opening, closing|
-        start = minutes(opening)
-        finish = minutes(closing)
-        next false unless start && finish
+      next [] if ActiveModel::Type::Boolean.new.cast(day["closed"])
+      pairs = ActiveModel::Type::Boolean.new.cast(day["break_enabled"]) ?
+        [[day["open"], day["break_start"]], [day["break_end"], day["close"]]] : [[day["open"], day["close"]]]
+      pairs.filter_map do |opening, closing|
+        start, finish = minutes(opening), minutes(closing)
+        next unless start && finish
         finish += 1440 if finish <= start
-        [[0, 300], [1440, 1740]].any? { |a, b| start < b && finish > a }
+        [start, finish]
       end
+    end
+  end
+
+  def self.late_night?(row)
+    registered_windows(row).any? do |start, finish|
+      [[0, 300], [1440, 1740]].any? { |a, b| start < b && finish > a }
     end
   end
 

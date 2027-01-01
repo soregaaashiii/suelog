@@ -85,6 +85,30 @@ class SitemapsControllerTest < ActionDispatch::IntegrationTest
     assert document.xpath("//s:lastmod", namespaces).empty?
   end
 
+  test "large generated inventories split without changing existing first shard URLs" do
+    original = PublicSitemap::MAX_URLS
+    PublicSitemap.send(:remove_const, :MAX_URLS)
+    PublicSitemap.const_set(:MAX_URLS, 2)
+    get "/sitemap.xml"
+    assert_response :success
+    shard_urls = locations.select { |url| url.include?("/sitemaps/pages") }
+    assert_includes shard_urls, "https://suelog.jp/sitemaps/pages.xml"
+    assert_includes shard_urls, "https://suelog.jp/sitemaps/pages/1.xml"
+    all = shard_urls.flat_map do |url|
+      get URI(url).path
+      assert_response :success
+      assert_operator locations.size, :<=, 2
+      locations
+    end
+    assert_equal all.uniq, all
+    assert_includes all, "https://suelog.jp/articles"
+    get "/sitemaps/pages/999999.xml"
+    assert_response :not_found
+  ensure
+    PublicSitemap.send(:remove_const, :MAX_URLS)
+    PublicSitemap.const_set(:MAX_URLS, original)
+  end
+
   private
 
   def create_shop(**overrides)

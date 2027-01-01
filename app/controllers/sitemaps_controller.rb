@@ -10,11 +10,13 @@ class SitemapsController < ActionController::Base
   end
 
   def pages
-    render_sitemap PublicSitemap.new.pages
+    xml = PublicSitemap.new.pages(params[:bucket].to_i)
+    xml ? render_sitemap(xml) : head(:not_found)
   end
 
   def facets
-    render_sitemap PublicSitemap.new.facets
+    xml = PublicSitemap.new.facets(params[:bucket].to_i)
+    xml ? render_sitemap(xml) : head(:not_found)
   end
 
   def records

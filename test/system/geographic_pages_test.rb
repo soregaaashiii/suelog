@@ -15,7 +15,7 @@ class GeographicPagesTest < ApplicationSystemTestCase
 
   test "navigate hub region and station on desktop and mobile without horizontal overflow" do
     visit "/areas"
-    assert_selector "h1", text: "大阪の地域・駅から喫煙できる店を探す"
+    assert_selector "h1", text: "地域・駅から喫煙できる店を探す"
     page.save_screenshot(Rails.root.join("tmp/geography-hub.png"))
     click_link "吹田市"
     assert_selector "h1", text: "吹田市で喫煙できる店"
@@ -80,7 +80,10 @@ class GeographicPagesTest < ApplicationSystemTestCase
     assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390
     page.execute_script("document.querySelector('.geo-guide').scrollIntoView()")
     page.save_screenshot(Rails.root.join("tmp/geographic-guide-mobile.png"))
-    within(".geo-guide") { click_link "吹田市全体の席で喫煙可を見る（15件）" }
+    # The genre has the same seat-smoking set, so its compound destination
+    # canonicalizes to the genre and must not be offered as a separate link.
+    within(".geo-guide") { assert_no_selector "a[href='/areas/suita/smoking/seat-smoking']" }
+    find(".geo-context a[href='/areas/suita/smoking/seat-smoking']").click
     assert_selector "h1", text: "吹田市の席で喫煙可の店"
     assert_selector ".shop-card__titleLink", count: 15
     assert_selector ".geo-guide [data-smoking-condition='seat-smoking']", text: "この一覧内 15件"

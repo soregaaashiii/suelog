@@ -7,31 +7,41 @@ class SearchConsoleQueryOpportunities
 
   def call
     return [] unless @report
-    current = @report.query_metrics.period_current.pluck(:query, :path, :clicks, :impressions, :position)
-    previous = @report.query_metrics.period_previous.pluck(:query, :path, :clicks, :impressions, :position).group_by(&:first)
-    pages = @catalog.rows.index_by { |row| row[:path] }
-    current.group_by(&:first).map do |query, rows|
-      values = aggregate(rows)
-      paths = rows.map { |row| row[1] }.compact.uniq
-      candidate = SeoQueryIntent.new.candidate_path(query) if values[:impressions] >= 100
+    current_scope = @report.query_metrics.period_current
+    current = grouped(current_scope.order(Arel.sql("SUM(impressions) DESC"), :query).limit(100))
+    queries = current.map(&:first)
+    previous = grouped(@report.query_metrics.period_previous.where(query: queries)).to_h
+    path_counts = current_scope.where(query: queries).group(:query).distinct.count(:path)
+    urls = current_scope.where(query: queries).where.not(path: nil)
+      .select("query", "path", Arel.sql("ROW_NUMBER() OVER (PARTITION BY query ORDER BY impressions DESC, id) AS query_row"))
+    paths_by_query = SearchConsoleQueryMetric.unscoped.from("(#{urls.to_sql}) ranked_queries")
+      .where("query_row <= 6").pluck(Arel.sql("ranked_queries.query"), Arel.sql("ranked_queries.path")).group_by(&:first)
+    intent = SeoQueryIntent.new
+    candidates = current.to_h { |query, values| [query, values[:impressions] >= 100 ? intent.candidate_path(query) : nil] }
+    wanted = candidates.values.compact.to_set
+    pages = @catalog.generated_rows.select { |row| wanted.include?(row[:path]) }.index_by { |row| row[:path] }
+    current.map do |query, values|
+      paths = paths_by_query.fetch(query, []).map(&:last).uniq
+      path_count = path_counts.fetch(query, 0)
+      candidate = candidates[query]
       candidate_row = pages[candidate]
-      prior = previous[query] && aggregate(previous[query])
+      prior = previous[query]
       { query: query, **values, paths: paths,
-        page_comparison: paths.size > 1,
+        path_count: path_count, paths_truncated: path_count > paths.size, page_comparison: path_count > 1,
         candidate_path: candidate, candidate_state: (candidate_row ? candidate_row[:status] : (candidate && GeographicPageMetadata.definition(candidate) ? "not_found" : nil)),
         click_change: prior && values[:clicks] - prior[:clicks],
         position_change: prior && values[:position] && prior[:position] && values[:position] - prior[:position] }
-    end.sort_by { |row| [-row[:impressions], row[:query]] }.first(100)
+    end
   end
 
   private
 
-  def aggregate(rows)
-    clicks = rows.sum { |row| row[2] }
-    impressions = rows.sum { |row| row[3] }
-    positioned = rows.select { |row| row[4] && row[3].positive? }
-    weight = positioned.sum { |row| row[3] }
-    { clicks: clicks, impressions: impressions, ctr: impressions.positive? ? clicks.fdiv(impressions) * 100 : nil,
-      position: weight.positive? ? positioned.sum { |row| row[4] * row[3] } / weight : nil }
+  def grouped(scope)
+    scope.group(:query).pluck(:query, Arel.sql("SUM(clicks)"), Arel.sql("SUM(impressions)"),
+      Arel.sql("SUM(CASE WHEN position IS NOT NULL AND impressions > 0 THEN position * impressions ELSE 0 END)"),
+      Arel.sql("SUM(CASE WHEN position IS NOT NULL AND impressions > 0 THEN impressions ELSE 0 END)")).map do |query, clicks, impressions, weighted, weight|
+      [query, { clicks: clicks, impressions: impressions, ctr: impressions.positive? ? clicks.fdiv(impressions)*100 : nil,
+        position: weight.to_i.positive? ? BigDecimal(weighted.to_s)/weight : nil }]
+    end
   end
 end

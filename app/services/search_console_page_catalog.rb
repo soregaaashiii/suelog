@@ -14,6 +14,31 @@ class SearchConsolePageCatalog < SeoPageCatalog
     @analysis_rows ||= super + extra_rows(@report ? @report.page_metrics.distinct.pluck(:path) : [])
   end
 
+  def each_row
+    return enum_for(:each_row) unless block_given?
+    generated_rows.each { |row| yield row }
+    return unless @report
+    exact = MAIN_PAGES.keys + LegacySeoPages.new.definitions.map { |entry| entry[:path] }
+    scope = @report.page_metrics.where("path LIKE '/shops/%' OR path LIKE '/articles/%' OR path IN (?)", exact)
+    cursor = nil
+    loop do
+      batch = scope
+      batch = batch.where("path > ?", cursor) if cursor
+      paths = batch.distinct.order(:path).limit(500).pluck(:path)
+      break if paths.empty?
+      extra_rows(paths).each { |row| yield row }
+      cursor = paths.last
+      break if paths.size < 500
+    end
+  end
+
+  def counts
+    @counts ||= each_row.each_with_object(STATUSES.keys.to_h { |status| [status, 0] }.merge("total" => 0)) do |row, counts|
+      counts[row[:status]] += 1
+      counts["total"] += 1
+    end
+  end
+
   def eligible_paths(paths)
     known = rows.map { |row| row.fetch(:path) }.to_set
     known | extra_rows(paths).map { |row| row.fetch(:path) }.to_set

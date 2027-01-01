@@ -5,8 +5,13 @@ class SeoPageWorklist
     @report = report
   end
 
+  def streaming!
+    @streaming = true
+    self
+  end
+
   def apply(rows, status: nil, comparison: nil)
-    tasks = task_states(rows.map { |row| row.fetch(:path) }.to_set)
+    tasks = @streaming ? (@all_tasks ||= task_states(nil)) : task_states(rows.map { |row| row.fetch(:path) }.to_set)
     ready = ready_paths(rows)
     rows.filter_map do |row|
       task = tasks.fetch(row[:path], { status: "pending", handled_on: nil, updated_at: nil })
@@ -25,29 +30,37 @@ class SeoPageWorklist
     paths = rows.select { |r| r.dig(:performance, :current) && r.dig(:performance, :previous) }.map { |r| r[:path] }
     return [] if paths.empty?
     wanted = paths.to_set
+    if @streaming
+      @ready_candidates ||= revision_ready_paths(nil).to_set
+      return paths.select { |path| @ready_candidates.include?(path) }
+    end
+    revision_ready_paths(wanted)
+  end
+
+  def revision_ready_paths(wanted)
     latest = {}
     counts = Hash.new(0)
-    range = @report.previous_start.in_time_zone.beginning_of_day..@report.period_end.in_time_zone.end_of_day
+    range = @report.comparison_change_range
     revision_scope = SeoPageRevision.joins(:seo_page_setting)
     each_stored_batch(revision_scope, "seo_page_revisions", ["seo_page_revisions.id", "seo_page_settings.path", "seo_page_revisions.created_at"]) do |batch|
       batch.each do |_id, path, timestamp|
-        next unless wanted.include?(path)
+        next if wanted && !wanted.include?(path)
         latest[path] = timestamp # Ascending revision ID matches the prior MAX(id).
         counts[path] += 1 if range.cover?(timestamp)
       end
     end
     latest.filter_map do |path, timestamp|
-      day = timestamp.in_time_zone.to_date
+      day = @report.metric_date(timestamp)
       path if @report.previous_end < day && @report.period_start > day && counts[path] == 1
     end
   end
 
   def task_states(wanted)
-    return {} if wanted.empty?
+    return {} if wanted&.empty?
     result = {}
     each_stored_batch(SeoPageTask.all, "seo_page_tasks", %w[id path status handled_on updated_at]) do |batch|
       batch.each do |_id, path, state, date, updated|
-        result[path] = { status: state, handled_on: date, updated_at: updated } if wanted.include?(path)
+        result[path] = { status: state, handled_on: date, updated_at: updated } if wanted.nil? || wanted.include?(path)
       end
     end
     result

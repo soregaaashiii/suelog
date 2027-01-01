@@ -54,6 +54,15 @@ class SeoCompoundMasterTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", text: "新宿区で喫煙できるビストロ"
     assert_select ".result-hit-text", text: "12件ヒット"
+    Shop.where(id: ids).update_all(all_you_can_drink_type: 2, private_room_type: 2)
+    Rails.cache.clear
+    attribute = "/stations/station-#{station.id}/genre/genre-#{genre.id}/equipment/all-you-can-drink"
+    get attribute
+    assert_response :success
+    assert_select "h1", text: /新宿駅周辺.*ビストロ/
+    assert_select ".result-hit-text", text: "12件ヒット"
+    assert_select "meta[name='robots'][content='noindex,follow']"
+    assert_equal "near_parent", SeoPageCatalog.new.rows.find { |row| row[:path] == attribute }[:reason]
     get "/stations/station-#{station.id}"
     assert_response :success
     assert_select "h1", text: "新宿駅周辺で喫煙できる店"

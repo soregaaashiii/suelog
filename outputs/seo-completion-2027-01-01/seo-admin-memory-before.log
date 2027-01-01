@@ -1,0 +1,19 @@
+{"mode":"full","rows":50000,"total":50000,"selected":["/areas/example-10087","/areas/example-10184","/areas/example-10281","/areas/example-10378","/areas/example-10475","/areas/example-10572","/areas/example-1066","/areas/example-10669","/areas/example-10766","/areas/example-10863","/areas/example-10960","/areas/example-11057","/areas/example-11154","/areas/example-11251","/areas/example-11348","/areas/example-11445","/areas/example-11542","/areas/example-1163","/areas/example-11639","/areas/example-11736","/areas/example-11833","/areas/example-11930","/areas/example-12027","/areas/example-12124","/areas/example-12221","/areas/example-12318","/areas/example-12415","/areas/example-12512","/areas/example-1260","/areas/example-12609","/areas/example-12706","/areas/example-12803","/areas/example-12900","/areas/example-12997","/areas/example-13094","/areas/example-13191","/areas/example-13288","/areas/example-13385","/areas/example-13482","/areas/example-1357","/areas/example-13579","/areas/example-13676","/areas/example-13773","/areas/example-13870","/areas/example-13967","/areas/example-14064","/areas/example-14161","/areas/example-14258","/areas/example-14355","/areas/example-14452"],"seconds":0.334}
+        1.41 real         0.91 user         0.28 sys
+           222183424  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               19326  page reclaims
+                 827  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   1  signals received
+                2327  voluntary context switches
+                3271  involuntary context switches
+         12940059621  instructions retired
+          4175297808  cycles elapsed
+           198396032  peak memory footprint
