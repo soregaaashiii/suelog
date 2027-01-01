@@ -10,22 +10,39 @@ class SeoSnapshotSource
   DERIVED = %i[catalog_rows sitemap_index sitemap_pages sitemap_facets].freeze
   REUSABLE = [:geography, *DERIVED].freeze
   GEOGRAPHY_DEPENDENCIES = %i[area_master genre_master].freeze
-  DEPENDENCIES = %i[area_master genre_master geography geography_canonicals article_publication facet_decisions discovery discovery_decisions legacy article_references].freeze
+  DEPENDENCIES = %i[index_policy area_master genre_master geography geography_canonicals article_publication facet_decisions discovery discovery_decisions legacy article_references].freeze
   attr_reader :sections, :reused_sections
 
-  def initialize(previous: nil)
+  def initialize(previous: nil, checkpoint: nil)
     @sections, @reused_sections = {}, []
-    @previous = previous
+    @previous, @checkpoint = previous, checkpoint
   end
 
   def fetch(section)
     return @sections.fetch(section) if @sections.key?(section)
-    @sections[section] = if (section == :geography && reusable_geography?) || (DERIVED.include?(section) && reusable_inputs?)
+    if (section == :geography && reusable_geography?) || (DERIVED.include?(section) && reusable_inputs?)
       @reused_sections << section
-      @previous.fetch("sections").fetch(section)
-    else
-      yield
+      return @sections[section] = @previous.fetch("sections").fetch(section)
     end
+    signature = checkpoint_signature(section) if @checkpoint && REUSABLE.include?(section)
+    resumed = @checkpoint.read(section, signature) if signature
+    if resumed
+      @reused_sections << section
+      Rails.logger.info("[SeoSnapshotCheckpoint] resumed section=#{section}")
+      return @sections[section] = resumed
+    end
+    value = yield
+    @checkpoint.write(section, signature, value) if signature
+    @sections[section] = value
+  end
+
+  def checkpoint_signature(section)
+    dependencies = section == :geography ? GEOGRAPHY_DEPENDENCIES : DEPENDENCIES
+    return unless dependencies.all? { |key| @sections.key?(key) }
+    sink = DigestWriter.new
+    Marshal.dump([@checkpoint.implementation_signature, source_rows_digest, section,
+      dependencies.map { |key| [key, @sections.fetch(key)] }], sink)
+    sink.hexdigest
   end
 
   def source_rows_digest
@@ -72,7 +89,8 @@ class SeoSnapshotSource
   def public_rows
     @public_rows ||= begin
       columns = ([:id, :approved, :on_hold, :keyword_station_text] + ShopDiscoveryConditions::COLUMNS).uniq
-      rows = []
+      rows = SeoSourceRows.new
+      @approved_row_count = 0
       cursor = nil
       loop do
         # Read the cursor from narrow public IDs, avoiding the broad OR scan
@@ -80,19 +98,30 @@ class SeoSnapshotSource
         # payload query as before; no rows are cached or inferred here.
         ids = PublicShopIdQuery.batch_ids(after: cursor, limit: BATCH_SIZE)
         break if ids.empty?
-        Shop.public_listing.where(id: ids).reorder(nil).pluck(*columns).each do |values|
+        Shop.public_listing.where(id: ids).reorder(:id).pluck(*columns).each do |values|
           row = columns.zip(values).to_h
           row[:seo_genre_tokens] = ShopGenreFilter.tokens(row[:genre], row[:genre_other])
           rows << row
+          @approved_row_count += 1 if row[:approved] && !row[:on_hold]
         end
         cursor = ids.last
         break if ids.size < BATCH_SIZE
       end
-      rows
+      rows.seal
+    rescue Exception
+      rows&.close
+      raise
     end
   end
 
-  def approved_rows = @approved_rows ||= public_rows.select { |row| row[:approved] && !row[:on_hold] }
+  def approved_rows
+    rows = public_rows
+    @approved_rows ||= SeoSourceRows::View.new(rows, size: @approved_row_count, filter: ->(row) { row[:approved] && !row[:on_hold] })
+  end
+
+  def close
+    @public_rows.close if @public_rows.respond_to?(:close)
+  end
 
   def memberships(model, node_column, closure_model, node_ids)
     return {} if node_ids.empty?
@@ -102,12 +131,16 @@ class SeoSnapshotSource
         ancestors[descendant] << ancestor
       end
     end
-    result = Hash.new { |hash, key| hash[key] = Set.new }
-    approved_rows.map { |row| row.fetch(:id) }.each_slice(BATCH_SIZE) do |ids|
+    result = Hash.new { |hash, key| hash[key] = SeoIdSet.new }
+    approved_rows.lazy.map { |row| row.fetch(:id) }.each_slice(BATCH_SIZE) do |ids|
+      # A shop can reach an ancestor through several reviewed descendants.
+      # Deduplicate just this bounded batch, not every shop/node pair globally.
+      targets = Hash.new { |hash, id| hash[id] = Set.new }
       model.where(shop_id: ids).pluck(node_column, :shop_id).each do |descendant, shop|
-        ancestors.fetch(descendant, []).each { |ancestor| result[ancestor] << shop }
+        ancestors.fetch(descendant, []).each { |ancestor| targets[shop] << ancestor }
       end
+      ids.sort.each { |id| targets.fetch(id, []).each { |ancestor| result[ancestor] << id } }
     end
-    result.transform_values { |ids| ids.to_a.sort }
+    result.transform_values(&:seal)
   end
 end

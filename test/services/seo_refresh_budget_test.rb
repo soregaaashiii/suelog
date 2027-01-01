@@ -1,6 +1,22 @@
 require "test_helper"
 
 class SeoRefreshBudgetTest < ActiveSupport::TestCase
+  test "aggregate schedulers skip busy work without blocking foreground threads" do
+    entered, release = Queue.new, Queue.new
+    worker = Thread.new { SeoRefreshBudget.exclusive { entered << true; release.pop } }
+    Timeout.timeout(2) { entered.pop }
+    assert_equal :busy, SeoRefreshBudget.exclusive { flunk "must not run concurrently" }
+    assert_equal :request, Thread.new { :request }.value
+    release << true
+    worker.value
+    assert_equal :available, SeoRefreshBudget.exclusive { :available }
+    assert_raises(RuntimeError) { SeoRefreshBudget.exclusive { raise "failure" } }
+    assert_equal :recovered, SeoRefreshBudget.exclusive { :recovered }
+  ensure
+    release << true if release
+    worker&.join(2)
+  end
+
   test "CPU checkpoints yield only after a slice and never block idle or other request threads" do
     elapsed, pauses = 0.0, []
     active = true

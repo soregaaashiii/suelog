@@ -638,6 +638,7 @@ end
     effective = SeoPageSetting.find_by(path: request.path)&.effective(generated) || generated
     @page_title, @page_description = effective.values_at(:title, :description)
     decision = legacy.decision(legacy_entry)
+    @seo_publication_ids = legacy.snapshot.fetch(legacy_entry[:path])
     @seo_noindex ||= !decision[:published]
     @canonical_url = request.base_url + decision[:canonical]
   end
@@ -649,7 +650,7 @@ end
   total_pages = (@shops_count.to_f / @per).ceil
   raise ActionController::RoutingError, "Not Found" if requested_page > [total_pages, 1].max
   if @is_area_page
-    @seo_noindex ||= @shops_count < GeographicDirectory::MIN_SHOPS
+    @seo_noindex ||= !SeoIndexPolicy.new.eligible?(request.path, count: @shops_count, ids: @seo_publication_ids || [])
     meaningful_query = request.query_parameters.except(*PublicSeoHelper::SEO_TRACKING_PARAMS).values.any?(&:present?)
     raise ActionController::RoutingError, "Not Found" if @shops_count.zero? && !meaningful_query
   end

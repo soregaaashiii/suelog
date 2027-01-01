@@ -1,0 +1,20 @@
+<details class="admin-seo__searchConsole">
+  <summary>GSC APIの自動取得・進捗</summary>
+  <p>自動取得：<%= @api_enabled ? "有効" : "無効" %>。<% if @api_missing.any? %>不足設定：<%= @api_missing.join("、") %>。<% else %>設定あり（実際の権限は取得結果で確認）。<% end %></p>
+  <p>PT日付で3日前までの確定データを、日別・1,000行ずつ取得します。56日が揃うと直近28日と前28日を比較できます。途中の結果は分析一覧に公開しません。APIは匿名化や上限により全行を返さないため、「実績なし」を需要なしとは判断しません。</p>
+  <p>429・一時障害は待機して有限回再試行します。認証・権限エラー時は設定を修正してから再開してください。ここを開くだけでAPIへのアクセスは発生しません。</p>
+  <%= button_to "直近56日の取得を予約", admin_enqueue_seo_api_path, method: :post, disabled: !@api_enabled || @api_missing.any? %>
+  <% if @api_runs.any? %>
+    <div class="admin-seo__tableWrap"><table class="admin-seo__table">
+      <thead><tr><th>PT日付</th><th>種類</th><th>状態</th><th>処理位置</th><th>再試行</th><th>操作</th><th>実績</th></tr></thead>
+      <tbody><% @api_runs.each do |run| %><tr>
+        <td><%= run.data_date %></td><td><%= run.kind == "rollup" ? "28日比較" : "日別取得" %></td>
+        <td><%= {"pending"=>"待機", "running"=>"実行中", "retry_wait"=>"再試行待ち", "blocked"=>"設定確認が必要", "failed"=>"停止", "completed"=>"完了"}.fetch(run.state,run.state) %><% if run.error_code %>（<%= run.error_code %>）<% end %></td>
+        <td><%= run.phase %> / <%= run.next_row %>行</td><td><%= run.attempts %> / 5</td>
+        <td><% if %w[failed blocked retry_wait].include?(run.state) %><%= button_to "続きから再開", admin_resume_seo_api_path(run), method: :post %><% end %>
+          <% if run.state == "completed" %><%= button_to "再取得（旧結果を保持）", admin_resume_seo_api_path(run, refetch: "1"), method: :post %><% end %></td>
+        <% if run.state == "completed" && run.search_console_import_id %><td><%= link_to "取得済み実績", admin_seo_pages_path(import_id: run.search_console_import_id) %></td><% else %><td>—</td><% end %>
+      </tr><% end %></tbody>
+    </table></div>
+  <% else %><p>取得履歴はまだありません。</p><% end %>
+</details>

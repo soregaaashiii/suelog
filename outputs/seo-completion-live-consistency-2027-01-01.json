@@ -1,0 +1,24 @@
+{
+  "measured_at_utc": "2027-01-01T08:02:56Z",
+  "snapshot_timestamps": [
+    "2027-01-01T07:58:14Z",
+    "2027-01-01T07:58:14Z",
+    "2027-01-01T07:58:14Z"
+  ],
+  "same_snapshot": true,
+  "admin_seconds": 0.813,
+  "summary": {
+    "候補全体": 40967,
+    "index対象": 4605,
+    "noindex": 35647,
+    "404対象": 715
+  },
+  "pages_urls": 693,
+  "facet_urls": 3983,
+  "legacy_published": 65,
+  "static_urls": 6,
+  "catalog_sitemap_urls": 4605,
+  "index_count_matches_catalog_sitemaps": true,
+  "cross_file_duplicates": 0,
+  "writes": false
+}

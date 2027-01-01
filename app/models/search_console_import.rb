@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class SearchConsoleImport < ApplicationRecord
+  scope :completed, -> { where(state: "completed") }
+  scope :visible_reports, -> { completed.where.not(source_kind: "api_daily") }
   has_many :query_metrics, class_name: "SearchConsoleQueryMetric", dependent: :delete_all
   has_many :page_metrics, class_name: "SearchConsolePageMetric", dependent: :delete_all
   validates :period_start, :period_end, :current_filename, :search_context, presence: true
@@ -13,6 +15,13 @@ class SearchConsoleImport < ApplicationRecord
   def previous_label
     comparison? ? "#{previous_start}〜#{previous_end}" : nil
   end
+
+  # Search Analytics days use Pacific time. CSV retains its existing display
+  # timezone; API comparisons must not attribute a Japanese midnight edit to
+  # the wrong day in the previous measurement period.
+  def metric_timezone = source_kind.to_s.start_with?("api_") ? "America/Los_Angeles" : Time.zone
+  def metric_date(timestamp) = timestamp.in_time_zone(metric_timezone).to_date
+  def comparison_change_range = previous_start.in_time_zone(metric_timezone).beginning_of_day..period_end.in_time_zone(metric_timezone).end_of_day
 
   private
 

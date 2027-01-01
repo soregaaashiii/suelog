@@ -155,10 +155,11 @@ class GeographicFacets
     result.fetch(path(entry, facet), { canonical: path(entry, facet) }).fetch(:canonical)
   end
 
-  def fingerprint(ids) = Digest::SHA256.hexdigest(ids.sort.join(","))
+  def fingerprint(ids) = SeoIdSet.fingerprint(ids)
 
   def decisions
     @decisions ||= SeoSnapshot.fetch(:facet_decisions) do
+      policy = SeoIndexPolicy.new
       seen = {}
       parents.each { |entry| seen[fingerprint(@directory.stats(entry).fetch("ids"))] ||= @directory.path(entry) }
       result = {}
@@ -173,8 +174,8 @@ class GeographicFacets
           data = stats(entry, facet)
           count = data.fetch("count")
           canonical = candidate_path
-          published = count >= GeographicDirectory::MIN_SHOPS
-          reason = published ? "eligible" : (count.zero? ? "no_shops" : "insufficient_shops")
+          published = policy.eligible?(candidate_path, count: count, ids: data.fetch("ids"))
+          reason = policy.reason(candidate_path, count: count, ids: data.fetch("ids"))
           if published && (parent_count - count < MIN_DIFFERENCE || count.fdiv(parent_count) > MAX_PARENT_SHARE)
             published = false
             canonical = parent_path

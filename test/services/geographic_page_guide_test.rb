@@ -38,12 +38,30 @@ class GeographicPageGuideTest < ActiveSupport::TestCase
     Shop.where("name LIKE ?", "淀屋橋駅%").update_all(address: "大阪府大阪市中央区北浜1-1")
     Rails.cache.clear
     guide = build_guide("station", "temma", "genre", "izakaya")
-    assert_equal ["/stations/ogimachi/genre/izakaya", "/stations/tenjinbashisuji-6chome"], guide.other_stations.map { |r| r[:path] }
-    assert_equal [10, 10], guide.other_stations.map { |r| r[:count] }
+    assert_equal ["/stations/ogimachi/genre/izakaya"], guide.other_stations.map { |r| r[:path] }
+    assert_equal [10], guide.other_stations.map { |r| r[:count] }
     assert guide.other_stations.none? { |r| r[:path].include?("esaka") || r[:path].include?("osaka-temmangu") }
     base = build_guide("station", "temma")
     assert_match(/天満駅が登録された最寄駅/, base.overview)
     assert base.other_stations.all? { |r| !r[:path].include?("/genre/") }
+  end
+
+  test "reviewed nationwide municipalities link stations without name based cross city matches" do
+    city = AreaNode.create!(key: "guide-city", name: "新宿区", kind: "municipality")
+    other = AreaNode.create!(key: "guide-other", name: "別の市", kind: "municipality")
+    stations = [city, city, other].each_with_index.map do |parent, i|
+      station = AreaNode.create!(key: "guide-station-#{i}", name: "同名駅", kind: "station")
+      AreaClosure.create!(ancestor_id: station.id, descendant_id: station.id)
+      AreaClosure.create!(ancestor_id: parent.id, descendant_id: station.id)
+      add_station("全国#{i}駅", 15, 10)
+      Shop.where("name LIKE ?", "全国#{i}駅%").pluck(:id).each do |id|
+        ShopAreaMembership.create!(shop_id: id, area_node_id: station.id, source: "manual")
+      end
+      station
+    end
+    Rails.cache.clear
+    guide = build_guide("station", "station-#{stations.first.id}", "genre", "izakaya")
+    assert_equal ["/stations/station-#{stations[1].id}/genre/izakaya"], guide.other_stations.map { |link| link[:path] }
   end
 
   test "guide uses the existing cached snapshot with no additional database queries" do

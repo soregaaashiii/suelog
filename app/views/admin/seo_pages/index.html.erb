@@ -4,6 +4,7 @@
   <p class="admin-seo__note">「index対象」はサイト側の設定であり、Googleへのインデックス登録状況ではありません。全候補の件数は専用SEO候補と選択したCSV内の公開URLの合計です。追加の検索条件・並べ替え・ページ送りがない基本URLを表示しています。店舗詳細・記事・従来ページは、選択したCSVに含まれる公開URLを追加表示します。</p>
 
   <%= render "search_console" %>
+  <%= render "search_console_api" %>
   <%= render "query_opportunities" if @report %>
 
   <% if @report %>
@@ -32,8 +33,8 @@
   <details class="admin-seo__criteria">
     <summary>掲載基準と判定の意味</summary>
     <ul>
-      <li>地域・駅は<%= GeographicDirectory::MIN_SHOPS %>店舗以上でindex対象です。</li>
-      <li>条件別は<%= GeographicDirectory::MIN_SHOPS %>店舗以上に加え、親ページとの差が<%= GeographicFacets::MIN_DIFFERENCE %>店舗以上、親の<%= (GeographicFacets::MAX_PARENT_SHARE * 100).to_i %>%以下の店舗数であることが必要です。同じ店舗集合の候補は1つのURLに統合します。</li>
+      <li>地域・駅は原則<%= GeographicDirectory::MIN_SHOPS %>店舗以上でindex対象です。少数店舗の例外には需要・検索意図の明示審査と登録情報の確認基準が必要です。</li>
+      <li>条件別は店舗数の基準に加え、親ページとの差が<%= GeographicFacets::MIN_DIFFERENCE %>店舗以上、親の<%= (GeographicFacets::MAX_PARENT_SHARE * 100).to_i %>%以下の店舗数であることが必要です。同じ店舗集合の候補は1つのURLに統合します。</li>
       <li>index対象だけを内部リンク・サイトマップに掲載します。1件以上で基準未達ならnoindex、0件なら404対象です。404対象のcanonicalはありません。</li>
       <li>喫煙条件別は未確認の喫煙情報を除外します。曜日・時間・席などの制限は各店舗で確認できます。</li>
       <li>サイトマップ・HTTPキャッシュと重なると、掲載対象の変更は最大約15分で反映されます。</li>
@@ -80,7 +81,7 @@
                 <div class="admin-seo__metadata">
                   <%= link_to "SEO設定を編集", admin_edit_seo_page_path(page_path: row.fetch(:path), filters: @editor_filters) %>
                   <% setting = @page_settings[row.fetch(:path)] %>
-                  <small><%= setting && setting[:customized] ? "個別設定あり" : "自動生成" %><% if setting %><br>設定変更：<%= setting[:updated_at].strftime("%Y/%m/%d %H:%M:%S") %><% end %></small>
+                  <small><%= setting && setting[:customized] ? "個別設定あり" : "自動生成" %><% if setting && setting[:publication_review] %><br>掲載審査あり<% end %><% if setting %><br>設定変更：<%= setting[:updated_at].strftime("%Y/%m/%d %H:%M:%S") %><% end %></small>
                 </div>
                 <% else %>
                   <% if (edit_path = seo_record_edit_path(row)) %><div><%= link_to "元の管理画面で編集", edit_path %></div><% end %>

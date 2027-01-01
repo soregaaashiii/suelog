@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2027_01_01_010000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_01_020100) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -642,6 +642,8 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_01_010000) do
     t.string "previous_filename"
     t.date "previous_start"
     t.text "search_context", null: false
+    t.string "source_kind", default: "csv", null: false
+    t.string "state", default: "completed", null: false
     t.json "statistics", default: {}, null: false
     t.datetime "updated_at", null: false
   end
@@ -667,10 +669,39 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_01_010000) do
     t.integer "period", null: false
     t.decimal "position", precision: 12, scale: 4
     t.string "query", limit: 2000, null: false
+    t.string "row_key", limit: 64
     t.integer "search_console_import_id", null: false
     t.datetime "updated_at", null: false
+    t.index ["search_console_import_id", "period", "row_key"], name: "idx_gsc_query_api_identity", unique: true
     t.index ["search_console_import_id", "period"], name: "idx_gsc_queries_report_period"
     t.index ["search_console_import_id"], name: "index_search_console_query_metrics_on_search_console_import_id"
+  end
+
+  create_table "search_console_sync_runs", force: :cascade do |t|
+    t.integer "attempts", default: 0, null: false
+    t.json "configuration", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.string "cursor", limit: 512
+    t.date "data_date", null: false
+    t.string "error_code"
+    t.datetime "finished_at"
+    t.string "kind", default: "daily", null: false
+    t.string "lease_token"
+    t.datetime "lease_until"
+    t.datetime "next_attempt_at"
+    t.integer "next_row", default: 0, null: false
+    t.string "phase", default: "pages", null: false
+    t.string "property", null: false
+    t.integer "search_console_import_id"
+    t.string "search_type", default: "web", null: false
+    t.datetime "started_at"
+    t.string "state", default: "pending", null: false
+    t.json "statistics", default: {}, null: false
+    t.string "sync_key", limit: 64, null: false
+    t.datetime "updated_at", null: false
+    t.index ["search_console_import_id"], name: "index_search_console_sync_runs_on_search_console_import_id"
+    t.index ["state", "next_attempt_at", "id"], name: "idx_gsc_sync_ready"
+    t.index ["sync_key"], name: "index_search_console_sync_runs_on_sync_key", unique: true
   end
 
   create_table "seo_page_revisions", force: :cascade do |t|
@@ -689,6 +720,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_01_010000) do
     t.text "description"
     t.integer "lock_version", default: 0, null: false
     t.string "path", limit: 512, null: false
+    t.json "publication_review", default: {}, null: false
     t.string "title", limit: 200
     t.datetime "updated_at", null: false
     t.index ["path"], name: "index_seo_page_settings_on_path", unique: true
@@ -966,6 +998,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_01_010000) do
   add_foreign_key "reviews", "shops"
   add_foreign_key "search_console_page_metrics", "search_console_imports"
   add_foreign_key "search_console_query_metrics", "search_console_imports"
+  add_foreign_key "search_console_sync_runs", "search_console_imports"
   add_foreign_key "seo_page_revisions", "seo_page_settings"
   add_foreign_key "shop_area_memberships", "area_nodes"
   add_foreign_key "shop_area_memberships", "shops"

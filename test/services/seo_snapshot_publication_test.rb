@@ -75,7 +75,7 @@ class SeoSnapshotPublicationTest < ActiveSupport::TestCase
   test "publication streams the same Marshal bytes and deeply freezes new shallow frozen containers" do
     data = generation(2)
     child = "mutable child".dup
-    data.fetch("sections")[:catalog_rows] = [child].freeze
+    data.fetch("sections")[:catalog_rows] = [{ label: child }].freeze
     expected = Marshal.dump(data)
     original = Marshal.method(:dump)
     test_case = self
@@ -86,7 +86,7 @@ class SeoSnapshotPublicationTest < ActiveSupport::TestCase
     assert_equal expected, Zlib::GzipReader.open(SeoSnapshot.path, &:read).b
     assert child.frozen?
     SeoSnapshot.clear_memory!
-    SeoSnapshot.pinned { assert_equal ["mutable child"], SeoSnapshot.read.fetch("sections").fetch(:catalog_rows) }
+    SeoSnapshot.pinned { assert_equal [{ label: "mutable child" }], SeoSnapshot.read.fetch("sections").fetch(:catalog_rows) }
   end
 
   test "cooperative writer preserves bytes and return values while bounding checkpoint frequency" do
@@ -110,6 +110,21 @@ class SeoSnapshotPublicationTest < ActiveSupport::TestCase
     Thread.current[:seo_refresh_budget] = nil
   end
 
+  test "invalid completed sections cannot replace the last normal generation" do
+    first = generation(1)
+    SeoSnapshot.publish(first)
+    [nil, { "region" => {} }, { "region" => { "broken" => { "count" => 2, "ids" => [1], "facets" => {} } }, "station" => {} }].each do |invalid|
+      broken = generation(2)
+      broken["sections"][:geography] = invalid
+      assert_raises(SeoSnapshot::Unavailable) { SeoSnapshot.publish(broken) }
+    end
+    broken = generation(2)
+    broken["sections"][:sitemap_pages] = ["<urlset>truncated"]
+    assert_raises(SeoSnapshot::Unavailable) { SeoSnapshot.publish(broken) }
+    SeoSnapshot.clear_memory!
+    SeoSnapshot.pinned { assert_equal 1, SeoSnapshot.read.fetch("source_shop_count") }
+  end
+
   private
 
   def replace_method(target, name, replacement)
@@ -124,7 +139,11 @@ class SeoSnapshotPublicationTest < ActiveSupport::TestCase
 
   def generation(count)
     { "version" => SeoSnapshot::VERSION, "source_started_at" => Time.current.utc,
-      "built_at" => Time.current.utc, "source_shop_count" => count,
-      "sections" => SeoSnapshot::REQUIRED_SECTIONS.to_h { |section| [section, {}] } }
+      "built_at" => Time.current.utc, "source_shop_count" => count, "source_rows_digest" => "a" * 64,
+      "sections" => SeoSnapshot::REQUIRED_SECTIONS.to_h { |section| [section, {}] }.merge(
+        area_master: [], catalog_rows: [], geography: { "region" => {}, "station" => {} },
+        index_policy: { "verified_ids" => [], "reviews" => {} },
+        sitemap_index: %(<sitemapindex xmlns="#{PublicSitemap::NAMESPACE}"/>),
+        sitemap_pages: [ %(<urlset xmlns="#{PublicSitemap::NAMESPACE}"/>) ], sitemap_facets: []) }
   end
 end

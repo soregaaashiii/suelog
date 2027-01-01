@@ -11,7 +11,7 @@ module SeoSnapshotScheduler
         begin
           Rails.application.executor.wrap do
             SeoSnapshot.pinned do
-              SeoRefreshBudget.run { SeoSnapshot.refresh! } if SeoSnapshot.due?
+              SeoRefreshBudget.exclusive { SeoRefreshBudget.run { SeoSnapshot.refresh! } } if SeoSnapshot.due?
             end
           end
         rescue StandardError => e

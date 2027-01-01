@@ -20,7 +20,7 @@ class LegacySeoPages
 
   def snapshot
     @snapshot ||= SeoSnapshot.fetch(:legacy) do
-      result = definitions.to_h { |entry| [entry[:path], []] }
+      result = definitions.to_h { |entry| [entry[:path], SeoIdSet.new] }
       groups = definitions.group_by { |entry| entry[:market] }
       SeoSnapshot.builder.public_rows.each do |row|
         location = [row[:area], row[:address], row[:nearest_station]].map(&:to_s)
@@ -39,15 +39,16 @@ class LegacySeoPages
           end
         end
       end
-      result
+      result.transform_values(&:seal)
     end
   end
 
   def decision(entry)
     count = snapshot.fetch(entry[:path]).size
     canonical = entry[:path]
-    published = count >= GeographicDirectory::MIN_SHOPS
-    reason = count.zero? ? "no_shops" : (published ? "eligible" : "insufficient_shops")
+    @index_policy ||= SeoIndexPolicy.new
+    published = @index_policy.eligible?(entry[:path], count: count, ids: snapshot.fetch(entry[:path]))
+    reason = @index_policy.reason(entry[:path], count: count, ids: snapshot.fetch(entry[:path]))
     if published && %w[genre smoking].include?(entry[:type])
       parent = snapshot.fetch("/#{entry[:market]}").size
       if parent - count < GeographicFacets::MIN_DIFFERENCE || count.fdiv(parent) > GeographicFacets::MAX_PARENT_SHARE

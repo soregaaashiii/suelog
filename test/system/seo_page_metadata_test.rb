@@ -143,10 +143,32 @@ class SeoPageMetadataTest < ApplicationSystemTestCase
     assert_selector ".admin-seo__task", text: "経過観察"
     select "経過観察", from: "対応状況"
     click_button "絞り込む"
+    assert_current_path(/task_status=observing/)
+    assert_no_selector "html[aria-busy='true']"
     assert_selector "tr[data-seo-path]", count: 1
     select "対応済み", from: "対応状況"
     click_button "絞り込む"
+    assert_current_path(/task_status=completed/)
+    assert_no_selector "html[aria-busy='true']"
     assert_text "この条件に該当するページはありません。"
+  end
+
+  test "explicit small page review can be saved and inspected on mobile" do
+    authenticate_at(admin_edit_seo_page_path(page_path: "/areas/suita"))
+    fill_in "審査後の最低店舗数（空欄は標準10店舗）", with: "5"
+    fill_in "検索需要の根拠（10〜500文字）", with: "登録地域への具体的な検索需要を確認した"
+    fill_in "検索意図と掲載価値の根拠（10〜500文字）", with: "確認済みの店舗情報を比較する需要に対応する"
+    check "このページに限り、根拠を確認して掲載審査を承認する"
+    click_button "保存して反映"
+    assert_text "SEO設定を保存しました。"
+    assert_equal "5", SeoPageSetting.find_by!(path: "/areas/suita").publication_review["minimum_shops"]
+    assert_selector ".seo-editor__history", text: "掲載審査"
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: true)
+    assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390
+    page.execute_script("document.querySelector('.seo-editor fieldset').scrollIntoView()")
+    page.save_screenshot(Rails.root.join("tmp/seo-publication-review-mobile.png"))
+  ensure
+    page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
 
   private

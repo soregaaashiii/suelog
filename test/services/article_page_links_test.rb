@@ -98,6 +98,20 @@ class ArticlePageLinksTest < ActiveSupport::TestCase
     end
   end
 
+  test "nationwide reviewed membership links articles to master pages without address inference" do
+    ids = Shop.approved.pluck(:id)
+    city = AreaNode.create!(key: "article-city", name: "東京都の登録地域", kind: "municipality")
+    AreaClosure.create!(ancestor_id: city.id, descendant_id: city.id)
+    ids.each { |id| ShopAreaMembership.create!(shop_id: id, area_node_id: city.id, source: "manual") }
+    Shop.where(id: ids).update_all(address: "東京都新宿区", nearest_station: "未登録の駅")
+    visible = article("nationwide-reference", "[shop id=#{@shop.id}]")
+    Rails.cache.clear
+    path = "/areas/municipality-#{city.id}"
+    assert_includes ArticlePageLinks.new.for_article(visible).map { |link| link[:path] }, path
+    explicit = article("attribute-reference", "<a href='/stations/esaka/genre/izakaya/equipment/private-room'>条件一覧</a>")
+    assert_includes ArticlePageLinks.new.send(:extract, explicit.body.to_s)[:pages], "/stations/esaka/genre/izakaya/equipment/private-room"
+  end
+
   private
 
   def article(slug, body, **attrs)

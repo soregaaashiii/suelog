@@ -15,8 +15,8 @@ class SearchConsolePerformance
     "ctr_asc" => "CTRが低い順", "position_asc" => "掲載順位が高い順", "click_change_asc" => "クリック減少が大きい順"
   }.freeze
 
-  def initialize(report)
-    @report = report
+  def initialize(report, paths: nil)
+    @report, @paths = report, paths
   end
 
   def apply(rows, filter: nil, sort: nil)
@@ -39,22 +39,24 @@ class SearchConsolePerformance
     end
     return annotated unless SORTS.key?(sort)
 
-    annotated.sort_by do |row|
-      data = row[:performance]
-      if sort == "priority"
-        click_change = data[:deltas]&.fetch(:clicks) || 0
-        next [data[:priority][:rank], [click_change, 0].min, -(data[:current]&.fetch(:impressions) || 0), row[:path]]
-      end
-      value = case sort
-      when "position_change_desc" then data[:deltas] && data[:deltas][:position] && -data[:deltas][:position]
-      when "clicks_desc" then data[:current] && -data[:current][:clicks]
-      when "impressions_desc" then data[:current] && -data[:current][:impressions]
-      when "ctr_asc" then data[:current] && data[:current][:ctr]
-      when "position_asc" then data[:current] && data[:current][:position]
-      when "click_change_asc" then data[:deltas] && data[:deltas][:clicks]
-      end
-      [value.nil? ? 1 : 0, value || 0, row[:path]]
+    annotated.sort_by { |row| sort_key(row, sort) }
+  end
+
+  def sort_key(row, sort)
+    data = row[:performance]
+    if sort == "priority"
+      click_change = data[:deltas]&.fetch(:clicks) || 0
+      return [data[:priority][:rank], [click_change, 0].min, -(data[:current]&.fetch(:impressions) || 0), row[:path]]
     end
+    value = case sort
+    when "position_change_desc" then data[:deltas] && data[:deltas][:position] && -data[:deltas][:position]
+    when "clicks_desc" then data[:current] && -data[:current][:clicks]
+    when "impressions_desc" then data[:current] && -data[:current][:impressions]
+    when "ctr_asc" then data[:current] && data[:current][:ctr]
+    when "position_asc" then data[:current] && data[:current][:position]
+    when "click_change_asc" then data[:deltas] && data[:deltas][:clicks]
+    end
+    [value.nil? ? 1 : 0, value || 0, row[:path]]
   end
 
   private
@@ -63,7 +65,9 @@ class SearchConsolePerformance
     @metrics ||= begin
       result = {}
       if @report
-        @report.page_metrics.pluck(:path, :period, :clicks, :impressions, :position).each do |path, period, clicks, impressions, position|
+        scope = @report.page_metrics
+        scope = scope.where(path: @paths) if @paths
+        scope.pluck(:path, :period, :clicks, :impressions, :position).each do |path, period, clicks, impressions, position|
           (result[path] ||= {})[period] = { clicks: clicks, impressions: impressions,
             ctr: impressions.positive? ? BigDecimal(clicks.to_s) * 100 / impressions : nil,
             position: position }

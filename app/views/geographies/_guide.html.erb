@@ -2,7 +2,7 @@
   <h2 id="geo-guide-title"><%= guide.context %>で<%= "#{@geographic_facet.fetch('label')}の" if @geographic_facet %>お店を選ぶには</h2>
   <p><%= guide.overview %></p>
   <h3>この一覧の喫煙条件を見比べる</h3>
-  <p class="geo-note">このページに掲載する店舗の登録条件の内訳です。未確認の喫煙情報は集計対象外です。条件が複数ある店舗は重複して数えます。件数だけで喫煙の可否を判断せず、各店舗の詳細をご確認ください。</p>
+  <p class="geo-note">このページに掲載する店舗の登録条件の内訳です。席・喫煙所・加熱式限定の件数は利用者確認済みの登録情報を対象とし、紙タバコ対応の件数には公開情報に基づく登録も含みます。条件が複数ある店舗は重複して数えます。件数だけで喫煙の可否を判断せず、各店舗の詳細をご確認ください。</p>
   <div class="geo-guide__conditions">
     <% guide.conditions.each do |condition| %>
       <article class="geo-guide__condition" data-smoking-condition="<%= condition[:slug] %>">

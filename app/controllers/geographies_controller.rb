@@ -53,8 +53,9 @@ class GeographiesController < HomeController
     @canonical_url = "https://suelog.jp#{@facet_decision ? @facet_decision.fetch(:canonical) : @directory.canonical_path(@geographic_page)}"
     @forced_area_label = label
     track_page_view
+    @seo_publication_ids = @geographic_stats.fetch("ids")
     build_listing!
-    @seo_noindex ||= @shops_count < GeographicDirectory::MIN_SHOPS
+    @seo_noindex ||= !SeoIndexPolicy.new.eligible?(@search_form_url, count: @shops_count, ids: @seo_publication_ids)
     if !@seo_noindex && request.query_parameters.empty?
       @geographic_articles = ArticlePageLinks.new(@directory).for_page(@geographic_page, facet: @geographic_facet)
       @geographic_guide = GeographicPageGuide.new(directory: @directory, facets: @facets, entry: @geographic_page, facet: @geographic_facet)

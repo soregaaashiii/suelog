@@ -10,6 +10,17 @@ class SeoRefreshBudget
   MAX_RECOVERY_PAUSE = 0.5
   CPU_SLICE = 0.02
   CPU_RECOVERY = 0.01
+  BACKGROUND_LOCK = Mutex.new
+
+  # Serialize only optional in-process aggregate schedulers. Public requests
+  # never acquire this lock; a busy scheduler tries again on its next tick.
+  def self.exclusive
+    locked = BACKGROUND_LOCK.try_lock
+    return :busy unless locked
+    yield
+  ensure
+    BACKGROUND_LOCK.unlock if locked
+  end
 
   def self.checkpoint
     Thread.current[:seo_refresh_budget]&.checkpoint

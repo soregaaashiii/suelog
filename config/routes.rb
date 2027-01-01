@@ -17,6 +17,9 @@ Rails.application.routes.draw do
   get ":market/smoking/paper", to: "shop_discovery#show", constraints: { market: /umeda|namba/ }
   get "areas/osaka/smoking/paper", to: "shop_discovery#show"
   get "chains/:chain", to: "shop_discovery#show"
+  get "stations/:slug/:discovery_kind/:filter", to: "shop_discovery#show", constraints: { discovery_kind: /equipment|hours|budget|chain/ }
+  get "areas/:slug/genre/:genre_facet/:discovery_kind/:filter", to: "shop_discovery#show", constraints: { discovery_kind: /equipment|hours|budget/ }
+  get "stations/:slug/genre/:genre_facet/:discovery_kind/:filter", to: "shop_discovery#show", constraints: { discovery_kind: /equipment|hours|budget/ }
   get "areas/:slug/:discovery_kind/:filter", to: "shop_discovery#show", constraints: { discovery_kind: /equipment|hours|budget|chain/ }
   get ":market/:discovery_kind/:filter", to: "shop_discovery#show", constraints: { market: /umeda|namba/, discovery_kind: /equipment|hours|budget|chain/ }
   get "areas", to: "geographies#index", as: :geographic_directory
@@ -27,6 +30,8 @@ Rails.application.routes.draw do
   get "areas/:slug", to: "geographies#show", as: :geographic_region, defaults: { geographic_kind: "region" }
   get "stations/:slug", to: "geographies#show", as: :geographic_station, defaults: { geographic_kind: "station" }
   get "sitemap.xml", to: "sitemaps#index", as: :sitemap, format: false
+  get "sitemaps/pages/:bucket.xml", to: "sitemaps#pages", constraints: { bucket: /[1-9][0-9]*/ }, format: false
+  get "sitemaps/geographic-facets/:bucket.xml", to: "sitemaps#facets", constraints: { bucket: /[1-9][0-9]*/ }, format: false
   get "sitemaps/geographic-facets.xml", to: "sitemaps#facets", format: false
   get "sitemaps/pages.xml", to: "sitemaps#pages", format: false
   get "sitemaps/:kind/:bucket.xml", to: "sitemaps#records", format: false,
@@ -140,6 +145,8 @@ Rails.application.routes.draw do
     end
     resources :area_nodes, except: [:show, :destroy]
     post "seo_pages/import", to: "seo_pages#import_csv", as: :import_seo_pages
+    post "seo_pages/api", to: "seo_pages#enqueue_api", as: :enqueue_seo_api
+    post "seo_pages/api/:id/resume", to: "seo_pages#resume_api", as: :resume_seo_api
     get "seo_pages/edit", to: "seo_pages#edit", as: :edit_seo_page
     patch "seo_pages/task", to: "seo_pages#update_task", as: :update_seo_page_task
     patch "seo_pages/metadata", to: "seo_pages#update_metadata", as: :update_seo_page_metadata

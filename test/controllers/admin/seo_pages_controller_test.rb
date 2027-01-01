@@ -25,6 +25,22 @@ class Admin::SeoPagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "#seo-pages-title", count: 0
   end
 
+  test "API configuration and queued progress remain read only on GET and partial imports stay hidden" do
+    run = SearchConsoleSyncRun.create!(sync_key:"c"*64,property:"sc-domain:suelog.jp",data_date:Date.current-3)
+    staged = SearchConsoleImport.create!(period_start:Date.current-3,period_end:Date.current-3,current_filename:"API",search_context:"web",state:"collecting",source_kind:"api_daily")
+    get admin_seo_pages_path,headers:@headers
+    assert_response :success
+    assert_select "summary",text:"GSC APIの自動取得・進捗"
+    assert_equal "pending",run.reload.state
+    assert_select "option[value='#{staged.id}']",count:0
+    get admin_seo_pages_path,params:{import_id:staged.id},headers:@headers
+    assert_response :not_found
+    post admin_resume_seo_api_path(run),headers:@headers
+    assert_response :see_other
+    assert_equal "pending",run.reload.state
+    assert_nil run.search_console_import_id, "POST only queues; it must not fetch externally"
+  end
+
   test "authenticated inventory filters and displays truthful statuses canonical URLs and reasons" do
     get admin_seo_pages_path, params: { q: "吹田 居酒屋", kind: "genre", status: "index" }, headers: @headers
     assert_response :success

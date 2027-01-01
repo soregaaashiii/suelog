@@ -62,7 +62,8 @@ class GeographicPageGuide
     return [] unless @entry.fetch("kind") == "station"
     @other_stations ||= @directory.published("station").filter_map do |entry|
       next if entry.fetch("slug") == @entry.fetch("slug") || !same_registered_region?(entry)
-      facet = @facet && @facets.decision(entry, @facet).fetch(:published) ? @facet : nil
+      next if @facet && !@facets.decision(entry, @facet).fetch(:published)
+      facet = @facet
       count = (facet ? @facets.stats(entry, facet) : @directory.stats(entry)).fetch("count")
       { label: "#{entry.fetch('label')}#{facet ? 'の' + facet.fetch('label') : 'の店舗一覧'}", count: count,
         path: facet ? @facets.path(entry, facet) : @directory.path(entry) }
