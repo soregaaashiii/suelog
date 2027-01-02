@@ -55,7 +55,7 @@ class GeographicPageGuide
       count = (data.fetch("ids") & source.fetch("ids")).length
       next if count.zero?
       { label: facet.fetch("label"), count: count, path: @facets.path(@entry, facet), destination_count: source.fetch("count") }
-    end.sort_by { |link| [-link[:count], link[:path]] }.first(4)
+    end.sort_by { |link| [ -link[:count], link[:path] ] }.first(4)
   end
 
   def other_stations
@@ -67,15 +67,19 @@ class GeographicPageGuide
       count = (facet ? @facets.stats(entry, facet) : @directory.stats(entry)).fetch("count")
       { label: "#{entry.fetch('label')}#{facet ? 'の' + facet.fetch('label') : 'の店舗一覧'}", count: count,
         path: facet ? @facets.path(entry, facet) : @directory.path(entry) }
-    end.sort_by { |link| [-link[:count], link[:path]] }.first(6)
+    end.sort_by { |link| [ -link[:count], link[:path] ] }.first(6)
   end
 
   private
 
   def same_registered_region?(entry)
+    @entry_region_presence ||= {}
     (entry.fetch("regions") & @entry.fetch("regions")).any? do |key|
       ids = @directory.stats(@directory.definition("region", key)).fetch("ids")
-      (ids & @directory.stats(@entry).fetch("ids")).any? && (ids & @directory.stats(entry).fetch("ids")).any?
+      unless @entry_region_presence.key?(key)
+        @entry_region_presence[key] = @directory.stats(@entry).fetch("ids").any? { |id| ids.include?(id) }
+      end
+      @entry_region_presence[key] && @directory.stats(entry).fetch("ids").any? { |id| ids.include?(id) }
     end
   end
 
