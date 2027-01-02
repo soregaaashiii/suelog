@@ -378,7 +378,7 @@ class ShopsController < ApplicationController
         scope = scope.where(longitude: (longitude - lng_delta)..(longitude + lng_delta))
       end
       scope = scope.select(*RecommendationCandidateProjection.columns_for(shop, connection: Shop.connection))
-      RecommendationCandidateCache.fetch(scope.to_sql, context: [latitude, longitude], connection: Shop.connection) do |result|
+      Shop.connection.select_all(scope.to_sql).then do |result|
         columns = result.columns.each_with_index.to_h.freeze
         latitude_index, longitude_index = columns.fetch("latitude"), columns.fetch("longitude")
         calculator = RecommendationDistance.new(latitude, longitude)
