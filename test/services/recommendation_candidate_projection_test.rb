@@ -24,7 +24,7 @@ class RecommendationCandidateProjectionTest < ActiveSupport::TestCase
     assert_equal 7, columns.size
     assert_includes columns.map(&:to_s), "EXTRACT(EPOCH FROM shops.created_at)::double precision AS created_at"
     assert_equal "COALESCE((shops.genre = 'バー'' OR TRUE --' OR shops.genre_other = 'パブ'), FALSE) AS genre_matches", columns[1].to_s
-    assert_equal "COALESCE(shops.smoking_area = #{Shop.smoking_areas.fetch('all_smoking')}, FALSE) AS smoking_matches", columns[2].to_s
+    assert_equal "COALESCE(shops.smoking_area, 0) = #{Shop.smoking_areas.fetch('all_smoking')} AS smoking_matches", columns[2].to_s
     refute columns.any? { |value| value.to_s.match?(/LIMIT|ORDER BY|opening_hours_json/) }
   end
 
