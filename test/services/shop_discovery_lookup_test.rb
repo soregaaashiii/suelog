@@ -92,4 +92,18 @@ class ShopDiscoveryLookupTest < ActiveSupport::TestCase
       assert_equal prior.scope(entry).order(:id).pluck(:id), current.scope(entry).order(:id).pluck(:id)
     end
   end
+
+  test "master route generation scales with areas rather than shop memberships" do
+    directory = Object.new
+    calls = []
+    directory.define_singleton_method(:master_entries) { [ { "ids" => (1..1000).to_a } ] }
+    directory.define_singleton_method(:path) { |entry| calls << entry; "/areas/test-city" }
+    directory.define_singleton_method(:region_key) { |_| nil }
+    directory.define_singleton_method(:station_key) { |*_args| nil }
+    pages = ShopDiscoveryPages.new(directory)
+    [ 1, 500, 1000 ].each do |id|
+      assert_equal [ "/areas/test-city" ], pages.context_paths(id: id, address: "", nearest_station: "", seo_genre_keys: [])
+    end
+    assert_equal 1, calls.size
+  end
 end

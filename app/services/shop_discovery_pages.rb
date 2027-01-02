@@ -110,7 +110,8 @@ class ShopDiscoveryPages
     @master_paths ||= begin
       index = Hash.new { |hash, key| hash[key] = [] }
       @directory.master_entries.each do |entry|
-        entry.fetch("ids").each { |id| index[id] << @directory.path(entry) }
+        path = @directory.path(entry)
+        entry.fetch("ids").each { |id| index[id] << path }
       end
       index
     end
@@ -129,7 +130,8 @@ class ShopDiscoveryPages
       @master_genre_keys ||= begin
         index = Hash.new { |hash, id| hash[id] = [] }
         SeoGenreMaster.snapshot.each do |slug, genre|
-          genre.fetch("ids").each { |id| index[id] << "genre/#{slug}" }
+          key = "genre/#{slug}"
+          genre.fetch("ids").each { |id| index[id] << key }
         end
         index
       end
