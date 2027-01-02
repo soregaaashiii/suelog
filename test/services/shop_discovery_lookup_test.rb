@@ -79,4 +79,17 @@ class ShopDiscoveryLookupTest < ActiveSupport::TestCase
     assert current.context_for("/stations/station-#{station.id}/genre/izakaya")
     assert_nil current.context_for("/stations/station-#{station.id}/genre/no-such-genre")
   end
+
+  test "live result membership rechecks do not expand national contexts" do
+    rows = GeographicDirectory.new.source_rows.to_a
+    with_precomputed_seo_snapshot do
+      prior = ShopDiscoveryPages.new
+      expected = rows.map { |row| prior.context_paths(row) }
+      current = ShopDiscoveryPages.new
+      current.define_singleton_method(:contexts) { raise "national contexts expanded during live membership check" }
+      assert_equal expected, rows.map { |row| current.context_paths(row) }
+      entry = current.definition("/areas/suita/equipment/private-room")
+      assert_equal prior.scope(entry).order(:id).pluck(:id), current.scope(entry).order(:id).pluck(:id)
+    end
+  end
 end
