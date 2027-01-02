@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2027_01_02_000100) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_02_000200) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -942,6 +942,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_02_000100) do
     t.index ["id"], name: "idx_shops_detailed_smoking_ids", where: "approved = TRUE AND on_hold = FALSE AND NOT (smoking_condition_schedules IS NULL OR CAST(smoking_condition_schedules AS TEXT) IN ('{}', 'null'))"
     t.index ["id"], name: "index_shops_missing_keyword_search", where: "keyword_search_text IS NULL OR keyword_station_text IS NULL"
     t.index ["last_confirmed_on", "id"], name: "idx_shops_approved_confirmation", where: "approved = TRUE AND on_hold = FALSE"
+    t.index ["latitude", "longitude", "id", "genre", "genre_other", "smoking_area", "last_confirmed_on", "created_at"], name: "idx_shops_public_recommendation_cover", where: "approved = TRUE AND on_hold = FALSE AND latitude IS NOT NULL AND longitude IS NOT NULL"
     t.index ["latitude", "longitude"], name: "idx_shops_public_coordinate_bounds", where: "approved = TRUE AND on_hold = FALSE AND latitude IS NOT NULL AND longitude IS NOT NULL"
     t.index ["name", "address", "approved"], name: "index_shops_on_name_address_approved"
     t.index ["normalized_phone"], name: "index_shops_on_normalized_phone"
