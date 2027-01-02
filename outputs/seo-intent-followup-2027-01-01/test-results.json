@@ -1,0 +1,64 @@
+{
+  "groups": [
+    {
+      "tests": 35,
+      "assertions": 291,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "group": "core",
+      "peak_rss_bytes": 174882816
+    },
+    {
+      "tests": 39,
+      "assertions": 894,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "group": "geography",
+      "peak_rss_bytes": 203112448
+    },
+    {
+      "tests": 32,
+      "assertions": 214,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "group": "gsc",
+      "peak_rss_bytes": 157024256
+    },
+    {
+      "tests": 27,
+      "assertions": 245,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "group": "analysis",
+      "peak_rss_bytes": 174030848
+    },
+    {
+      "tests": 62,
+      "assertions": 721,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "group": "http",
+      "peak_rss_bytes": 219201536
+    },
+    {
+      "tests": 12,
+      "assertions": 126,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "group": "system",
+      "peak_rss_bytes": 279969792
+    }
+  ],
+  "tests": 207,
+  "assertions": 2491,
+  "production_deployment": false,
+  "new_migrations": false,
+  "gsc_live_requests": 0,
+  "baseline_commit": "aaa971d0b95dd07bd7f4c9409c4fff0897c166df"
+}

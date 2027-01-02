@@ -1,0 +1,5 @@
+.public-tools { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-block:24px; padding:16px; border:1px solid #655b3c; border-radius:12px; background:#171611; color:#f4eedc; }
+.public-tools button { padding:10px 16px; min-height:44px; color:#f4eedc; border:1px solid #8b7842; background:#252219; border-radius:8px; cursor:pointer; }
+.public-tools a { color:#dfc675; }
+.public-tools [role="status"] { flex-basis:100%; }
+.public-tools input { width:100%; }

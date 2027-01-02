@@ -3,7 +3,7 @@
 # Keep the normal inventory bounded. Only add record URLs observed in the chosen
 # report; importing resolves public records in bulk, not one query per CSV row.
 class SearchConsolePageCatalog < SeoPageCatalog
-  MAIN_PAGES = { "/" => "ホーム", "/map" => "近くで探す", "/articles" => "記事一覧", "/areas" => "地域・駅一覧" }.freeze
+  MAIN_PAGES = { "/" => "ホーム", "/map" => "近くで探す", "/articles" => "記事一覧", "/areas" => "地域・駅一覧", "/statistics" => "掲載店舗データ" }.freeze
 
   def initialize(directory = GeographicDirectory.new, report: nil)
     super(directory)

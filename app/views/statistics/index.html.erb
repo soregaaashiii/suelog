@@ -1,0 +1,35 @@
+<% content_for :title, "掲載店舗データで見る地域・駅の傾向｜吸えログ" %>
+<% content_for :meta_description, "吸えログ掲載店舗を地域・駅別に集計。紙タバコ対応、席喫煙、喫煙所、居酒屋、カフェの登録情報を比較できます。全飲食店の統計ではありません。" %>
+<% content_for :canonical_url, statistics_url %>
+<nav aria-label="パンくず"><%= link_to "ホーム", root_path %> › 掲載店舗データ</nav>
+<h1>掲載店舗データで見る地域・駅の傾向</h1>
+<p>吸えログに掲載された店舗の集計です。各地域に実在する全飲食店の数や、喫煙可能店舗の割合を示すものではありません。</p>
+<%= form_with url: statistics_path, method: :get do |form| %>
+  <%= form.label :metric, "集計する登録情報" %>
+  <%= form.select :metric, PublicAreaStatistics::METRICS.map { |key, label| [label, key] }, selected: @metric %>
+  <%= form.submit "表示" %>
+<% end %>
+<p>対象：<%= PublicAreaStatistics::METRICS.fetch(@metric) %>。掲載基準を満たす地域・駅から、件数順に最大20件を表示します。</p>
+<% @rankings.each do |kind, rows| %>
+  <section class="home-section">
+    <h2><%= kind == "region" ? "地域別" : "最寄駅別" %>の掲載件数</h2>
+    <% if rows.empty? %><p>この条件の集計対象はありません。</p><% else %>
+      <ol><% rows.each do |row| %><li><%= link_to row[:label], row[:path] %>：<%= number_with_delimiter(row[:count]) %>店舗</li><% end %></ol>
+    <% end %>
+  </section>
+<% end %>
+<section class="home-section">
+  <h2>集計方法・利用上の注意</h2>
+  <ul>
+    <li>公開対象の店舗情報と、登録済みの住所・最寄駅・エリア所属を使用しています。同じ店舗が複数の地域に所属するため、行同士の合計は全国の店舗数になりません。</li>
+    <li>紙タバコ・ジャンルは登録情報の集計で、喫煙情報が未確認の店舗も含みます。席喫煙・喫煙所は既存の利用者確認済み条件を用います。終日・全席での喫煙を保証しません。</li>
+    <li>情報が未登録の店舗を「該当なし」と判定した割合は掲載していません。店舗の最新の条件は詳細ページでご確認ください。</li>
+    <li>登録件数による並び順であり、店舗や地域の品質評価ではありません。</li>
+  </ul>
+  <% if @built_at %><p>集計更新：<time datetime="<%= @built_at.iso8601 %>"><%= @built_at.in_time_zone.strftime("%Y年%m月%d日 %H:%M %Z") %></time></p><% end %>
+  <p><%= link_to "地域・駅から店舗を探す", geographic_directory_path %></p>
+</section>
+<% lists = @rankings.map do |kind, rows|
+  { "@type" => "ItemList", "name" => kind == "region" ? "地域別掲載件数" : "駅別掲載件数", "itemListElement" => rows.each_with_index.map { |row, index| { "@type" => "ListItem", "position" => index + 1, "name" => row[:label], "url" => "https://suelog.jp#{row[:path]}" } } }
+end %>
+<script type="application/ld+json"><%= raw json_escape({ "@context" => "https://schema.org", "@graph" => lists }.to_json) %></script>

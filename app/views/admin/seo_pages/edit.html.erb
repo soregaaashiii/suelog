@@ -38,11 +38,14 @@
     <div><%= form.label :title, "検索用タイトル" %><%= form.text_field :title, value: @setting.title, maxlength: 200, placeholder: @generated.fetch(:title), aria: { describedby: "seo-title-help" } %><p id="seo-title-help" class="seo-editor__muted">200文字以内。末尾の「｜吸えログ」を含むタイトル全文を入力してください。空欄なら自動生成です。</p></div>
     <div><%= form.label :description, "説明文（meta description）" %><%= form.text_area :description, value: @setting.description, maxlength: 500, rows: 4, placeholder: @generated.fetch(:description), aria: { describedby: "seo-description-help" } %><p id="seo-description-help" class="seo-editor__muted">500文字以内。HTMLを使わず文章で入力してください。空欄なら自動生成です。</p></div>
     <fieldset>
-      <legend>少数店舗ページの掲載審査（通常は設定不要）</legend>
-      <p class="seo-editor__muted">標準は10店舗です。需要・検索意図を確認した特定ページだけ3〜9店舗へ変更できます。対象の75%以上かつ指定店舗数以上が利用者確認済みであること、既存の重複判定を満たすことが必要です。GSC実績がなくても需要なしとは扱いません。保存後の次回集計から反映します。</p>
+      <legend>掲載店舗数・検索意図の個別審査（通常は設定不要）</legend>
+      <p class="seo-editor__muted">標準は10店舗です。需要・検索意図を確認した特定ページだけ3〜9店舗へ変更できます。対象の75%以上かつ指定店舗数以上が利用者確認済みであることが必要です。通常は既存の重複判定を維持します。検索意図の例外は下の個別審査で明示してください。GSC実績がなくても需要なしとは扱いません。保存後の次回集計から反映します。</p>
       <% review = @setting.publication_review || {} %>
       <%= label_tag "seo_page_setting_publication_review_minimum_shops", "審査後の最低店舗数（空欄は標準10店舗）" %>
-      <%= number_field_tag "seo_page_setting[publication_review][minimum_shops]", review["minimum_shops"], min: 3, max: 9, id: "seo_page_setting_publication_review_minimum_shops" %>
+      <%= number_field_tag "seo_page_setting[publication_review][minimum_shops]", review["minimum_shops"], min: 3, max: 10, id: "seo_page_setting_publication_review_minimum_shops" %>
+      <%= hidden_field_tag "seo_page_setting[publication_review][retain_intent]", "0" %>
+      <label><%= check_box_tag "seo_page_setting[publication_review][retain_intent]", "1", review["retain_intent"] == "1" %>検索意図が異なる根拠を確認し、このページを個別に掲載する</label>
+      <p class="seo-editor__muted">店舗集合が親・ほかの条件と似ていても、異なるジャンル・喫煙条件・設備などを探す意図と有用な登録情報がある場合だけ使用します。同じ意図の地域別名URLは対象外です。需要・意図の根拠、承認、利用者確認済み75%以上かつ最低店舗数が必要です。最低店舗数が空欄なら10店舗を使用します。自動的な大量公開は行いません。</p>
       <%= label_tag "seo_review_demand", "検索需要の根拠（10〜500文字）" %>
       <%= text_area_tag "seo_page_setting[publication_review][demand_evidence]", review["demand_evidence"], maxlength: 500, rows: 2, id: "seo_review_demand" %>
       <%= label_tag "seo_review_intent", "検索意図と掲載価値の根拠（10〜500文字）" %>

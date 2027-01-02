@@ -1,0 +1,17 @@
+<% content_for :title, "保存した店舗・閲覧履歴｜吸えログ" %>
+<% content_for :head do %><meta name="turbo-cache-control" content="no-cache"><% end %>
+<h1>保存した店舗・閲覧履歴</h1>
+<p>このブラウザに店舗IDと日時だけを保存します。店舗情報は開くたびに現在の公開情報を取得します。別の端末への同期はありません。</p>
+<div data-controller="saved-shops" data-saved-shops-endpoint-value="<%= saved_shop_records_path %>">
+  <div class="public-tools" role="group" aria-label="表示するリスト">
+    <button type="button" data-action="saved-shops#favorites">保存した店舗</button>
+    <button type="button" data-action="saved-shops#history">最近見た店舗</button>
+    <button type="button" data-action="saved-shops#searches">保存した検索条件</button>
+    <button type="button" data-action="saved-shops#clear">このブラウザの保存情報を削除</button>
+  </div>
+  <p role="status" data-saved-shops-target="status"></p>
+  <div data-saved-shops-target="list"></div>
+</div>
+<noscript>この機能にはJavaScriptが必要です。<%= link_to "店舗を検索する", root_path %></noscript>
+<p>店舗は最大50件、閲覧履歴は直近90日の20件、検索条件は直近90日の10件です。非公開・掲載終了の店舗は表示しません。保存は喫煙条件が変わらないことを保証しません。</p>
+<details><summary>ホーム画面から使う</summary><p>スマートフォンのブラウザの共有メニューやメニューから「ホーム画面に追加」を選べます。通信できないときは最新の店舗情報を表示しません。</p></details>

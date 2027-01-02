@@ -21,7 +21,7 @@ class GeographicPageMetadata
 
   def self.generated(entry: nil, facet: nil, discovery: nil, legacy: nil, count:)
     return LegacySeoPages.new.metadata(legacy, count: count) if legacy
-    return ShopDiscoveryPages.new.metadata(discovery) if discovery
+    return ShopDiscoveryPages.new.metadata(discovery, count: count) if discovery
     context = entry.fetch("kind") == "station" ? "#{entry.fetch('label')}周辺" : entry.fetch("label")
     heading = if facet && facet.fetch("kind") == "compound"
       GeographicFacets.new.heading(context, facet)

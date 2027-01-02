@@ -152,6 +152,7 @@ def rewrite_article_shop_links!(fragment)
     next if shop_id.blank?
 
     link["href"] = Rails.application.routes.url_helpers.track_shop_click_article_path(@article, shop_id: shop_id)
+    link["data-turbo-prefetch"] = "false"
   end
 end
 

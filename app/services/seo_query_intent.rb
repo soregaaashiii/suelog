@@ -10,13 +10,25 @@ class SeoQueryIntent
       configs.keys.map { |slug| directory.definition(kind, slug) }
     end
     matches = entries.filter_map do |entry|
-      names = [entry["label"], *Array(entry["aliases"])].flat_map { |name| [name, name.delete_suffix("駅")] }.uniq
+      names = [ entry["label"], *Array(entry["aliases"]) ].flat_map { |name| [ name, name.delete_suffix("駅") ] }.uniq
       matched = names.map { |name| name.unicode_normalize(:nfkc).downcase.delete(" 　/／｜|") }.select { |name| name.length >= 2 && text.include?(name) }
-      [entry, matched.map(&:length).max] if matched.any?
+      [ entry, matched.map(&:length).max ] if matched.any?
     end
     return unless matches.any?
     longest = matches.map(&:last).max
     entries = matches.select { |_entry, length| length == longest }.map(&:first)
+    if entries.many?
+      return unless entries.all? { |entry| directory.stats(entry).fetch("count").positive? }
+      legacy = entries.reject { |entry| entry["master_id"] }
+      if legacy.one? && entries.map { |entry| entry.fetch("kind") }.uniq.one? &&
+          entries.map { |entry| SeoIdSet.fingerprint(directory.stats(entry).fetch("ids")) }.uniq.one?
+        entries = legacy
+      else
+        canonical_bases = entries.map { |entry| directory.canonical_path(entry) }.uniq
+        return unless canonical_bases.one?
+        entries = entries.select { |entry| directory.path(entry) == canonical_bases.first }
+      end
+    end
     return unless entries.one?
     genres = (@genres ||= GeographicFacets.genres).select { |_slug, config| config.fetch("terms").any? { |term| text.include?(term) } }.keys
     smoking = {
@@ -39,13 +51,15 @@ class SeoQueryIntent
       return if smoking.any?
       base += "/genre/#{genres.first}" if genres.one?
       candidate = "#{base}/#{attributes.first}"
-      return candidate if (@discovery ||= ShopDiscoveryPages.new(directory)).definition(candidate)
+      candidate if (@discovery ||= ShopDiscoveryPages.new(directory)).definition(candidate)
     elsif genres.one? && smoking.one?
       "#{base}/genre/#{genres.first}/smoking/#{smoking.first}"
     elsif genres.one?
       "#{base}/genre/#{genres.first}"
     elsif smoking.one?
       "#{base}/smoking/#{smoking.first}"
+    elsif text.match?(/喫煙|吸える|たばこ|タバコ|煙草/)
+      base
     end
   end
 end

@@ -1,0 +1,7 @@
+<% if shops.empty? %><p>表示できる店舗はありません。</p><% end %>
+<ul><% shops.each do |shop| %>
+  <li><%= link_to shop.name, shop_path(shop) %> <%= shop.nearest_station %>
+    <%= refine_shop_smoking_badges(shop) %><%= refine_verification_badge(shop) %>
+    <span>情報更新：<%= shop.updated_at.in_time_zone.strftime("%Y/%m/%d") %> ／ 最終確認：<%= shop.last_confirmed_on || "未登録" %></span>
+  </li>
+<% end %></ul>

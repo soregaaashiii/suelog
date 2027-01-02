@@ -1,0 +1,27 @@
+
+Run options: --seed 54343
+
+# Running:
+
+..............................................................
+
+Finished in 8.528583s, 7.2697 runs/s, 84.5392 assertions/s.
+62 runs, 721 assertions, 0 failures, 0 errors, 0 skips
+        9.34 real         8.66 user         0.62 sys
+           219201536  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               52011  page reclaims
+                  18  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                  10  signals received
+                 123  voluntary context switches
+                3379  involuntary context switches
+        104928872003  instructions retired
+         30155173672  cycles elapsed
+           176752448  peak memory footprint

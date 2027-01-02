@@ -1,7 +1,11 @@
 # frozen_string_literal: true
 
 class Admin::ArticlesController < Admin::BaseController
-before_action :set_article, only: [:show, :edit, :update, :destroy, :preview]
+before_action :set_article, only: [:show, :edit, :update, :destroy, :preview, :information_review]
+
+def information_review
+@audit = ArticleContentAudit.new(@article).call
+end
 
 def index
 @articles = Article.select(:id, :title, :slug, :published, :published_at, :created_at).with_attached_eyecatch.order(created_at: :desc)

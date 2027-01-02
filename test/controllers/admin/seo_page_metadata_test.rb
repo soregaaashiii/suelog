@@ -18,10 +18,10 @@ class Admin::SeoPageMetadataTest < ActionDispatch::IntegrationTest
   test "editing requires admin authentication and only accepts inventory URLs" do
     get admin_edit_seo_page_path, params: { page_path: @path }
     assert_response :unauthorized
-    assert_no_difference ["SeoPageSetting.count", "SeoPageRevision.count"] do
+    assert_no_difference [ "SeoPageSetting.count", "SeoPageRevision.count" ] do
       patch admin_update_seo_page_metadata_path, params: update_params("new", title: "未認証")
       assert_response :unauthorized
-      ["/shops/1", "/areas", "/areas/unknown", "/areas/suita/genre/unknown", "/areas/suita?genre=cafe", "https://example.com/areas/suita"].each do |path|
+      [ "/shops/1", "/areas", "/areas/unknown", "/areas/suita/genre/unknown", "/areas/suita?genre=cafe", "https://example.com/areas/suita" ].each do |path|
         get admin_edit_seo_page_path, params: { page_path: path }, headers: @headers
         assert_response :not_found
       end
@@ -71,7 +71,7 @@ class Admin::SeoPageMetadataTest < ActionDispatch::IntegrationTest
   end
 
   test "overrides are isolated by region station genre and smoking URL and retain duplicate canonicals" do
-    paths = ["/stations/esaka", "/areas/suita/genre/izakaya", "/areas/suita/smoking/seat-smoking", "/stations/esaka/genre/izakaya"]
+    paths = [ "/stations/esaka", "/areas/suita/genre/izakaya", "/areas/suita/smoking/seat-smoking", "/stations/esaka/genre/izakaya" ]
     paths.each_with_index do |path, i|
       @path = path
       patch admin_update_seo_page_metadata_path, params: update_params("new", title: "個別タイトル#{i}"), headers: @headers
@@ -88,7 +88,7 @@ class Admin::SeoPageMetadataTest < ActionDispatch::IntegrationTest
   test "blank descriptions keep tracking updated shop counts after a title override" do
     patch admin_update_seo_page_metadata_path, params: update_params("new", title: "個別タイトル", description: ""), headers: @headers
     now = Time.current
-    Shop.insert_all!([{ name: "追加店舗", address: "大阪府吹田市江坂町1-2", nearest_station: "江坂駅から100m", genre: "居酒屋", approved: true, on_hold: false, smoking_unverified: false, smoking_area: 1, smoking_type: 0, created_at: now, updated_at: now }])
+    Shop.insert_all!([ { name: "追加店舗", address: "大阪府吹田市江坂町1-2", nearest_station: "江坂駅から100m", genre: "居酒屋", approved: true, on_hold: false, smoking_unverified: false, smoking_area: 1, smoking_type: 0, created_at: now, updated_at: now } ])
     Rails.cache.clear
     get @path, headers: UA
     assert_select "title", text: "個別タイトル"
@@ -142,7 +142,7 @@ class Admin::SeoPageMetadataTest < ActionDispatch::IntegrationTest
   end
 
   test "history pagination and search metrics retain the inventory context without including form data in URLs" do
-    csv = gsc_csv(["https://suelog.jp/areas/suita", 5, 1000, "0.5%", 12])
+    csv = gsc_csv([ "https://suelog.jp/areas/suita", 5, 1000, "0.5%", 12 ])
     report = SearchConsoleCsvImporter.new(current_file: gsc_upload(csv), attributes: gsc_attributes).call
     filters = { import_id: report.id, performance: "low_ctr", sort: "impressions_desc", q: "吹田" }
     11.times do |i|
@@ -166,7 +166,7 @@ class Admin::SeoPageMetadataTest < ActionDispatch::IntegrationTest
       seo_page_task: { version: "new", status: "observing", note: '<script>alert("test")</script>', handled_on: "", title: "ignored" } }
     patch admin_update_seo_page_task_path, params: params
     assert_response :unauthorized
-    assert_no_difference ["SeoPageSetting.count", "SeoPageRevision.count"] do
+    assert_no_difference [ "SeoPageSetting.count", "SeoPageRevision.count" ] do
       patch admin_update_seo_page_task_path, params: params, headers: @headers
       assert_response :see_other
     end
@@ -219,6 +219,20 @@ class Admin::SeoPageMetadataTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_select ".seo-editor__error", text: /明示承認/
     assert_equal "1", setting.reload.publication_review["approved"]
+  end
+
+  test "distinct intent approval defaults to ten and records the opt in" do
+    review = { minimum_shops: "", retain_intent: "1", approved: "1",
+      demand_evidence: "地域と条件の個別検索需要を確認した根拠",
+      intent_evidence: "既存の一般一覧とは異なる条件の比較を求める意図がある" }
+    patch admin_update_seo_page_metadata_path, params: update_params("new", publication_review: review), headers: @headers
+    assert_response :see_other
+    setting = SeoPageSetting.find_by!(path: @path)
+    assert_equal "10", setting.publication_review["minimum_shops"]
+    assert_equal "1", setting.revisions.last.after_values.dig("publication_review", "retain_intent")
+    patch admin_update_seo_page_metadata_path, params: update_params(setting.version_token, publication_review: review.merge(minimum_shops: "10", retain_intent: "0")), headers: @headers
+    assert_response :see_other
+    assert_equal({}, setting.reload.publication_review)
   end
 
   private

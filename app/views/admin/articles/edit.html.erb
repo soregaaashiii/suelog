@@ -1,3 +1,4 @@
 <h1>記事編集</h1>
+<p><%= link_to "本文と店舗情報の更新候補を確認", information_review_admin_article_path(@article) %></p>
 <p><%= link_to "プレビュー", preview_admin_article_path(@article), target: "_blank", rel: "noopener", data: { turbo: false }, title: "保存済みの内容をプレビュー" %></p>
 <%= render "form", article: @article %>

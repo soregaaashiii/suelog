@@ -235,7 +235,7 @@
   </section>
 
   <%= render "geographies/guide", guide: @geographic_guide if @geographic_guide %>
-  <%= render "geographies/comparison" if @geographic_guide && @shops.any? %>
+  <%= render "geographies/comparison" if (@geographic_guide || @discovery_page) && @shops.any? %>
   <% if @geographic_articles.present? %>
     <section class="home-section geo-articles" aria-labelledby="geo-articles-title">
       <h2 id="geo-articles-title"><%= @page_heading %>に関連する記事</h2>

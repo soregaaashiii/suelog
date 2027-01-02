@@ -1,0 +1,11 @@
+<details class="home-section">
+  <summary>利用時の喫煙情報を伝える</summary>
+  <p>管理者が確認するための利用報告です。投稿だけで店舗情報や確認済み表示は変わりません。</p>
+  <%= form_with model: [@shop, ShopReport.new], local: true do |form| %>
+    <p><%= form.label :reason, "利用時に確認したこと" %><br><%= form.select :reason, ShopReport::OBSERVATIONS + ["閉店した"], include_blank: "選択してください", required: true %></p>
+    <p><%= form.label :visited_on, "利用日（わかる場合）" %><br><%= form.date_field :visited_on, max: Date.current.iso8601 %></p>
+    <p><%= form.label :detail, "時間・席などの補足（任意）" %><br><%= form.text_area :detail, rows: 2, maxlength: 3000 %></p>
+    <div hidden aria-hidden="true"><%= form.label :website, "Website" %><%= form.text_field :website, tabindex: -1, autocomplete: "off" %></div>
+    <%= form.submit "管理者へ伝える" %>
+  <% end %>
+</details>

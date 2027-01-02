@@ -1,0 +1,11 @@
+<h1>記事の店舗情報を確認</h1>
+<p><%= @article.title %> ／ <%= link_to "本文を編集", edit_admin_article_path(@article) %></p>
+<p>この記事内の店舗参照を<%= @audit[:checked] %>件確認しました。日時や公開状態による確認候補であり、本文の誤りを断定するものではありません。本文や公開日・更新日は自動変更しません。</p>
+<% if @audit[:truncated] %><p>1記事100店舗まで確認しています。それ以降の参照は手動でご確認ください。</p><% end %>
+<% if @audit[:baseline] %><p>本文の最終編集：<%= @audit[:baseline].in_time_zone.strftime("%Y/%m/%d %H:%M") %></p><% end %>
+<% if @audit[:rows].empty? %><p>この基準での確認候補はありません。本文が最新であることの保証ではありません。</p><% end %>
+<ul><% @audit[:rows].each do |row| %><li>
+  <% if row[:exists] %><%= link_to row[:name], edit_admin_shop_path(row[:id]) %><% else %><%= row[:name] %><% end %>
+  ：<%= row[:reasons].join("、") %>
+</li><% end %></ul>
+<p>店舗カードは現在の登録情報を表示します。本文に手書きした営業時間・喫煙条件・閉店情報も確認してください。</p>

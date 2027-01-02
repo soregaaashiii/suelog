@@ -1,0 +1,16 @@
+<% context = public_tools_context %>
+<% if context %>
+  <section class="public-tools" aria-label="保存と共有" data-controller="public-tools" data-public-tools-url-value="<%= context[:url] %>" data-public-tools-title-value="<%= context[:title] %>" data-public-tools-shop-id-value="<%= context[:shop_id] %>" data-public-tools-track-value="<%= public_event_tracking_enabled? %>" data-public-tools-confirmed-event-value="<%= flash[:public_event] == 'submit_smoking_report' ? 'submit_smoking_report' : '' %>">
+    <% if context[:shop_id] %><button type="button" data-action="public-tools#toggleFavorite" data-public-tools-target="favorite" aria-pressed="false">店舗を保存</button><% end %>
+    <% if context[:save_search] %><button type="button" data-action="public-tools#saveSearch">検索条件を保存</button><% end %>
+    <button type="button" data-action="public-tools#share">共有</button>
+    <button type="button" data-action="public-tools#copy">URLをコピー</button>
+    <details><summary>その他の共有</summary>
+      <%= link_to "Xで共有", "https://twitter.com/intent/tweet?#{ { text: context[:title], url: context[:url] + (context[:url].include?("?") ? "&" : "?") + "utm_source=x&utm_medium=social" }.to_query }", target: "_blank", rel: "noopener noreferrer", data: { turbo: false, turbo_prefetch: false, action: "public-tools#trackShare", method: "x" } %>
+      <%= link_to "LINEで共有", "https://social-plugins.line.me/lineit/share?#{ { url: context[:url] + (context[:url].include?("?") ? "&" : "?") + "utm_source=line&utm_medium=social" }.to_query }", target: "_blank", rel: "noopener noreferrer", data: { turbo: false, turbo_prefetch: false, action: "public-tools#trackShare", method: "line" } %>
+    </details>
+    <%= link_to "保存・閲覧履歴", saved_shops_path %>
+    <span role="status" data-public-tools-target="status"></span>
+  </section>
+  <%= render "shared/smoking_experience" if context[:shop_id] %>
+<% end %>

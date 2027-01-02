@@ -1,0 +1,31 @@
+
+Run options: --seed 46318
+
+# Running:
+
+Capybara starting Puma...
+* Version 7.2.0, codename: On The Corner
+* Min threads: 0, max threads: 4
+* Listening on http://127.0.0.1:55972
+............
+
+Finished in 14.115773s, 0.8501 runs/s, 8.9262 assertions/s.
+12 runs, 126 assertions, 0 failures, 0 errors, 0 skips
+       15.16 real        10.70 user         2.42 sys
+           279969792  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              223224  page reclaims
+                6340  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+               25104  messages sent
+               34111  messages received
+                  25  signals received
+                1851  voluntary context switches
+              273079  involuntary context switches
+         48678630437  instructions retired
+         16134640074  cycles elapsed
+           154060928  peak memory footprint

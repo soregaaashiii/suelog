@@ -305,6 +305,18 @@ class Shop < ApplicationRecord
 
   # 電話番号の重複防止（digitsのみ）
   before_save :refresh_keyword_search_text
+  before_validation :normalize_name_aliases
+  validates :name_aliases, length: { maximum: 2000 }, allow_blank: true
+  validate :name_aliases_are_bounded
+
+  def normalize_name_aliases
+    self.name_aliases = name_aliases.to_s.lines.map(&:strip).reject(&:blank?).uniq.reject { |value| value == name }.join("\n").presence
+  end
+
+  def name_aliases_are_bounded
+    aliases = name_aliases.to_s.lines.map(&:strip)
+    errors.add(:name_aliases, "は20件以内、1件100文字以内で入力してください") if aliases.size > 20 || aliases.any? { |value| value.length > 100 }
+  end
   before_validation :set_hotpepper_api_url_key
   before_validation :set_gurunavi_csv_url_key
   before_validation :clear_stale_gurunavi_affiliate_url

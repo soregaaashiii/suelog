@@ -14,6 +14,11 @@ Rails.application.routes.draw do
   end
 
   root "home#index"
+  get "statistics", to: "statistics#index", as: :statistics
+  get "saved", to: "saved_shops#index", as: :saved_shops
+  post "saved/shops", to: "saved_shops#shops", as: :saved_shop_records
+  get "manifest.json", to: "pwa#manifest", defaults: { format: :json }
+  get "service-worker.js", to: "pwa#service_worker", defaults: { format: :js }
   get ":market/smoking/paper", to: "shop_discovery#show", constraints: { market: /umeda|namba/ }
   get "areas/osaka/smoking/paper", to: "shop_discovery#show"
   get "chains/:chain", to: "shop_discovery#show"
@@ -206,6 +211,7 @@ Rails.application.routes.draw do
       end
 
       collection do
+        get :freshness
         patch :global_booking_visibility
         get :refresh_form_token
         get :holds
@@ -263,7 +269,10 @@ Rails.application.routes.draw do
 
     # 記事管理
     resources :articles do
-      member { get :preview }
+      member do
+        get :preview
+        get :information_review
+      end
     end
 
     resources :sub_admin_users

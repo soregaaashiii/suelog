@@ -39,6 +39,7 @@ class PublicSitemap
       paths = [root_path, map_path, articles_path, terms_path, privacy_path]
       paths.concat(LegacySeoPages.new.published.map { |entry| entry[:path] })
       directory = GeographicDirectory.new
+      paths << statistics_path if directory.published("region").any? || directory.published("station").any?
       paths << geographic_directory_path
       %w[region station].each do |kind|
         paths.concat(directory.published(kind).map { |entry| directory.path(entry) })
