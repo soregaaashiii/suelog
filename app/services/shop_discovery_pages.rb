@@ -137,7 +137,7 @@ class ShopDiscoveryPages
     end
     genre_keys = GeographicFacets.keys_for(row).select { |key| key.match?(%r{\Agenre/[^/]+\z}) }
     bases = paths.uniq
-    bases + bases.flat_map { |base| genre_keys.map { |key| "#{base}/#{key}" }.select { |path| contexts.key?(path) } }
+    bases + bases.flat_map { |base| genre_keys.map { |key| "#{base}/#{key}" }.select { |path| context_for(path) } }
   end
 
   def snapshot
