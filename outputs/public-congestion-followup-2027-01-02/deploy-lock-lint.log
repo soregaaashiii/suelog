@@ -1,0 +1,22 @@
+Inspecting 4 files
+C.CC
+
+Offenses:
+
+app/services/seo_snapshot.rb:262:71: C: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+        chunks = sections[section].is_a?(Array) ? sections[section] : [sections[section]]
+                                                                      ^
+app/services/seo_snapshot.rb:323:7: C: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+      [stat.ino, stat.size, stat.mtime.to_r]
+      ^
+test/services/seo_snapshot_lock_recovery_test.rb:25:18: C: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+    assert_equal ["SELECT pg_try_advisory_lock(774239106)", "SELECT pg_try_advisory_lock(774239105)"], sql
+                 ^
+test/services/seo_snapshot_lock_recovery_test.rb:36:5: C: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+    [false, true].each do |required|
+    ^
+script/verify_seo_deployment_locks.rb:6:3: C: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+  [nil, "localhost", "127.0.0.1", "::1"].include?(Shop.connection_db_config.configuration_hash[:host])
+  ^
+
+4 files inspected, 5 offenses detected, 5 offenses corrected

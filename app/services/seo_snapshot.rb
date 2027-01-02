@@ -9,6 +9,7 @@ require "fileutils"
 class SeoSnapshot
   class Unavailable < StandardError; end
   VERSION = 4
+  DATABASE_LOCKS = { runtime: 774239105, deploy: 774239106 }.freeze
   INTERVAL = 5.minutes
   REQUIRED_SECTIONS = %i[index_policy area_master genre_master geography geography_canonicals article_publication facet_decisions discovery discovery_decisions legacy article_references catalog_rows sitemap_index sitemap_pages sitemap_facets listing_signals].freeze
   @load_lock = Mutex.new
@@ -92,7 +93,11 @@ class SeoSnapshot
         return false unless lock.flock(File::LOCK_EX | File::LOCK_NB)
         ActiveRecord::Base.connection_pool.with_connection do |connection|
           postgres = connection.adapter_name == "PostgreSQL"
-          acquired = !postgres || acquire_database_lock(connection, wait: required)
+          # A Render build publishes into its own filesystem on a separate
+          # instance. Serialize builds with builds, not with a traffic-throttled
+          # old runtime refresh. The file lock still protects each output path.
+          database_lock = DATABASE_LOCKS.fetch(required ? :deploy : :runtime)
+          acquired = !postgres || acquire_database_lock(connection, wait: required, lock_id: database_lock)
           raise Unavailable, "another SEO refresh is running" if required && !acquired
           return false unless acquired
           begin
@@ -114,7 +119,7 @@ class SeoSnapshot
             checkpoint&.invalidate!
             raise
           ensure
-            connection.select_value("SELECT pg_advisory_unlock(774239105)") if postgres && acquired
+            connection.select_value("SELECT pg_advisory_unlock(#{database_lock})") if postgres && acquired
           end
         end
       end
@@ -215,19 +220,20 @@ class SeoSnapshot
 
     private
 
-    def acquire_database_lock(connection, wait:)
+    def acquire_database_lock(connection, wait:, lock_id: DATABASE_LOCKS.fetch(:runtime))
+      raise ArgumentError, "unknown SEO lock" unless DATABASE_LOCKS.value?(lock_id)
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 120
       recovery_checked = false
       loop do
-        acquired = ActiveModel::Type::Boolean.new.cast(connection.select_value("SELECT pg_try_advisory_lock(774239105)"))
+        acquired = ActiveModel::Type::Boolean.new.cast(connection.select_value("SELECT pg_try_advisory_lock(#{lock_id})"))
         return true if acquired
         return false unless wait && Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
         unless recovery_checked
-          SeoSnapshotLockRecovery.recover(connection)
+          SeoSnapshotLockRecovery.recover(connection, lock_id: lock_id)
           recovery_checked = true
         end
-        # During rolling deployments let the old instance finish its refresh.
-        # The build waits; HTTP requests keep using the previous artifact.
+        # Wait only for the same type of work; HTTP requests continue to use
+        # the complete prior artifact and never wait on either database lock.
         sleep 2
       end
     end
@@ -253,7 +259,7 @@ class SeoSnapshot
       end
       raise Unavailable, "invalid sitemap index" unless valid_sitemap?(sections[:sitemap_index], "sitemapindex")
       %i[sitemap_pages sitemap_facets].each do |section|
-        chunks = sections[section].is_a?(Array) ? sections[section] : [sections[section]]
+        chunks = sections[section].is_a?(Array) ? sections[section] : [ sections[section] ]
         raise Unavailable, "invalid sitemap section" unless chunks.all? { |xml| valid_sitemap?(xml, "urlset") }
       end
     end
@@ -314,7 +320,7 @@ class SeoSnapshot
 
     def file_signature
       stat = path.stat
-      [stat.ino, stat.size, stat.mtime.to_r]
+      [ stat.ino, stat.size, stat.mtime.to_r ]
     end
   end
 end

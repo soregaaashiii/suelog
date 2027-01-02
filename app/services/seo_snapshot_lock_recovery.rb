@@ -4,7 +4,8 @@
 # only this application's SEO lock owner, idle in a SELECT transaction for
 # over fifteen minutes, can prevent a required deployment build indefinitely.
 class SeoSnapshotLockRecovery
-  def self.recover(connection)
+  def self.recover(connection, lock_id: SeoSnapshot::DATABASE_LOCKS.fetch(:runtime))
+    raise ArgumentError, "unknown SEO lock" unless SeoSnapshot::DATABASE_LOCKS.value?(lock_id)
     rows = connection.select_all(<<~SQL)
       SELECT pg_terminate_backend(a.pid) AS terminated
       FROM pg_stat_activity a
@@ -17,7 +18,7 @@ class SeoSnapshotLockRecovery
         AND EXISTS (
           SELECT 1 FROM pg_locks l WHERE l.pid = a.pid
             AND l.locktype = 'advisory' AND l.granted
-            AND l.classid = 0 AND l.objid = 774239105 AND l.objsubid = 1
+            AND l.classid = 0 AND l.objid = #{lock_id} AND l.objsubid = 1
         )
     SQL
     recovered = rows.count { |row| ActiveModel::Type::Boolean.new.cast(row["terminated"]) }
