@@ -1,0 +1,130 @@
+Inspecting 3 files
+CCC
+
+Offenses:
+
+app/services/shop_discovery_pages.rb:5:24: C: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+    "smoking/paper" => ["紙タバコが吸える店", "紙タバコのみ・紙と加熱式の両方に対応する登録条件のある店舗です。喫煙情報が未確認の店舗も含まれます。席や喫煙所、曜日・時間の制限は店舗詳細で確認してください。"],
+                       ^
+app/services/shop_discovery_pages.rb:6:33: C: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+    "equipment/private-room" => ["個室のある喫煙可能店舗", "半個室・完全個室の登録がある店舗です。個室内で吸えるとは限りません。対象の席を店舗詳細で確認してください。"],
+                                ^
+app/services/shop_discovery_pages.rb:7:41: C: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+    "equipment/private-room-izakaya" => ["個室のある喫煙可能な居酒屋", "半個室・完全個室のある居酒屋です。個室内の喫煙可否・人数・予約条件は各店舗で確認してください。"],
+                                        ^
+app/services/shop_discovery_pages.rb:8:38: C: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+    "equipment/semi-private-room" => ["半個室のある喫煙可能店舗", "半個室と登録された店舗です。半個室内での喫煙可否は店舗ごとに確認してください。"],
+                                     ^
+app/services/shop_discovery_pages.rb:9:38: C: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+    "equipment/all-you-can-drink" => ["飲み放題のある喫煙可能店舗", "飲み放題ありと登録された店舗です。対象コース・時間・料金は店舗詳細で確認してください。"],
+                                     ^
+app/services/shop_discovery_pages.rb:10:24: C: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+    "hours/daytime" => ["昼営業の喫煙可能店舗", "通常営業時間の登録に11時〜15時の営業が含まれる店舗です。昼飲みやその時間帯の喫煙を保証するものではありません。"],
+                       ^
+app/services/shop_discovery_pages.rb:11:27: C: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+    "hours/late-night" => ["深夜営業の喫煙可能店舗", "登録された通常営業時間に午前0時〜5時の営業がある店舗です。深夜営業の曜日と、喫煙できる時間は各店舗で確認してください。"],
+                          ^
+app/services/shop_discovery_pages.rb:12:28: C: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+    "budget/under-3000" => ["予算3,000円以下の喫煙可能店舗", "登録された予算帯の上限が3,000円以下の店舗です。支払総額を保証するものではなく、注文内容や追加料金により変わります。"]
+                           ^
+app/services/shop_discovery_pages.rb:21:57: C: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+    @contexts ||= @directory.regions.map { |slug, data| ["/areas/#{slug}", data.except("ids").merge("slug" => slug)] }.to_h.merge(
+                                                        ^
+app/services/shop_discovery_pages.rb:25:49: C: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+        @directory.stations.to_h { |slug, data| ["/stations/#{slug}", data.except("ids").merge("slug" => slug, "label" => "#{data.fetch('label')}周辺")] }
+                                                ^
+app/services/shop_discovery_pages.rb:125:32: C: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+        paths << "/#{area}" if [row[:area], row[:address], row[:nearest_station]].any? { |v| v.to_s.include?(label) }
+                               ^
+app/services/shop_discovery_pages.rb:145:53: C: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+      result = each_definition.filter_map { |entry| [entry[:path], nil] if existing_definition?(entry) }.to_h
+                                                    ^
+app/services/shop_discovery_pages.rb:182:9: C: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+        [existing_definition?(entry) ? 0 : 1, entry[:base].nil? ? 0 : 1, entry[:path]]
+        ^
+app/services/shop_discovery_pages.rb:204:9: C: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+        [entry[:path], { published: published, canonical: canonical, reason: reason }]
+        ^
+app/services/shop_discovery_pages.rb:271:58: C: [Corrected] Style/StringLiterals: Prefer double-quoted strings unless you need single quotes to avoid extra backslashes for escaping.
+      { label: entry[:label], kind: entry[:filter].split('/').first, geography_kind: "discovery", count: count, parent_count: count,
+                                                         ^^^
+test/services/shop_discovery_lookup_test.rb:70:5: C: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+    [parent, station].each do |node|
+    ^
+script/measure_discovery_lookup.rb:4:19: C: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+source = IO.popen(["git", "show", "66b7ab12b13f6e3c33fbc81c2f70519d5901cd57:app/services/shop_discovery_pages.rb"], &:read)
+                  ^
+script/measure_discovery_lookup.rb:10:39: C: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+    @regions = count.times.to_h { |i| ["region-#{i}", {"label" => "Region #{i}"}] }
+                                      ^
+script/measure_discovery_lookup.rb:10:55: C: [Corrected] Layout/SpaceInsideHashLiteralBraces: Space inside { missing.
+    @regions = count.times.to_h { |i| ["region-#{i}", {"label" => "Region #{i}"}] }
+                                                      ^
+script/measure_discovery_lookup.rb:10:80: C: [Corrected] Layout/SpaceInsideHashLiteralBraces: Space inside } missing.
+    @regions = count.times.to_h { |i| ["region-#{i}", {"label" => "Region #{i}"}] }
+                                                                               ^
+script/measure_discovery_lookup.rb:11:40: C: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+    @stations = count.times.to_h { |i| ["station-#{i}", {"label" => "Station #{i}"}] }
+                                       ^
+script/measure_discovery_lookup.rb:11:57: C: [Corrected] Layout/SpaceInsideHashLiteralBraces: Space inside { missing.
+    @stations = count.times.to_h { |i| ["station-#{i}", {"label" => "Station #{i}"}] }
+                                                        ^
+script/measure_discovery_lookup.rb:11:83: C: [Corrected] Layout/SpaceInsideHashLiteralBraces: Space inside } missing.
+    @stations = count.times.to_h { |i| ["station-#{i}", {"label" => "Station #{i}"}] }
+                                                                                  ^
+script/measure_discovery_lookup.rb:12:14: C: [Corrected] Layout/SpaceInsideHashLiteralBraces: Space inside { missing.
+    @stats = {"facets" => GeographicFacets::GENRES.to_h { |slug, _| ["genre/#{slug}", {"count" => 12}] }}
+             ^
+script/measure_discovery_lookup.rb:12:69: C: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+    @stats = {"facets" => GeographicFacets::GENRES.to_h { |slug, _| ["genre/#{slug}", {"count" => 12}] }}
+                                                                    ^
+script/measure_discovery_lookup.rb:12:87: C: [Corrected] Layout/SpaceInsideHashLiteralBraces: Space inside { missing.
+    @stats = {"facets" => GeographicFacets::GENRES.to_h { |slug, _| ["genre/#{slug}", {"count" => 12}] }}
+                                                                                      ^
+script/measure_discovery_lookup.rb:12:101: C: [Corrected] Layout/SpaceInsideHashLiteralBraces: Space inside } missing.
+    @stats = {"facets" => GeographicFacets::GENRES.to_h { |slug, _| ["genre/#{slug}", {"count" => 12}] }}
+                                                                                                    ^
+script/measure_discovery_lookup.rb:12:105: C: [Corrected] Layout/SpaceInsideHashLiteralBraces: Space inside } missing.
+    @stats = {"facets" => GeographicFacets::GENRES.to_h { |slug, _| ["genre/#{slug}", {"count" => 12}] }}
+                                                                                                        ^
+script/measure_discovery_lookup.rb:27:19: C: [Corrected] Layout/SpaceInsideHashLiteralBraces: Space inside { missing.
+states = Hash.new({published: true})
+                  ^
+script/measure_discovery_lookup.rb:27:35: C: [Corrected] Layout/SpaceInsideHashLiteralBraces: Space inside } missing.
+states = Hash.new({published: true})
+                                  ^
+script/measure_discovery_lookup.rb:28:11: C: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+classes = [PriorDiscoveryPages, ShopDiscoveryPages].map do |parent|
+          ^
+script/measure_discovery_lookup.rb:32:36: C: [Corrected] Layout/SpaceInsideHashLiteralBraces: Space inside { missing.
+    define_method(:decision) { |_| {published: true} }
+                                   ^
+script/measure_discovery_lookup.rb:32:52: C: [Corrected] Layout/SpaceInsideHashLiteralBraces: Space inside } missing.
+    define_method(:decision) { |_| {published: true} }
+                                                   ^
+script/measure_discovery_lookup.rb:38:12: C: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+expected = [expected_pages.definition(path), expected_pages.published.select { |entry| entry[:base] == base }]
+           ^
+script/measure_discovery_lookup.rb:39:16: C: [Corrected] Layout/SpaceInsideHashLiteralBraces: Space inside { missing.
+measurements = {prior: [], current: []}
+               ^
+script/measure_discovery_lookup.rb:39:39: C: [Corrected] Layout/SpaceInsideHashLiteralBraces: Space inside } missing.
+measurements = {prior: [], current: []}
+                                      ^
+script/measure_discovery_lookup.rb:49:70: C: [Corrected] Layout/SpaceInsideArrayLiteralBrackets: Use space inside array brackets.
+    raise "definition or published links changed" unless expected == [definition, links]
+                                                                     ^
+script/measure_discovery_lookup.rb:50:60: C: [Corrected] Layout/SpaceInsideHashLiteralBraces: Space inside { missing.
+    measurements.fetch(index.zero? ? :prior : :current) << {seconds: elapsed, allocated_objects: GC.stat(:total_allocated_objects) - before}
+                                                           ^
+script/measure_discovery_lookup.rb:50:140: C: [Corrected] Layout/SpaceInsideHashLiteralBraces: Space inside } missing.
+    measurements.fetch(index.zero? ? :prior : :current) << {seconds: elapsed, allocated_objects: GC.stat(:total_allocated_objects) - before}
+                                                                                                                                           ^
+script/measure_discovery_lookup.rb:53:6: C: [Corrected] Layout/SpaceInsideHashLiteralBraces: Space inside { missing.
+puts({fixture_regions: count, fixture_stations: count, compiled_definitions: expected_pages.definitions.size,
+     ^
+script/measure_discovery_lookup.rb:54:108: C: [Corrected] Layout/SpaceInsideHashLiteralBraces: Space inside } missing.
+  measurements: measurements, same_definitions_and_links: true, production_requests: 0, database_queries: 0}.to_json)
+                                                                                                           ^
+
+3 files inspected, 41 offenses detected, 41 offenses corrected
