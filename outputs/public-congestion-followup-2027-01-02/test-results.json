@@ -1,0 +1,26 @@
+{
+  "ruby": "3.2.2",
+  "sqlite_targeted": {
+    "tests": 62,
+    "assertions": 921
+  },
+  "sqlite_regression": {
+    "tests": 65,
+    "assertions": 944
+  },
+  "browser": {
+    "tests": 5,
+    "assertions": 40
+  },
+  "local_postgres_focused": {
+    "tests": 20,
+    "assertions": 192
+  },
+  "total_test_executions": 152,
+  "total_assertions": 2097,
+  "failures": 0,
+  "errors": 0,
+  "skips": 0,
+  "native_visibility_cases": 5,
+  "schema_change_in_production": false
+}

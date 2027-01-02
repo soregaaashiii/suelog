@@ -1,0 +1,9 @@
+{
+  "prior_median_ms": 74.82900004833937,
+  "cold_median_ms": 60.37699989974499,
+  "hit_median_ms": 22.43000001180917,
+  "cold_reduction_percent": 19.313367998046772,
+  "hit_reduction_percent": 70.02499031482522,
+  "ranking_ids_identical": true,
+  "production_speed_percentage": null
+}

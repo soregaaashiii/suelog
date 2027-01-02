@@ -40,6 +40,37 @@ class ShopsControllerRecommendationsTest < ActiveSupport::TestCase
     connection.define_singleton_method(:select_all, original) if connection && original
   end
 
+  test "native candidate projection preserves the preceding release including duplicate timestamps and match flags" do
+    origin = insert_shop(latitude: 34.6937, longitude: 135.5023, genre: "バー", genre_other: "パブ")
+    random = Random.new(94)
+    stamp = 2.days.ago.change(usec: 0)
+    90.times do |index|
+      candidate = insert_shop(latitude: origin.latitude + random.rand(5) * 0.0001,
+        longitude: origin.longitude + random.rand(5) * 0.0001,
+        genre: index.even? ? "バー" : "カフェ", genre_other: index % 3 == 0 ? "パブ" : nil,
+        smoking_area: index % 4 == 0 ? "separated" : "all_smoking",
+        confirmed: index % 4 == 0 ? nil : Date.current,
+        open: index.even?, created_at: stamp + Rational(index % 5, 1_000_000))
+      insert_clicks(candidate, index % 3)
+    end
+    methods = %i[nearby_shops_for same_genre_shops_for popular_shops_for]
+    ["all_smoking", "unknown"].each do |smoking|
+      origin.smoking_area = smoking
+      prior = ShopsController.new
+      original = RecommendationCandidateProjection.method(:columns_for)
+      begin
+        RecommendationCandidateProjection.define_singleton_method(:columns_for) { |*args, **options| RecommendationCandidateProjection::LEGACY }
+        expected = methods.map { |method| prior.send(method, origin) }
+      ensure
+        RecommendationCandidateProjection.define_singleton_method(:columns_for, original)
+      end
+      current = ShopsController.new
+      methods.each_with_index do |method, index|
+        assert_shop_results_equal expected[index], current.send(method, origin), compare_clicks: method == :popular_shops_for
+      end
+    end
+  end
+
   test "related article cards retain the slug used by public links" do
     now = Time.current
     Article.insert_all!([{ title: "梅田のバー", slug: "umeda-bar-regression", summary: "梅田", published: true, published_at: now, created_at: now, updated_at: now }])
@@ -287,7 +318,7 @@ class ShopsControllerRecommendationsTest < ActiveSupport::TestCase
       optimized(:popular_shops_for, origin)
     end
     ranking_queries = sql.select do |statement|
-      statement.include?('"shops"."latitude"') && statement.include?('"shops"."genre"') && !statement.match?(/WHERE .*\bid["`]? IN \(/i)
+      statement.include?('"shops"."latitude"') && statement.match?(/shops["`]?\.["`]?genre/i) && !statement.match?(/WHERE .*\bid["`]? IN \(/i)
     end
     open_queries = sql.select { |statement| statement.include?("shop_business_hour_windows") }
     click_queries = sql.select do |statement|

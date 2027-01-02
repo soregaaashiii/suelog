@@ -1,0 +1,22 @@
+
+Run options: --seed 13173
+
+# Running:
+
+F
+
+Failure:
+ShopsControllerRecommendationsTest#test_popular_ranking_preserves_zero_clicks_ties_nulls_and_virtual_click_counts [test/controllers/shops_controller_recommendations_test.rb:202]:
+--- expected
++++ actual
+@@ -1 +1 @@
+-[980190965, 980190964, 980190966, 980190968, 980190969, 980190970]
++[980190964, 980190965, 980190966, 980190968, 980190969, 980190970]
+
+
+bin/rails test test/controllers/shops_controller_recommendations_test.rb:185
+
+
+
+Finished in 0.186146s, 5.3721 runs/s, 5.3721 assertions/s.
+1 runs, 1 assertions, 1 failures, 0 errors, 0 skips

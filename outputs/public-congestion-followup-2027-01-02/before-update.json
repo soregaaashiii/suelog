@@ -1,0 +1,22 @@
+{
+  "phase": "before-update",
+  "requests": [
+    {
+      "path": "/area_choices",
+      "utc": "2027-01-02T08:33:44.355452+00:00",
+      "request_id": "congestion-before-update-c4b20b33-0e2a-49ea-aefb-2f458741682e",
+      "error": "timeout",
+      "total_ms": 20136.22
+    },
+    {
+      "path": "/genre_choices",
+      "utc": "2027-01-02T08:34:05.500132+00:00",
+      "request_id": "congestion-before-update-1806fd45-2feb-48aa-87e9-a5b7a52503d8",
+      "error": "timeout",
+      "total_ms": 20092.16
+    }
+  ],
+  "load_test": false,
+  "parallel_requests": 1,
+  "extra_measurement_pageviews": false
+}
