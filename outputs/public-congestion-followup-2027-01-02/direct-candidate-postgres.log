@@ -1,0 +1,10 @@
+Please switch from -n/--name to -i/--include
+
+Run options: -n "/native_candidate|other_adapters|postgres_projects|blank_genres_and|typed_match|numeric_instants/" --seed 26330
+
+# Running:
+
+......
+
+Finished in 0.417857s, 14.3590 runs/s, 390.0856 assertions/s.
+6 runs, 163 assertions, 0 failures, 0 errors, 0 skips
