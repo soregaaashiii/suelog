@@ -10,7 +10,7 @@ class GeographicPageGuideTest < ActiveSupport::TestCase
   test "condition counts are intersections with the selected page not the whole parent" do
     guide = build_guide("region", "suita", "genre", "izakaya")
     assert_match(/掲載20件のうち.*12件/, guide.overview)
-    assert_equal [12, 0, 0, 12], guide.conditions.map { |r| r[:count] }
+    assert_equal [ 12, 0, 0, 12 ], guide.conditions.map { |r| r[:count] }
     assert_equal 12, guide.conditions.first[:destination_count]
     assert_nil guide.conditions.first[:path], "same genre subset keeps its parent canonical"
     assert_empty guide.other_stations
@@ -25,7 +25,7 @@ class GeographicPageGuideTest < ActiveSupport::TestCase
     Rails.cache.clear
     guide = build_guide("region", "suita")
     assert_match(/20件/, guide.overview)
-    assert_equal [3, 5, 0, 20], guide.conditions.map { |r| r[:count] }
+    assert_equal [ 3, 5, 0, 20 ], guide.conditions.map { |r| r[:count] }
     assert guide.conditions.first(3).all? { |r| r[:path].nil? }
   end
 
@@ -38,8 +38,8 @@ class GeographicPageGuideTest < ActiveSupport::TestCase
     Shop.where("name LIKE ?", "淀屋橋駅%").update_all(address: "大阪府大阪市中央区北浜1-1")
     Rails.cache.clear
     guide = build_guide("station", "temma", "genre", "izakaya")
-    assert_equal ["/stations/ogimachi/genre/izakaya"], guide.other_stations.map { |r| r[:path] }
-    assert_equal [10], guide.other_stations.map { |r| r[:count] }
+    assert_equal [ "/stations/ogimachi/genre/izakaya" ], guide.other_stations.map { |r| r[:path] }
+    assert_equal [ 10 ], guide.other_stations.map { |r| r[:count] }
     assert guide.other_stations.none? { |r| r[:path].include?("esaka") || r[:path].include?("osaka-temmangu") }
     base = build_guide("station", "temma")
     assert_match(/天満駅が登録された最寄駅/, base.overview)
@@ -49,7 +49,7 @@ class GeographicPageGuideTest < ActiveSupport::TestCase
   test "reviewed nationwide municipalities link stations without name based cross city matches" do
     city = AreaNode.create!(key: "guide-city", name: "新宿区", kind: "municipality")
     other = AreaNode.create!(key: "guide-other", name: "別の市", kind: "municipality")
-    stations = [city, city, other].each_with_index.map do |parent, i|
+    stations = [ city, city, other ].each_with_index.map do |parent, i|
       station = AreaNode.create!(key: "guide-station-#{i}", name: "同名駅", kind: "station")
       AreaClosure.create!(ancestor_id: station.id, descendant_id: station.id)
       AreaClosure.create!(ancestor_id: parent.id, descendant_id: station.id)
@@ -61,7 +61,7 @@ class GeographicPageGuideTest < ActiveSupport::TestCase
     end
     Rails.cache.clear
     guide = build_guide("station", "station-#{stations.first.id}", "genre", "izakaya")
-    assert_equal ["/stations/station-#{stations[1].id}/genre/izakaya"], guide.other_stations.map { |link| link[:path] }
+    assert_equal [ "/stations/station-#{stations[1].id}/genre/izakaya" ], guide.other_stations.map { |link| link[:path] }
   end
 
   test "guide uses the existing cached snapshot with no additional database queries" do
@@ -79,6 +79,23 @@ class GeographicPageGuideTest < ActiveSupport::TestCase
         guide.other_stations
       end
       assert_empty queries
+    end
+  end
+
+  test "shared municipality membership stops on a match without materializing intersections" do
+    [ [], [ 1 ], [ 1000 ], [ 2000 ] ].product([ [], [ 1 ], [ 999 ], [ 2000 ] ]).each do |origin_ids, target_ids|
+      region_ids = (1..1000).to_a
+      expected = (region_ids & origin_ids).any? && (region_ids & target_ids).any?
+      region_ids.define_singleton_method(:&) { |_| raise "full intersection materialized" }
+      origin = { "regions" => [ "city" ], "key" => "origin" }
+      target = { "regions" => [ "city" ], "key" => "target" }
+      directory = Object.new
+      directory.define_singleton_method(:definition) { |*_args| { "key" => "region" } }
+      values = { "origin" => origin_ids, "target" => target_ids, "region" => region_ids }
+      directory.define_singleton_method(:stats) { |entry| { "ids" => values.fetch(entry.fetch("key")) } }
+      guide = GeographicPageGuide.new(directory: directory, facets: nil, entry: origin)
+      assert_equal expected, guide.send(:same_registered_region?, target)
+      assert_equal expected, guide.send(:same_registered_region?, target)
     end
   end
 

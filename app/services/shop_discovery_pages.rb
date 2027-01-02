@@ -87,6 +87,12 @@ class ShopDiscoveryPages
   # Resolve only the requested context, including the same positive-count genre
   # gate as contexts. Public lookups must not expand every national combination.
   def context_for(base)
+    @resolved_contexts ||= {}
+    return @resolved_contexts[base] if @resolved_contexts.key?(base)
+    @resolved_contexts[base] = resolve_context(base)
+  end
+
+  def resolve_context(base)
     fixed = { "/areas/osaka" => { "label" => "大阪府", "slug" => "osaka" },
       "/umeda" => { "label" => "梅田", "slug" => "umeda" }, "/namba" => { "label" => "難波", "slug" => "namba" } }
     return fixed[base] if fixed.key?(base)
