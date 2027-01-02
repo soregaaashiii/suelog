@@ -4,9 +4,11 @@
 
 ## 反映前に必要な承認
 
-`20270101020000_add_resumable_search_console_sync.rb` と `20270101020100_add_reviewed_seo_publication_policy.rb` の本番適用とコードの本番デプロイは別途承認が必要。実装・ローカル検証だけでは本番へ反映されない。
+初回の `20270101020000_add_resumable_search_console_sync.rb` と `20270101020100_add_reviewed_seo_publication_policy.rb` は、承認を受けて2027-01-01に本番適用済み。今回の追加改修に新しいマイグレーションはない。追加コードの本番デプロイとGSC取得有効化は別途承認が必要で、今回実施していない。
 
 ## 管理者が行う設定
+
+以下1〜4はサービスアカウントを利用する場合。既存OAuthを使う場合は末尾の「既存OAuth設定の再利用」を参照し、新しいサービスアカウントを重ねて作成しない。
 
 1. Google Cloudの利用するプロジェクトでSearch Console APIを有効にする。
 2. サービスアカウントを作成し、読み取り用のJSON鍵を用意する。鍵をチャットやGitに貼らない。
@@ -55,3 +57,12 @@ APIの変更前後比較は、設定変更の日時もPT日付へ揃える。既
 
 - [Search Analytics query](https://developers.google.com/webmaster-tools/v1/searchanalytics/query)
 - [日別取得・ページ送り・欠落と取得上限](https://developers.google.com/webmaster-tools/v1/how-tos/all-your-data)
+
+## 既存OAuth設定の再利用（追加改修・本番未反映）
+
+`script/fetch_gsc_insights.rb` と同じ `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REFRESH_TOKEN` が既にある場合、鍵ファイルを指定しなければこの3項目を利用する。新たなサービスアカウントの作成を必須にはしない。使用scopeは引き続き `webmasters.readonly` のみ。
+
+- 既存トークンにGSC読み取りscopeが許可されていること、指定プロパティの閲覧権限があることは別途確認が必要。変数名が存在するだけでは利用可能と断定しない。
+- 自動取得は `SEARCH_CONSOLE_API_ENABLED=true` と正確な `SEARCH_CONSOLE_PROPERTY` の設定が必要。今回それらの本番変更・有効化・API呼び出しは実施していない。
+- 鍵ファイルを明示した場合はその認証方式を優先し、無効なファイルを別の認証へ黙って切り替えない。
+- 管理画面の表示は設定方式と不足項目だけを確認し、トークン取得・Google API呼び出しを行わない。認証エラーは本文や認証値を保存せず、401として設定確認待ちにする。

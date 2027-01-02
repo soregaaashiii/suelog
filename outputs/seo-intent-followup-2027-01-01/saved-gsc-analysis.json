@@ -1,0 +1,536 @@
+{
+  "source": "tracked tmp/insights/gsc_query_pages.csv",
+  "latest_git_commit": "4a1a624e (2026-05-26)",
+  "period": null,
+  "current_search_metrics": false,
+  "source_sha256": "d79620b57c07d1a42c18fb08842387f643628c387d7f534b954bd367b08a5e25",
+  "rows": 3036,
+  "queries": 2715,
+  "pages": 1105,
+  "duplicate_query_page_pairs": 0,
+  "exported_clicks": 208,
+  "exported_impressions": 21427,
+  "incorrect_aggregate_ctr_queries": 15,
+  "incorrect_aggregate_position_queries": 148,
+  "page_kinds": {
+    "": 1,
+    "shops": 1076,
+    "articles": 13,
+    "umeda": 7,
+    "namba": 2,
+    "contact": 1,
+    "privacy": 1,
+    "terms": 1,
+    "map": 3
+  },
+  "top_queries": [
+    {
+      "query": "ザシングル 梅田",
+      "clicks": 1,
+      "impressions": 258,
+      "paths": [
+        "https://suelog.jp/shops/1925"
+      ],
+      "ctr_percent": 0.387597,
+      "position": 9.674419
+    },
+    {
+      "query": "third place shisha cafe&sweets bar",
+      "clicks": 1,
+      "impressions": 242,
+      "paths": [
+        "https://suelog.jp/shops/1538",
+        "https://suelog.jp/shops/1538/shop_reports/new"
+      ],
+      "ctr_percent": 0.413223,
+      "position": 8.830579
+    },
+    {
+      "query": "相席ラウンジ the single うめだ阪急東通り店 レビュー",
+      "clicks": 3,
+      "impressions": 228,
+      "paths": [
+        "https://suelog.jp/articles/the-single-umeda-smoking-room",
+        "https://suelog.jp/shops/1925"
+      ],
+      "ctr_percent": 1.315789,
+      "position": 7.75
+    },
+    {
+      "query": "kafka the listening & bar",
+      "clicks": 4,
+      "impressions": 227,
+      "paths": [
+        "https://suelog.jp/shops/377"
+      ],
+      "ctr_percent": 1.762115,
+      "position": 5.057269
+    },
+    {
+      "query": "吸えログ",
+      "clicks": 43,
+      "impressions": 224,
+      "paths": [
+        "https://suelog.jp/",
+        "https://suelog.jp/contact",
+        "https://suelog.jp/privacy",
+        "https://suelog.jp/shops/18/shop_edit_requests/new",
+        "https://suelog.jp/shops/183/shop_edit_requests/new",
+        "https://suelog.jp/shops/215/shop_reports/new",
+        "https://suelog.jp/shops/2166/shop_edit_requests/new",
+        "https://suelog.jp/shops/2322/shop_edit_requests/new",
+        "https://suelog.jp/shops/2333/shop_reports/new",
+        "https://suelog.jp/shops/270/shop_edit_requests/new",
+        "https://suelog.jp/shops/3433/shop_edit_requests/new",
+        "https://suelog.jp/shops/351/shop_edit_requests/new",
+        "https://suelog.jp/shops/354/shop_reports/new",
+        "https://suelog.jp/shops/377/shop_edit_requests/new",
+        "https://suelog.jp/shops/405/shop_reports/new",
+        "https://suelog.jp/shops/520/shop_reports/new",
+        "https://suelog.jp/shops/532/shop_edit_requests/new",
+        "https://suelog.jp/shops/562/shop_edit_requests/new",
+        "https://suelog.jp/shops/625/shop_edit_requests/new",
+        "https://suelog.jp/shops/95/shop_reports/new",
+        "https://suelog.jp/terms"
+      ],
+      "ctr_percent": 19.196429,
+      "position": 1.4375
+    },
+    {
+      "query": "曽根崎 バー 喫煙可能",
+      "clicks": 0,
+      "impressions": 224,
+      "paths": [
+        "https://suelog.jp/articles/umeda-bar-atmosphere-10/track_shop_click?shop_id=489",
+        "https://suelog.jp/shops/2929",
+        "https://suelog.jp/shops/3261",
+        "https://suelog.jp/shops/3264",
+        "https://suelog.jp/shops/3476",
+        "https://suelog.jp/shops/489",
+        "https://suelog.jp/shops/625",
+        "https://suelog.jp/shops/633",
+        "https://suelog.jp/shops/638",
+        "https://suelog.jp/shops/668"
+      ],
+      "ctr_percent": 0.0,
+      "position": 6.366071
+    },
+    {
+      "query": "queue カフェ",
+      "clicks": 0,
+      "impressions": 201,
+      "paths": [
+        "https://suelog.jp/shops/3448"
+      ],
+      "ctr_percent": 0.0,
+      "position": 8.432836
+    },
+    {
+      "query": "オリエンタルラウンジ 大阪駅前",
+      "clicks": 0,
+      "impressions": 158,
+      "paths": [
+        "https://suelog.jp/shops/1927"
+      ],
+      "ctr_percent": 0.0,
+      "position": 11.025316
+    },
+    {
+      "query": "焼き鳥とおつまみ 佐藤 野田本店",
+      "clicks": 0,
+      "impressions": 155,
+      "paths": [
+        "https://suelog.jp/shops/79"
+      ],
+      "ctr_percent": 0.0,
+      "position": 7.832258
+    },
+    {
+      "query": "韓国屋台酒場 韓ラブ -love- 梅田店 クチコミ",
+      "clicks": 0,
+      "impressions": 154,
+      "paths": [
+        "https://suelog.jp/shops/3769"
+      ],
+      "ctr_percent": 0.0,
+      "position": 10.87013
+    },
+    {
+      "query": "the single 梅田",
+      "clicks": 6,
+      "impressions": 125,
+      "paths": [
+        "https://suelog.jp/shops/1925"
+      ],
+      "ctr_percent": 4.8,
+      "position": 9.448
+    },
+    {
+      "query": "炭火焼き 煙 本店",
+      "clicks": 0,
+      "impressions": 123,
+      "paths": [
+        "https://suelog.jp/shops/2185"
+      ],
+      "ctr_percent": 0.0,
+      "position": 8.95935
+    }
+  ],
+  "smoking_queries": [
+    {
+      "query": "曽根崎 バー 喫煙可能",
+      "clicks": 0,
+      "impressions": 224,
+      "paths": [
+        "https://suelog.jp/articles/umeda-bar-atmosphere-10/track_shop_click?shop_id=489",
+        "https://suelog.jp/shops/2929",
+        "https://suelog.jp/shops/3261",
+        "https://suelog.jp/shops/3264",
+        "https://suelog.jp/shops/3476",
+        "https://suelog.jp/shops/489",
+        "https://suelog.jp/shops/625",
+        "https://suelog.jp/shops/633",
+        "https://suelog.jp/shops/638",
+        "https://suelog.jp/shops/668"
+      ],
+      "ctr_percent": 0.0,
+      "position": 6.366071
+    },
+    {
+      "query": "バルチカ03 喫煙所",
+      "clicks": 1,
+      "impressions": 114,
+      "paths": [
+        "https://suelog.jp/shops/469"
+      ],
+      "ctr_percent": 0.877193,
+      "position": 10.72807
+    },
+    {
+      "query": "お初天神 居酒屋 喫煙可",
+      "clicks": 0,
+      "impressions": 86,
+      "paths": [
+        "https://suelog.jp/articles/ohatsutenjin-smoking-izakaya",
+        "https://suelog.jp/shops/2172",
+        "https://suelog.jp/shops/2995",
+        "https://suelog.jp/shops/3003",
+        "https://suelog.jp/shops/33",
+        "https://suelog.jp/shops/4",
+        "https://suelog.jp/shops/4238",
+        "https://suelog.jp/shops/4239"
+      ],
+      "ctr_percent": 0.0,
+      "position": 23.081395
+    },
+    {
+      "query": "東通り タバコ吸える 居酒屋",
+      "clicks": 0,
+      "impressions": 77,
+      "paths": [
+        "https://suelog.jp/shops/241",
+        "https://suelog.jp/shops/241/shop_edit_requests/new",
+        "https://suelog.jp/shops/3673",
+        "https://suelog.jp/shops/4225",
+        "https://suelog.jp/shops/4229"
+      ],
+      "ctr_percent": 0.0,
+      "position": 29.441558
+    },
+    {
+      "query": "梅田 居酒屋 喫煙可",
+      "clicks": 0,
+      "impressions": 74,
+      "paths": [
+        "https://suelog.jp/articles/umeda-all-you-can-drink-smoking",
+        "https://suelog.jp/articles/umeda-cheap-smoking-izakaya",
+        "https://suelog.jp/articles/umeda-private-room-smoking",
+        "https://suelog.jp/umeda/genre/izakaya"
+      ],
+      "ctr_percent": 0.0,
+      "position": 25.486486
+    },
+    {
+      "query": "東通り 居酒屋 喫煙可",
+      "clicks": 0,
+      "impressions": 67,
+      "paths": [
+        "https://suelog.jp/shops/241",
+        "https://suelog.jp/shops/3673",
+        "https://suelog.jp/shops/4229",
+        "https://suelog.jp/shops/524",
+        "https://suelog.jp/umeda/genre/izakaya"
+      ],
+      "ctr_percent": 0.0,
+      "position": 18.597015
+    },
+    {
+      "query": "梅田駅 居酒屋 喫煙可",
+      "clicks": 0,
+      "impressions": 67,
+      "paths": [
+        "https://suelog.jp/articles/umeda-all-you-can-drink-smoking",
+        "https://suelog.jp/articles/umeda-cheap-smoking-izakaya",
+        "https://suelog.jp/articles/umeda-private-room-smoking",
+        "https://suelog.jp/umeda/genre/izakaya"
+      ],
+      "ctr_percent": 0.0,
+      "position": 24.58209
+    },
+    {
+      "query": "太融寺 タバコ吸える 居酒屋",
+      "clicks": 0,
+      "impressions": 62,
+      "paths": [
+        "https://suelog.jp/shops/218",
+        "https://suelog.jp/shops/2267",
+        "https://suelog.jp/shops/2647",
+        "https://suelog.jp/shops/27",
+        "https://suelog.jp/shops/3665",
+        "https://suelog.jp/shops/386",
+        "https://suelog.jp/shops/42",
+        "https://suelog.jp/shops/55"
+      ],
+      "ctr_percent": 0.0,
+      "position": 21.967742
+    },
+    {
+      "query": "梅田 タバコ吸える 居酒屋",
+      "clicks": 0,
+      "impressions": 57,
+      "paths": [
+        "https://suelog.jp/articles/umeda-cheap-smoking-izakaya",
+        "https://suelog.jp/articles/umeda-private-room-smoking"
+      ],
+      "ctr_percent": 0.0,
+      "position": 24.245614
+    },
+    {
+      "query": "リンクス 喫煙所",
+      "clicks": 0,
+      "impressions": 52,
+      "paths": [
+        "https://suelog.jp/shops/269",
+        "https://suelog.jp/shops/270"
+      ],
+      "ctr_percent": 0.0,
+      "position": 10.961538
+    },
+    {
+      "query": "nu茶屋町 喫煙所",
+      "clicks": 0,
+      "impressions": 51,
+      "paths": [
+        "https://suelog.jp/shops/1967"
+      ],
+      "ctr_percent": 0.0,
+      "position": 11.607843
+    },
+    {
+      "query": "梅田 居酒屋 喫煙可 個室",
+      "clicks": 3,
+      "impressions": 51,
+      "paths": [
+        "https://suelog.jp/articles/umeda-private-room-smoking"
+      ],
+      "ctr_percent": 5.882353,
+      "position": 9.745098
+    },
+    {
+      "query": "太融寺 居酒屋 喫煙可",
+      "clicks": 0,
+      "impressions": 46,
+      "paths": [
+        "https://suelog.jp/articles/umeda-all-you-can-drink-smoking",
+        "https://suelog.jp/shops/2267",
+        "https://suelog.jp/shops/27",
+        "https://suelog.jp/shops/42",
+        "https://suelog.jp/shops/567",
+        "https://suelog.jp/umeda/genre/izakaya"
+      ],
+      "ctr_percent": 0.0,
+      "position": 26.065217
+    },
+    {
+      "query": "お初天神 タバコ吸える 居酒屋",
+      "clicks": 0,
+      "impressions": 42,
+      "paths": [
+        "https://suelog.jp/articles/ohatsutenjin-smoking-izakaya",
+        "https://suelog.jp/shops/2995",
+        "https://suelog.jp/shops/3003",
+        "https://suelog.jp/shops/4",
+        "https://suelog.jp/shops/4239"
+      ],
+      "ctr_percent": 0.0,
+      "position": 25.02381
+    },
+    {
+      "query": "堂山 タバコ吸える 居酒屋",
+      "clicks": 0,
+      "impressions": 42,
+      "paths": [
+        "https://suelog.jp/articles/umeda-cheap-smoking-izakaya",
+        "https://suelog.jp/shops/18",
+        "https://suelog.jp/shops/3",
+        "https://suelog.jp/shops/3673",
+        "https://suelog.jp/shops/522"
+      ],
+      "ctr_percent": 0.0,
+      "position": 25.190476
+    }
+  ],
+  "historical_low_ctr_rank4_20_pages": [
+    {
+      "url": "https://suelog.jp/shops/3448",
+      "clicks": 2,
+      "impressions": 521,
+      "paths": [
+        "https://suelog.jp/shops/3448"
+      ],
+      "ctr_percent": 0.383877,
+      "position": 9.049904
+    },
+    {
+      "url": "https://suelog.jp/shops/1927",
+      "clicks": 0,
+      "impressions": 311,
+      "paths": [
+        "https://suelog.jp/shops/1927"
+      ],
+      "ctr_percent": 0.0,
+      "position": 10.598071
+    },
+    {
+      "url": "https://suelog.jp/shops/79",
+      "clicks": 1,
+      "impressions": 305,
+      "paths": [
+        "https://suelog.jp/shops/79"
+      ],
+      "ctr_percent": 0.327869,
+      "position": 8.993443
+    },
+    {
+      "url": "https://suelog.jp/shops/1538",
+      "clicks": 1,
+      "impressions": 289,
+      "paths": [
+        "https://suelog.jp/shops/1538"
+      ],
+      "ctr_percent": 0.346021,
+      "position": 8.702422
+    },
+    {
+      "url": "https://suelog.jp/shops/469",
+      "clicks": 2,
+      "impressions": 281,
+      "paths": [
+        "https://suelog.jp/shops/469"
+      ],
+      "ctr_percent": 0.711744,
+      "position": 9.761566
+    },
+    {
+      "url": "https://suelog.jp/shops/1953",
+      "clicks": 1,
+      "impressions": 248,
+      "paths": [
+        "https://suelog.jp/shops/1953"
+      ],
+      "ctr_percent": 0.403226,
+      "position": 8.729839
+    },
+    {
+      "url": "https://suelog.jp/shops/1717",
+      "clicks": 1,
+      "impressions": 220,
+      "paths": [
+        "https://suelog.jp/shops/1717"
+      ],
+      "ctr_percent": 0.454545,
+      "position": 8.218182
+    },
+    {
+      "url": "https://suelog.jp/shops/3040",
+      "clicks": 1,
+      "impressions": 166,
+      "paths": [
+        "https://suelog.jp/shops/3040"
+      ],
+      "ctr_percent": 0.60241,
+      "position": 8.686747
+    },
+    {
+      "url": "https://suelog.jp/shops/3341",
+      "clicks": 0,
+      "impressions": 162,
+      "paths": [
+        "https://suelog.jp/shops/3341"
+      ],
+      "ctr_percent": 0.0,
+      "position": 7.635802
+    },
+    {
+      "url": "https://suelog.jp/shops/104",
+      "clicks": 1,
+      "impressions": 161,
+      "paths": [
+        "https://suelog.jp/shops/104"
+      ],
+      "ctr_percent": 0.621118,
+      "position": 7.341615
+    },
+    {
+      "url": "https://suelog.jp/shops/3769",
+      "clicks": 0,
+      "impressions": 156,
+      "paths": [
+        "https://suelog.jp/shops/3769"
+      ],
+      "ctr_percent": 0.0,
+      "position": 10.801282
+    },
+    {
+      "url": "https://suelog.jp/shops/3274",
+      "clicks": 0,
+      "impressions": 154,
+      "paths": [
+        "https://suelog.jp/shops/3274"
+      ],
+      "ctr_percent": 0.0,
+      "position": 8.818182
+    }
+  ],
+  "brand_example": {
+    "query": "吸えログ",
+    "stored_ctr": 0.0447,
+    "clicks": 43,
+    "impressions": 224,
+    "paths": [
+      "https://suelog.jp/",
+      "https://suelog.jp/contact",
+      "https://suelog.jp/privacy",
+      "https://suelog.jp/shops/18/shop_edit_requests/new",
+      "https://suelog.jp/shops/183/shop_edit_requests/new",
+      "https://suelog.jp/shops/215/shop_reports/new",
+      "https://suelog.jp/shops/2166/shop_edit_requests/new",
+      "https://suelog.jp/shops/2322/shop_edit_requests/new",
+      "https://suelog.jp/shops/2333/shop_reports/new",
+      "https://suelog.jp/shops/270/shop_edit_requests/new",
+      "https://suelog.jp/shops/3433/shop_edit_requests/new",
+      "https://suelog.jp/shops/351/shop_edit_requests/new",
+      "https://suelog.jp/shops/354/shop_reports/new",
+      "https://suelog.jp/shops/377/shop_edit_requests/new",
+      "https://suelog.jp/shops/405/shop_reports/new",
+      "https://suelog.jp/shops/520/shop_reports/new",
+      "https://suelog.jp/shops/532/shop_edit_requests/new",
+      "https://suelog.jp/shops/562/shop_edit_requests/new",
+      "https://suelog.jp/shops/625/shop_edit_requests/new",
+      "https://suelog.jp/shops/95/shop_reports/new",
+      "https://suelog.jp/terms"
+    ],
+    "ctr_percent": 19.196429,
+    "position": 1.4375
+  }
+}

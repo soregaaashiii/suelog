@@ -1,4 +1,5 @@
 <%# /Users/kawamuratakuya/dev/suelog/app/views/admin/shops/index.html.erb %>
+<p><%= link_to "店舗情報の確認・更新候補", freshness_admin_shops_path %></p>
 
 <% hotpepper_setup = %w[hotpepper_missing hotpepper_configured hotpepper_not_found].include?(@status) %>
 <% gurunavi_setup = %w[gurunavi_missing gurunavi_configured gurunavi_not_found].include?(@status) %>

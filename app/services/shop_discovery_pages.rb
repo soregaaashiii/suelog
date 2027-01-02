@@ -17,6 +17,8 @@ class ShopDiscoveryPages
     @directory = directory
   end
 
+  attr_reader :directory, :current_scope_ids
+
   def contexts
     @contexts ||= @directory.regions.map { |slug, data| [ "/areas/#{slug}", data.except("ids").merge("slug" => slug) ] }.to_h.merge(
       "/areas/osaka" => { "label" => "大阪府", "slug" => "osaka" },
@@ -175,11 +177,33 @@ class ShopDiscoveryPages
   def scope(entry)
     # Recheck current conditions after the cached snapshot, including moderation.
     base = Shop.approved.where(id: ids(entry).to_a)
+    if (genre = entry[:context]["genre_key"])
+      facet = GeographicFacets.new(@directory).definition("genre", genre.delete_prefix("genre/"))
+      base = facet["master_id"] ? GenreNode.active.find(facet["master_id"]).shop_scope(base) : ShopGenreFilter.apply(base, facet.fetch("terms"))
+    end
+    geography = entry[:base].to_s.match(%r{\A/(areas|stations)/([a-z0-9-]+)})
+    node = geography && @directory.definition(geography[1] == "areas" ? "region" : "station", geography[2])
+    base = AreaNode.active.find(node.fetch("master_id")).shop_scope(base) if node && node["master_id"]
     current_ids = base.reorder(nil).pluck(:id, *ShopDiscoveryConditions::COLUMNS).filter_map do |id, *values|
       row = ShopDiscoveryConditions::COLUMNS.zip(values).to_h.merge(id: id)
-      id if (entry[:base].nil? || context_paths(row).include?(entry[:base])) && ShopDiscoveryConditions.keys(row).include?(entry[:filter])
+      id if current_context?(row, entry, node) && ShopDiscoveryConditions.keys(row).include?(entry[:filter])
     end
+    @current_scope_ids = current_ids
     base.where(id: current_ids)
+  end
+
+  def current_context?(row, entry, node)
+    return true if entry[:base].nil? || node&.fetch("master_id", nil)
+    region = @directory.region_key(row[:address])
+    base = entry[:base].sub(%r{/genre/[^/]+\z}, "")
+    osaka = region || row[:address].to_s.delete(" 　").start_with?("大阪府")
+    return !!osaka if base == "/areas/osaka"
+    if %w[/umeda /namba].include?(base)
+      label = base == "/umeda" ? "梅田" : "難波"
+      return !!osaka && [ row[:area], row[:address], row[:nearest_station] ].any? { |value| value.to_s.include?(label) }
+    end
+    return region == node.fetch("slug") if node&.fetch("kind") == "region"
+    node && @directory.station_key(row[:nearest_station], region) == node.fetch("slug")
   end
 
   def decisions
@@ -194,18 +218,19 @@ class ShopDiscoveryPages
         reason = policy.reason(entry[:path], count: count, ids: ids(entry))
         published = policy.eligible?(entry[:path], count: count, ids: ids(entry))
         if published && !existing_definition?(entry) && (parent = parent_decision(entry))
-          if parent[:count] - count < GeographicFacets::MIN_DIFFERENCE || count.fdiv(parent[:count]) > GeographicFacets::MAX_PARENT_SHARE
+          if (parent[:count] - count < GeographicFacets::MIN_DIFFERENCE || count.fdiv(parent[:count]) > GeographicFacets::MAX_PARENT_SHARE) &&
+              !policy.retain_intent?(entry[:path], parent[:canonical], ids: ids(entry))
             canonical, published, reason = parent[:canonical], false, "near_parent"
           end
         end
         if published
           signature = SeoIdSet.fingerprint(ids(entry))
-          if seen.key?(signature)
+          if seen.key?(signature) && !policy.retain_intent?(entry[:path], seen.fetch(signature), ids: ids(entry))
             canonical = seen.fetch(signature)
             published = false
             reason = "duplicate"
           else
-            seen[signature] = canonical
+            seen[signature] ||= canonical
             reason = "eligible"
           end
         end
@@ -261,6 +286,8 @@ class ShopDiscoveryPages
     end
   end
 
+  alias_method :published_for_base, :published_for
+
   def related_to(entry, limit: 12)
     each_published.lazy.select do |item|
       item[:path] != entry[:path] && (item[:base] == entry[:base] ||
@@ -268,8 +295,9 @@ class ShopDiscoveryPages
     end.take(limit).to_a
   end
 
-  def metadata(entry)
-    { heading: entry[:label], title: "#{entry[:label]}｜吸えログ", description: "#{entry[:label]}を掲載。営業時間・地図・喫煙条件を比較できます。#{entry[:note]}" }
+  def metadata(entry, count: nil)
+    inventory = count.nil? ? "を掲載。" : "を#{count}件掲載。"
+    { heading: entry[:label], title: "#{entry[:label]}｜吸えログ", description: "#{entry[:label]}#{inventory}営業時間・予算・地図・喫煙条件を比較できます。#{entry[:note]}" }
   end
 
   def rows

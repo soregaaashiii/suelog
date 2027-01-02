@@ -1,0 +1,19 @@
+{"baseline_commit":"aaa971d0b95dd07bd7f4c9409c4fff0897c166df","candidate_pages":2054,"index_pages":14,"default_candidate_delta":0,"default_index_delta":0,"exact_memberships_equal":true,"canonical_and_reasons_equal":true,"sitemap_equal":true,"synthetic_local_data":true}
+        1.19 real         0.76 user         0.28 sys
+           134742016  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               22657  page reclaims
+                  68  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   4  signals received
+                1353  voluntary context switches
+                 410  involuntary context switches
+         11002280447  instructions retired
+          3389160629  cycles elapsed
+           119211776  peak memory footprint

@@ -19,7 +19,7 @@ class Admin::ShopReportsController < Admin::BaseController
     ShopReport.transaction do
       rep.update!(status: :resolved)
 
-      if rep.shop.present?
+      if rep.shop.present? && !rep.observation?
         report_summary =
           if rep.respond_to?(:reason)
             rep.reason
@@ -43,7 +43,7 @@ class Admin::ShopReportsController < Admin::BaseController
       end
     end
 
-    redirect_back fallback_location: admin_shop_reports_path(status: "pending"), notice: "対応済みにして、店舗を保留に移動しました"
+    redirect_back fallback_location: admin_shop_reports_path(status: "pending"), notice: rep.observation? ? "利用報告を対応済みにしました。店舗情報は変更していません。" : "対応済みにして、店舗を保留に移動しました"
   end
 
   def reject

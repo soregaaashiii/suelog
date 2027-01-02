@@ -1,0 +1,14 @@
+✔ only the generic offline notice is cached; live shop responses are never cached (31.836792ms)
+✔ admin forms writes APIs and external affiliate requests are untouched (1.079375ms)
+✔ offline uses a notice; HTTP errors are preserved rather than replaced with stale facts (2.213833ms)
+✔ only bounded identifiers survive; old browsing history and arbitrary stored facts are dropped (1.7305ms)
+✔ storage denial and corruption never break the search page (0.155167ms)
+✔ saved search navigation cannot become script execution an external redirect or an admin link (0.246375ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 81.871833

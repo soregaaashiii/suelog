@@ -87,7 +87,7 @@
 
 <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:12px;">
   <% if @report.status.to_s == "pending" %>
-    <%= button_to "対応済みにする",
+    <%= button_to (@report.observation? ? "確認済みにする（店舗情報は変更しない）" : "対応済みにする"),
       resolve_admin_shop_report_path(@report, status: params[:status]),
       method: :patch,
       style: "padding:10px 14px;" %>

@@ -33,9 +33,10 @@ class SeoPageSetting < ApplicationRecord
   def valid_publication_review
     return if publication_review == {}
     review = publication_review
-    unless review.is_a?(Hash) && review["approved"] == "1" && review["minimum_shops"].to_s.match?(/\A[3-9]\z/) &&
+    valid_minimum = review.is_a?(Hash) && (review["minimum_shops"].to_s.match?(/\A[3-9]\z/) || (review["minimum_shops"].to_s == "10" && review["retain_intent"] == "1"))
+    unless valid_minimum && review["approved"] == "1" &&
         %w[demand_evidence intent_evidence].all? { |key| review[key].is_a?(String) && review[key].strip.length.between?(10, 500) }
-      errors.add(:publication_review, "は3〜9店舗の明示承認と、需要・検索意図の根拠を各10〜500文字で記入してください")
+      errors.add(:publication_review, "は3〜9店舗（検索意図の個別審査時は10店舗も可）の明示承認と、需要・検索意図の根拠を各10〜500文字で記入してください")
     end
   end
 

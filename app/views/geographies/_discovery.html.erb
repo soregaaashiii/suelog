@@ -6,11 +6,16 @@
   <h2>掲載条件と対象店舗</h2>
   <p><%= entry[:note] %></p>
   <p><%= entry[:filter] == "smoking/paper" ? "登録された紙タバコの喫煙条件に基づく一覧です。終日・全席での喫煙を保証するものではありません。" : "喫煙情報が未確認の店舗も含まれます。" %>喫煙できる席・たばこの種類・曜日・時間は各店舗の詳細で確認してください。</p>
-  <% related = @discovery_pages.related_to(entry) %>
+  <% guide = ShopDiscoveryPageGuide.new(pages: @discovery_pages, entry: entry) %>
+  <% if guide.parent_links.any? %>
+    <nav class="geo-links" aria-label="地域・ジャンルの一覧に戻る"><% guide.parent_links.each do |link| %><%= link_to link[:label], link[:path], class: "geo-link" %><% end %></nav>
+  <% end %>
+  <% { "同じ地域・ジャンルで条件を変える" => guide.same_context, "条件を保って関連する地域・駅から探す" => guide.related_contexts }.each do |heading, related| %>
   <% if related.any? %>
-    <h2>ほかの条件・地域から探す</h2>
+    <h2><%= heading %></h2>
     <div class="geo-links">
       <% related.each do |item| %><%= link_to "#{item[:label]}（#{@discovery_pages.ids(item).size}店舗）", item[:path], class: "geo-link" %><% end %>
     </div>
+  <% end %>
   <% end %>
 </section>

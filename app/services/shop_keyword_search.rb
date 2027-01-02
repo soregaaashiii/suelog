@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class ShopKeywordSearch
-  FIELDS = %i[name address area nearest_station phone public_store_details genre genre_other opening_hours_text holiday_hours_text closed_days_text].freeze
+  FIELDS = %i[name name_aliases address area nearest_station phone public_store_details genre genre_other opening_hours_text holiday_hours_text closed_days_text].freeze
   ALIASES = [
     %w[難波 なんば], %w[梅田 うめだ], %w[江坂 えさか], %w[心斎橋 しんさいばし],
     %w[中百舌鳥 なかもず], %w[三国ヶ丘 三国ケ丘 三国が丘 みくにがおか],

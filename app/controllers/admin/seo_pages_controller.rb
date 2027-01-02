@@ -44,10 +44,12 @@ class Admin::SeoPagesController < Admin::BaseController
 
   def update_metadata
     load_editor
-    attributes = params.fetch(:seo_page_setting, ActionController::Parameters.new).permit(:title, :description, publication_review: %i[minimum_shops approved demand_evidence intent_evidence]).to_h.symbolize_keys
+    attributes = params.fetch(:seo_page_setting, ActionController::Parameters.new).permit(:title, :description, publication_review: %i[minimum_shops approved demand_evidence intent_evidence retain_intent]).to_h.symbolize_keys
     if attributes[:publication_review].is_a?(Hash)
       review = attributes[:publication_review]
-      attributes[:publication_review] = review["minimum_shops"].blank? ? {} : review.slice("minimum_shops", "approved", "demand_evidence", "intent_evidence")
+      review["minimum_shops"] = "10" if review["minimum_shops"].blank? && review["retain_intent"] == "1"
+      standard = review["minimum_shops"] == "10" && review["retain_intent"] != "1"
+      attributes[:publication_review] = review["minimum_shops"].blank? || standard ? {} : review.slice("minimum_shops", "approved", "demand_evidence", "intent_evidence", "retain_intent")
     end
     attributes = { title: nil, description: nil } if params[:commit_action] == "reset"
     result = SeoPageMetadataEditor.new(path: @row.fetch(:path), attributes: attributes,
@@ -111,7 +113,7 @@ class Admin::SeoPagesController < Admin::BaseController
     @revisions = @setting.revisions.order(id: :desc).page(params[:history_page]).per(10)
     @return_filters = params.fetch(:filters, ActionController::Parameters.new).permit(:q, :kind, :status, :reason, :performance, :sort, :page, :import_id, :task_status, :comparison).to_h
     @report = @return_filters["import_id"].present? ? SearchConsoleImport.completed.find(@return_filters["import_id"]) : SearchConsoleImport.visible_reports.order(id: :desc).first
-    @performance_row = SearchConsolePerformance.new(@report, paths: [@row.fetch(:path)]).apply([@row]).first if @report
+    @performance_row = SearchConsolePerformance.new(@report, paths: [ @row.fetch(:path) ]).apply([ @row ]).first if @report
     @revision_comparisons = SeoRevisionPerformance.new(report: @report, setting: @setting, performance: @performance_row&.fetch(:performance)).apply(@revisions)
   end
 
@@ -132,7 +134,7 @@ class Admin::SeoPagesController < Admin::BaseController
     @task_status = SeoPageTask::STATUSES.key?(params[:task_status]) ? params[:task_status] : ""
     @comparison_filter = %w[ready not_ready].include?(params[:comparison]) ? params[:comparison] : ""
     @sort = (%w[shops_desc shops_asc url] + SearchConsolePerformance::SORTS.keys).include?(params[:sort]) ? params[:sort] : (@report ? "priority" : "shops_desc")
-    page = [params[:page].to_i, 1].max
+    page = [ params[:page].to_i, 1 ].max
     inventory = SeoAdminInventory.new(catalog: @catalog, report: @report, page: page,
       query: @query, kind: @kind, status: @status, reason: @reason,
       performance: @performance_filter, sort: @sort, task_status: @task_status, comparison: @comparison_filter)
@@ -140,7 +142,7 @@ class Admin::SeoPagesController < Admin::BaseController
     @candidate_counts = inventory.candidate_counts if @report
     @rows = Kaminari.paginate_array(selected, limit: 50, offset: (page - 1) * 50, total_count: total)
     @page_settings = SeoPageSetting.where(path: @rows.map { |row| row.fetch(:path) }).pluck(:path, :title, :description, :updated_at, :publication_review).to_h do |path, title, description, updated_at, review|
-      [path, { customized: title.present? || description.present?, publication_review: review.present?, updated_at: updated_at }]
+      [ path, { customized: title.present? || description.present?, publication_review: review.present?, updated_at: updated_at } ]
     end
     @editor_filters = { q: @query, kind: @kind, status: @status, reason: @reason, performance: @performance_filter, sort: @sort, page: @rows.current_page, task_status: @task_status, comparison: @comparison_filter, import_id: @report&.id }.compact
   end

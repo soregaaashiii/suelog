@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2027_01_01_020100) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_02_000100) do
   create_table "action_text_rich_texts", force: :cascade do |t|
     t.text "body"
     t.datetime "created_at", null: false
@@ -890,6 +890,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_01_020100) do
     t.float "latitude"
     t.float "longitude"
     t.string "name"
+    t.text "name_aliases"
     t.string "nearest_station"
     t.string "normalized_phone"
     t.text "note"

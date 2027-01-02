@@ -2,14 +2,14 @@
 
 class GeographicFacets
   GENRES = {
-    "izakaya" => { "label" => "居酒屋", "terms" => ["居酒屋"] },
-    "cafe" => { "label" => "カフェ・喫茶店", "terms" => ["カフェ", "喫茶店"] },
-    "bar" => { "label" => "バー・パブ", "terms" => ["バー", "パブ"] },
-    "yakiniku" => { "label" => "焼肉", "terms" => ["焼肉"] },
-    "yakitori" => { "label" => "焼き鳥", "terms" => ["焼き鳥", "焼鳥"] },
-    "ramen" => { "label" => "ラーメン", "terms" => ["ラーメン"] },
-    "sushi" => { "label" => "寿司", "terms" => ["寿司"] },
-    "washoku" => { "label" => "和食・日本料理", "terms" => ["和食", "日本料理"] }
+    "izakaya" => { "label" => "居酒屋", "terms" => [ "居酒屋" ] },
+    "cafe" => { "label" => "カフェ・喫茶店", "terms" => [ "カフェ", "喫茶店" ] },
+    "bar" => { "label" => "バー・パブ", "terms" => [ "バー", "パブ" ] },
+    "yakiniku" => { "label" => "焼肉", "terms" => [ "焼肉" ] },
+    "yakitori" => { "label" => "焼き鳥", "terms" => [ "焼き鳥", "焼鳥" ] },
+    "ramen" => { "label" => "ラーメン", "terms" => [ "ラーメン" ] },
+    "sushi" => { "label" => "寿司", "terms" => [ "寿司" ] },
+    "washoku" => { "label" => "和食・日本料理", "terms" => [ "和食", "日本料理" ] }
   }.freeze
   SMOKING = {
     "seat-smoking" => { "label" => "席で喫煙可" },
@@ -29,7 +29,7 @@ class GeographicFacets
   def genres = @genres ||= self.class.genres
 
   def definitions
-    @definitions ||= [ ["genre", genres], ["smoking", SMOKING] ].flat_map { |kind, configs| configs.map { |slug, config| config.except("ids").merge("kind" => kind, "slug" => slug) } }
+    @definitions ||= [ [ "genre", genres ], [ "smoking", SMOKING ] ].flat_map { |kind, configs| configs.map { |slug, config| config.except("ids").merge("kind" => kind, "slug" => slug) } }
   end
 
   def compound_definition(genre, smoking)
@@ -39,7 +39,7 @@ class GeographicFacets
 
   def definitions_for(entry)
     @definitions_by_entry ||= {}
-    @definitions_by_entry[[entry.fetch("kind"), entry.fetch("slug")]] ||= begin
+    @definitions_by_entry[[ entry.fetch("kind"), entry.fetch("slug") ]] ||= begin
       available = @directory.stats(entry).fetch("facets")
       definitions.select { |facet| (!entry["master_id"] && !facet["master_id"]) || available.key?(key(facet)) } +
         available.keys.filter_map do |key|
@@ -66,21 +66,21 @@ class GeographicFacets
   def self.smoking_keys(row)
     rules = row[:smoking_condition_schedules].to_h
     advanced = rules.values.any? { |rule| rule.to_h["mode"].present? || rule.to_h["situation_note"].present? }
-    conditions = [[row[:smoking_area], row[:smoking_type], rules["primary"].to_h]]
+    conditions = [ [ row[:smoking_area], row[:smoking_type], rules["primary"].to_h ] ]
     if advanced && (row[:smoking_area_2].present? || row[:smoking_type_2].present?)
-      conditions << [row[:smoking_area_2], row[:smoking_type_2], rules["secondary"].to_h]
+      conditions << [ row[:smoking_area_2], row[:smoking_type_2], rules["secondary"].to_h ]
     end
     usable = conditions.reject { |_area, _type, rule| rule["situation_note"].present? }
     keys = []
     if row[:smoking_unverified] == false
-      keys << "smoking/seat-smoking" if usable.any? { |area, _type, _rule| [1, "all_smoking"].include?(area) }
-      keys << "smoking/smoking-room" if usable.any? { |area, _type, _rule| [0, "separated"].include?(area) }
-      if conditions.all? { |area, type, rule| [0, 1, "separated", "all_smoking"].include?(area) && [1, "electronic_only"].include?(type) && rule["situation_note"].blank? }
+      keys << "smoking/seat-smoking" if usable.any? { |area, _type, _rule| [ 1, "all_smoking" ].include?(area) }
+      keys << "smoking/smoking-room" if usable.any? { |area, _type, _rule| [ 0, "separated" ].include?(area) }
+      if conditions.all? { |area, type, rule| [ 0, 1, "separated", "all_smoking" ].include?(area) && [ 1, "electronic_only" ].include?(type) && rule["situation_note"].blank? }
         keys << "smoking/heated-only"
       end
     end
     # Registration and verification are separate: retain the public unverified badge.
-    if usable.any? { |area, type, _rule| [0, 1, "separated", "all_smoking"].include?(area) && [0, 2, "both_ok", "paper_only"].include?(type) }
+    if usable.any? { |area, type, _rule| [ 0, 1, "separated", "all_smoking" ].include?(area) && [ 0, 2, "both_ok", "paper_only" ].include?(type) }
       keys << "smoking/paper"
     end
     keys
@@ -136,7 +136,7 @@ class GeographicFacets
   end
 
   def all_published
-    parents.flat_map { |entry| published(entry).map { |facet| [entry, facet] } }
+    parents.flat_map { |entry| published(entry).map { |facet| [ entry, facet ] } }
   end
 
   def decision(entry, facet)
@@ -176,18 +176,19 @@ class GeographicFacets
           canonical = candidate_path
           published = policy.eligible?(candidate_path, count: count, ids: data.fetch("ids"))
           reason = policy.reason(candidate_path, count: count, ids: data.fetch("ids"))
-          if published && (parent_count - count < MIN_DIFFERENCE || count.fdiv(parent_count) > MAX_PARENT_SHARE)
+          if published && (parent_count - count < MIN_DIFFERENCE || count.fdiv(parent_count) > MAX_PARENT_SHARE) &&
+              !policy.retain_intent?(candidate_path, parent_path, ids: data.fetch("ids"))
             published = false
             canonical = parent_path
             reason = "near_parent"
           elsif published
             signature = fingerprint(data.fetch("ids"))
-            if seen.key?(signature)
+            if seen.key?(signature) && !policy.retain_intent?(candidate_path, seen.fetch(signature), ids: data.fetch("ids"))
               published = false
               canonical = seen.fetch(signature)
               reason = "duplicate"
             else
-              seen[signature] = candidate_path
+              seen[signature] ||= candidate_path
             end
           end
           result[candidate_path] = { published: published, canonical: canonical, reason: reason }

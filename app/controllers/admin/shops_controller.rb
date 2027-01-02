@@ -7,6 +7,18 @@ require "digest"
 require "cgi"
 
 class Admin::ShopsController < Admin::BaseController
+  def freshness
+    response.headers["Cache-Control"] = "no-store"
+    @page = params[:page].to_s.match?(/\A[1-9][0-9]{0,5}\z/) ? params[:page].to_i : 1
+    base = Shop.approved
+    candidates = base.where(smoking_unverified: true).or(base.where(last_confirmed_on: nil)).or(base.where("last_confirmed_on < ?", 1.year.ago.to_date))
+      .or(base.where(smoking_area: [nil, Shop.smoking_areas.fetch("unknown")])).or(base.where(smoking_type: [nil, Shop.smoking_types.fetch("unknown")]))
+    rows = candidates.select(:id, :name, :nearest_station, :last_confirmed_on, :smoking_unverified, :smoking_area, :smoking_type)
+      .order(Arel.sql("CASE WHEN last_confirmed_on IS NULL THEN 0 ELSE 1 END"), :last_confirmed_on, :id).offset((@page - 1) * 50).limit(51).to_a
+    @has_next = rows.size > 50
+    @review_shops = rows.first(50)
+  end
+
   rescue_from ActionController::InvalidAuthenticityToken, with: :invalid_form_token
   def index
     response.headers["Cache-Control"] = "no-store"
@@ -1491,6 +1503,7 @@ class Admin::ShopsController < Admin::BaseController
     def shop_params
     params.require(:shop).permit(
       :name,
+      :name_aliases,
       :address,
       :area,
       :nearest_station,

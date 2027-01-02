@@ -1,6 +1,7 @@
 <details class="admin-seo__searchConsole">
   <summary>GSC APIの自動取得・進捗</summary>
   <p>自動取得：<%= @api_enabled ? "有効" : "無効" %>。<% if @api_missing.any? %>不足設定：<%= @api_missing.join("、") %>。<% else %>設定あり（実際の権限は取得結果で確認）。<% end %></p>
+  <p>認証方式：<%= SearchConsoleApi::Config.oauth? ? "既存OAuth設定を再利用" : "サービスアカウントの鍵ファイル" %>。設定があっても、GSCプロパティへのアクセス権限が確認済みとは限りません。</p>
   <p>PT日付で3日前までの確定データを、日別・1,000行ずつ取得します。56日が揃うと直近28日と前28日を比較できます。途中の結果は分析一覧に公開しません。APIは匿名化や上限により全行を返さないため、「実績なし」を需要なしとは判断しません。</p>
   <p>429・一時障害は待機して有限回再試行します。認証・権限エラー時は設定を修正してから再開してください。ここを開くだけでAPIへのアクセスは発生しません。</p>
   <%= button_to "直近56日の取得を予約", admin_enqueue_seo_api_path, method: :post, disabled: !@api_enabled || @api_missing.any? %>

@@ -51,6 +51,11 @@
     <div>
       <div style="font-weight:700;">店名</div>
       <%= f.text_field :name, style: "width:100%; padding:8px; border:1px solid #ddd; border-radius:10px;" %>
+      <details><summary>別名・読み仮名（任意）</summary>
+        <%= f.label :name_aliases, "実在する別名・旧店名・読み仮名（1行1件）" %>
+        <%= f.text_area :name_aliases, rows: 3, maxlength: 2000, style: "width:100%;" %>
+        <p>確認できる名称だけを20件以内で登録してください。検索はこの店舗ページに集約され、別ページは作りません。</p>
+      </details>
     </div>
 
     <div>

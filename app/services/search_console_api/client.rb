@@ -18,9 +18,14 @@ module SearchConsoleApi
       end
     rescue Google::Apis::Error => error
       retry_after = error.respond_to?(:header) && error.header && error.header["retry-after"]
-      raise Failure.new(status: error.status_code, retry_after: retry_after)
+      raise Failure.new(status: error.status_code, retry_after: retry_after), cause: nil
     rescue IOError, SystemCallError, Timeout::Error
-      raise Failure.new
+      raise Failure.new, cause: nil
+    rescue StandardError => error
+      if defined?(Signet::AuthorizationError) && error.is_a?(Signet::AuthorizationError)
+        raise Failure.new(status: 401), cause: nil
+      end
+      raise
     end
 
     private
@@ -30,9 +35,15 @@ module SearchConsoleApi
         require "google/apis/searchconsole_v1"
         require "googleauth"
         object = Google::Apis::SearchconsoleV1::SearchConsoleService.new
-        object.authorization = File.open(Config.credentials_path, "r") do |file|
-          Google::Auth::ServiceAccountCredentials.make_creds(json_key_io: file,
-            scope: "https://www.googleapis.com/auth/webmasters.readonly")
+        object.authorization = if Config.oauth?
+          Google::Auth::UserRefreshCredentials.new(client_id: ENV.fetch("GOOGLE_CLIENT_ID"),
+            client_secret: ENV.fetch("GOOGLE_CLIENT_SECRET"), refresh_token: ENV.fetch("GOOGLE_REFRESH_TOKEN"),
+            scope: [ "https://www.googleapis.com/auth/webmasters.readonly" ])
+        else
+          File.open(Config.credentials_path, "r") do |file|
+            Google::Auth::ServiceAccountCredentials.make_creds(json_key_io: file,
+              scope: "https://www.googleapis.com/auth/webmasters.readonly")
+          end
         end
         object.client_options.open_timeout_sec = 10
         object.client_options.read_timeout_sec = 30

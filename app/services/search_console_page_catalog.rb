@@ -3,7 +3,7 @@
 # Keep the normal inventory bounded. Only add record URLs observed in the chosen
 # report; importing resolves public records in bulk, not one query per CSV row.
 class SearchConsolePageCatalog < SeoPageCatalog
-  MAIN_PAGES = { "/" => "ホーム", "/map" => "近くで探す", "/articles" => "記事一覧", "/areas" => "地域・駅一覧" }.freeze
+  MAIN_PAGES = { "/" => "ホーム", "/map" => "近くで探す", "/articles" => "記事一覧", "/areas" => "地域・駅一覧", "/statistics" => "掲載店舗データ", "/guide/smoking" => "喫煙条件の見方", "/en/guide/smoking" => "English smoking guide" }.freeze
 
   def initialize(directory = GeographicDirectory.new, report: nil)
     super(directory)
@@ -49,6 +49,9 @@ class SearchConsolePageCatalog < SeoPageCatalog
   def extra_rows(paths)
     paths = paths.to_set
     result = MAIN_PAGES.filter_map { |path, label| record_row(path, label, "main") if paths.include?(path) }
+    if (statistics = result.find { |row| row[:path] == "/statistics" }) && !PublicAreaStatistics.new.available?
+      statistics.merge!(status: "noindex", reason: "no_published_statistics")
+    end
     legacy = LegacySeoPages.new
     legacy.definitions.each do |entry|
       next unless paths.include?(entry[:path])

@@ -1,0 +1,19 @@
+{"baseline":"d18890f9981cbf3aa55d00540a8e300294f77ead","synthetic_local_data":true,"public_fixture_shops":35,"before":{"candidates":2054,"index":14,"noindex":47,"not_found":1993,"regions":57,"stations":61,"genres":8,"populated_regions":2,"populated_stations":1,"populated_genres":2,"population_thresholds":{"1":61,"3":61,"5":57,"10":35},"compounds":10,"kinds":{"region":57,"genre":944,"smoking":475,"compound":10,"station":61,"equipment":137,"hours":60,"budget":66,"chain":244},"sitemap_page_urls":18,"sitemap_facet_urls":2},"after":{"candidates":2054,"index":14,"noindex":47,"not_found":1993,"regions":57,"stations":61,"genres":8,"populated_regions":2,"populated_stations":1,"populated_genres":2,"population_thresholds":{"1":61,"3":61,"5":57,"10":35},"compounds":10,"kinds":{"region":57,"genre":944,"smoking":475,"compound":10,"station":61,"equipment":137,"hours":60,"budget":66,"chain":244},"sitemap_page_urls":21,"sitemap_facet_urls":2},"exact_memberships_equal":true,"classifications_equal":true,"sitemap_additions":["https://suelog.jp/en/guide/smoking","https://suelog.jp/guide/smoking","https://suelog.jp/statistics"],"sitemap_removals":[]}
+        1.07 real         0.76 user         0.30 sys
+           150667264  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               26536  page reclaims
+                  35  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                  10  signals received
+                  30  voluntary context switches
+                 677  involuntary context switches
+         10857737501  instructions retired
+          3323756627  cycles elapsed
+           133859072  peak memory footprint

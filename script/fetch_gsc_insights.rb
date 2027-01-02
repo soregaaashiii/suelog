@@ -3,6 +3,7 @@
 
 require "csv"
 require "fileutils"
+require "json"
 require "google/apis/searchconsole_v1"
 require "googleauth"
 
@@ -25,7 +26,7 @@ authorizer =
 service = Google::Apis::SearchconsoleV1::SearchConsoleService.new
 service.authorization = authorizer
 
-output_dir = Rails.root.join("tmp/insights")
+output_dir = Pathname(ENV.fetch("GSC_INSIGHTS_OUTPUT_DIR", Rails.root.join("tmp/insights").to_s))
 FileUtils.mkdir_p(output_dir)
 
 queries_csv =
@@ -34,15 +35,17 @@ queries_csv =
 query_pages_csv =
   output_dir.join("gsc_query_pages.csv")
 
-start_date = 28.days.ago.to_date.to_s
-end_date = Date.yesterday.to_s
+end_day = SearchConsoleApi::Config.available_date
+start_date = (end_day - 27).iso8601
+end_date = end_day.iso8601
 
 request =
   Google::Apis::SearchconsoleV1::SearchAnalyticsQueryRequest.new(
     start_date: start_date,
     end_date: end_date,
     dimensions: %w[query page],
-    row_limit: 25000
+    row_limit: 25000,
+    data_state: "final"
   )
 
 response =
@@ -53,15 +56,7 @@ response =
 
 rows = response.rows || []
 
-query_summary = Hash.new do |h, k|
-  h[k] = {
-    clicks: 0,
-    impressions: 0,
-    ctr_sum: 0.0,
-    position_sum: 0.0,
-    count: 0
-  }
-end
+query_summary = SearchConsoleQueryTotals.call(rows)
 
 CSV.open(query_pages_csv, "w") do |csv|
   csv << [
@@ -85,14 +80,6 @@ CSV.open(query_pages_csv, "w") do |csv|
       row.ctr,
       row.position
     ]
-
-    summary = query_summary[query]
-
-    summary[:clicks] += row.clicks.to_i
-    summary[:impressions] += row.impressions.to_i
-    summary[:ctr_sum] += row.ctr.to_f
-    summary[:position_sum] += row.position.to_f
-    summary[:count] += 1
   end
 end
 
@@ -106,17 +93,22 @@ CSV.open(queries_csv, "w") do |csv|
   ]
 
   query_summary.each do |query, summary|
-    count = summary[:count].to_i
-
     csv << [
       query,
       summary[:clicks],
       summary[:impressions],
-      (summary[:ctr_sum] / count).round(4),
-      (summary[:position_sum] / count).round(2)
+      summary[:ctr]&.round(4),
+      summary[:position]&.round(2)
     ]
   end
 end
+
+output_dir.join("gsc_metadata.json").write(JSON.pretty_generate(
+  property: SITE_URL, start_date: start_date, end_date: end_date, timezone: "America/Los_Angeles",
+  dimensions: %w[query page], data_state: "final", exported_at: Time.current.utc.iso8601,
+  rows: rows.size, row_limit: 25000, row_limit_reached: rows.size >= 25000,
+  coverage_note: "APIの匿名化・取得上限により、検索実績の全件を保証しません。",
+  ctr_calculation: "sum_clicks / sum_impressions", position_calculation: "impression_weighted"))
 
 puts "Saved:"
 puts queries_csv

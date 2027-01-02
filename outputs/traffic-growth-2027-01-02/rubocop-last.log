@@ -1,0 +1,4 @@
+== test/integration/public_widgets_test.rb ==
+C: 78:  1: [Corrected] Layout/EmptyLinesAroundClassBody: Extra empty line detected at class body end.
+
+2 files inspected, 1 offense detected, 1 offense corrected

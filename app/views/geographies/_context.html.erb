@@ -14,8 +14,15 @@
   <% if genres.any? %>
     <p>掲載ジャンル：<%= genres.map { |name, count| "#{name} #{count}件" }.join(" ／ ") %>（複数ジャンルの店舗を含む）</p>
   <% end %>
+  <% selected_genre = @geographic_facet && (@geographic_facet["genre_slug"] || (@geographic_facet["kind"] == "genre" && @geographic_facet["slug"])) %>
+  <% selected_smoking = @geographic_facet && (@geographic_facet["smoking_slug"] || (@geographic_facet["kind"] == "smoking" && @geographic_facet["slug"])) %>
   <% { "genre" => "ジャンルから探す", "smoking" => "喫煙条件から探す" }.each do |kind, heading| %>
-    <% facet_pages = @facets.published(@geographic_page).select { |facet| facet.fetch("kind") == kind && facet != @geographic_facet } %>
+    <% facet_pages = @facets.published(@geographic_page).filter_map do |facet|
+      next unless facet.fetch("kind") == kind
+      facet = @facets.compound_definition(facet["slug"], selected_smoking) if kind == "genre" && selected_smoking
+      facet = @facets.compound_definition(selected_genre, facet["slug"]) if kind == "smoking" && selected_genre
+      facet if facet != @geographic_facet && @facets.decision(@geographic_page, facet).fetch(:published)
+    end %>
     <% if facet_pages.any? %>
       <h3><%= heading %></h3>
       <div class="geo-links geo-facet-links">
@@ -48,5 +55,5 @@
   </section>
 <% end %>
 
-<% compound_pages = @facets.published(@geographic_page).select { |facet| facet.fetch("kind") == "compound" && facet != @geographic_facet && (!@geographic_facet || @geographic_facet["kind"] != "genre" || facet["genre_slug"] == @geographic_facet["slug"]) } %>
+<% compound_pages = @facets.published(@geographic_page).select { |facet| facet.fetch("kind") == "compound" && facet != @geographic_facet && (!selected_genre || facet["genre_slug"] == selected_genre) && (!selected_smoking || facet["smoking_slug"] == selected_smoking) } %>
 <% if compound_pages.any? %><section class="geo-context"><h2>ジャンルと喫煙条件から探す</h2><div class="geo-links"><% compound_pages.each do |facet| %><%= link_to "#{facet.fetch('label')}（#{@facets.stats(@geographic_page, facet).fetch('count')}店舗）", @facets.path(@geographic_page, facet), class: "geo-link" %><% end %></div></section><% end %>

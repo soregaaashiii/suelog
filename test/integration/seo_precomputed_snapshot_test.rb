@@ -145,6 +145,7 @@ class SeoPrecomputedSnapshotTest < ActionDispatch::IntegrationTest
   test "deployment refresh waits for an overlapping database refresh while scheduled refresh skips" do
     attempts = 0
     connection = Object.new
+    connection.define_singleton_method(:select_all) { |_sql| [] } # No stale owner in this overlap scenario.
     connection.define_singleton_method(:select_value) do |_sql|
       attempts += 1
       attempts > 1

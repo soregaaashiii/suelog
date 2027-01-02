@@ -177,6 +177,11 @@ class RefineCompatibilityTest < ActionDispatch::IntegrationTest
   end
 
   test "all destination pages retain themed layout and map server data" do
+    # Zero-shop legacy landing pages correctly return 404. Give the destination
+    # a public fixture so this test still verifies its rendered theme.
+    Shop.insert_all!([{ name: "難波の表示確認", area: "難波", address: "大阪府大阪市中央区難波1-1", nearest_station: "難波駅から100m",
+      genre: "居酒屋", approved: true, on_hold: false, smoking_area: 1, smoking_type: 0, created_at: Time.current, updated_at: Time.current }])
+    Rails.cache.clear
     [ "/umeda", "/namba", "/map", "/articles", "/terms", "/privacy", "/contact", new_shop_shop_report_path(@shop) ].each do |path|
       get path, headers: UA
       assert_response :success, path

@@ -1,0 +1,19 @@
+{"mode":"baseline","synthetic_candidate_pages":93092,"seconds":0.19708400004310533,"allocated_objects":1117090,"resolved_path":"/areas/region-1/hours/daytime","production_load_test":false}
+        1.03 real         0.74 user         0.26 sys
+           194576384  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               23495  page reclaims
+                  23  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   2  signals received
+                  12  voluntary context switches
+                1301  involuntary context switches
+         10518422152  instructions retired
+          3196003411  cycles elapsed
+           175540096  peak memory footprint

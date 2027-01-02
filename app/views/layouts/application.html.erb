@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="<%= @public_language == "en" ? "en" : "ja" %>">
 <head>
   <% page_title = content_for?(:title) ? yield(:title) : "吸えログ｜大阪で喫煙できる飲食店検索（梅田・難波）" %>
   <% page_description = content_for?(:meta_description) ? yield(:meta_description) : "大阪で喫煙できる飲食店を探せる吸えログ。席で喫煙可・喫煙所あり・加熱式のみなどの情報を掲載しています。" %>
@@ -20,12 +20,12 @@
   <link rel="canonical" href="<%= page_url %>">
 
   <meta property="og:type" content="<%= controller_name == "articles" && action_name == "show" ? "article" : "website" %>">
-  <meta property="og:locale" content="ja_JP">
-  <meta property="og:site_name" content="吸えログ in大阪">
+  <meta property="og:locale" content="<%= @public_language == "en" ? "en_US" : "ja_JP" %>">
+  <meta property="og:site_name" content="吸えログ">
   <meta property="og:title" content="<%= page_title %>">
   <meta property="og:description" content="<%= page_description %>">
   <meta property="og:url" content="<%= page_url %>">
-  <% share_image = content_for?(:og_image) ? yield(:og_image).strip : image_url("refine/hero-izakaya.jpg") %>
+  <% share_image = content_for?(:og_image) ? yield(:og_image).strip : (SocialPreview.image_path(request.path).then { |path| path && request.base_url + path } || image_url("refine/hero-izakaya.jpg")) %>
   <meta property="og:image" content="<%= share_image %>">
 
   <meta name="twitter:image" content="<%= share_image %>">
@@ -37,6 +37,7 @@
   <%# <meta name="google-site-verification" content="ここに確認コードを入れる"> %>
 
 <!-- Google tag (gtag.js) -->
+<% if Rails.env.production? && public_event_tracking_enabled? %>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-52F3XYKRRS"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
@@ -45,18 +46,29 @@
 
   gtag('config', 'G-52F3XYKRRS');
 </script>
+<% end %>
 
   <%= csrf_meta_tags %>
   <%= csp_meta_tag %>
+
+  <% if controller_path == "home" && action_name == "index" && request.query_parameters.empty? %>
+  <script type="application/ld+json"><%= raw json_escape({"@context" => "https://schema.org", "@graph" => [
+    {"@type" => "Organization", "@id" => "https://suelog.jp/#organization", "name" => "吸えログ", "url" => "https://suelog.jp/", "logo" => "https://suelog.jp/apple-touch-icon.png"},
+    {"@type" => "WebSite", "@id" => "https://suelog.jp/#website", "name" => "吸えログ", "url" => "https://suelog.jp/", "inLanguage" => "ja", "publisher" => {"@id" => "https://suelog.jp/#organization"}}
+  ]}.to_json) %></script>
+  <% end %>
 
   <%= yield :head %>
 
   <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
   <%= stylesheet_link_tag "refine", "data-turbo-track": "reload" %>
+  <%= stylesheet_link_tag "public_tools", "data-turbo-track": "reload" %>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0b0b0b">
   <%= javascript_importmap_tags %>
 </head>
 
-<body class="suelog-refine">
+<body class="suelog-refine" data-controller="pwa">
   <% count = session[:contribution_count].to_i %>
   <% badge = contribution_badge(count) %>
 
@@ -106,6 +118,7 @@
       <% end %>
 
       <%= yield %>
+      <%= render "shared/public_tools" %>
     </div>
   </main>
 
@@ -116,6 +129,10 @@
       </div>
 
       <div style="margin-top:14px; display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+        <%= link_to "喫煙条件の見方 / English guide", smoking_guide_path, style: "color:#e7d7a7; text-decoration:none;" %>
+        <%= link_to "掲載店舗データ", statistics_path, style: "color:#e7d7a7; text-decoration:none;" %>
+        <%= link_to "保存・閲覧履歴", saved_shops_path, style: "color:#e7d7a7; text-decoration:none;" %>
+        <%= link_to "掲載カード・検索窓", widgets_path, rel: "nofollow", style: "color:#e7d7a7; text-decoration:none;" %>
         <%= link_to "お問い合わせ", new_contact_message_path, style: "color:#e7d7a7; text-decoration:none;" %>
         <span style="color:#666;">｜</span>
         <%= link_to "利用規約", terms_path, style: "color:#e7d7a7; text-decoration:none;" %>

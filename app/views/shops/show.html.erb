@@ -2,19 +2,19 @@
 
 <%
   confirmed_non_smoking = @shop.confirmed_non_smoking?
-  shop_location_text = [@shop.area, @shop.address, @shop.nearest_station, @shop.name].compact.join(" ")
-  is_umeda_shop = shop_location_text.include?("梅田")
-  is_namba_shop = shop_location_text.include?("難波") || shop_location_text.include?("なんば")
+  shop_location_text = [@shop.area, @shop.address, @shop.nearest_station].compact.join(" ")
+  known_prefecture = PublicShopFacts.prefecture(@shop)
+  osaka_compatible = known_prefecture.nil? || known_prefecture == "大阪府"
+  is_umeda_shop = osaka_compatible && shop_location_text.include?("梅田")
+  is_namba_shop = osaka_compatible && (shop_location_text.include?("難波") || shop_location_text.include?("なんば"))
 
   area_label =
     if is_umeda_shop
       "梅田"
     elsif is_namba_shop
       "難波"
-    elsif @shop.area.present?
-      @shop.area
     else
-      "大阪"
+      PublicShopFacts.location(@shop).presence || "所在地未登録"
     end
 
   genre_label_text =
@@ -108,8 +108,10 @@
   end
 
   page_description_parts << "住所：#{@shop.address}" if @shop.address.present?
-
-  page_description_parts << "#{seo_area_title}で喫煙できる#{genre_label_text}を探すなら吸えログ。"
+  page_description_parts << "喫煙条件：#{@shop.smoking_hours_text}" if @shop.smoking_hours_text.present? && !confirmed_non_smoking
+  page_description_parts << "予算：#{@shop.budget_range}" if @shop.budget_range.present?
+  page_description_parts << "個室：#{@shop.private_room_label}" unless @shop.private_room_type.blank? || @shop.private_room_type == "unknown"
+  page_description_parts << "飲み放題：#{@shop.all_you_can_drink_label}" unless @shop.all_you_can_drink_type.blank? || @shop.all_you_can_drink_type == "unknown"
 
   if (description_override = shop_meta_description_override(@shop))
     page_description_parts = [description_override]
@@ -312,25 +314,28 @@
     "@context": "https://schema.org",
     "@type": "Restaurant",
     "name": @shop.name,
+    "alternateName": @shop.name_aliases.to_s.lines.map(&:strip).reject(&:blank?).presence,
     "url": shop_url(@shop),
     "image": photo_url,
     "telephone": @shop.phone.presence,
     "address": (@shop.address.present? ? {
       "@type": "PostalAddress",
       "streetAddress": @shop.address,
-      "addressRegion": JSON.parse(Rails.root.join("config/areas/municipalities.json").read).keys.find { |prefecture| @shop.address.to_s.start_with?(prefecture) },
+      "addressRegion": PublicShopFacts.prefecture(@shop),
       "addressCountry": "JP"
     } : nil),
     "servesCuisine": @shop.display_genre.presence,
     "description": page_description_parts.join(" "),
-    "smokingAllowed": (!confirmed_non_smoking && @shop.smoking_area == "all_smoking"),
+    "smokingAllowed": PublicShopFacts.smoking_allowed(@shop),
+    "priceRange": @shop.budget_range.presence,
+    "openingHoursSpecification": PublicShopFacts.opening_specifications(@shop).presence,
     "keywords": [
       smoking_area_text,
       smoking_type_text,
       @shop.display_genre.presence,
       @shop.nearest_station.presence,
       area_label,
-      (confirmed_non_smoking ? "禁煙店" : "喫煙可")
+      seo_smoking_title
     ].compact.join(", "),
     "geo": (@shop.latitude.present? && @shop.longitude.present? ? {
       "@type": "GeoCoordinates",
@@ -387,11 +392,11 @@
   } %>
 
   <script type="application/ld+json">
-    <%= raw restaurant_structured_data.to_json %>
+    <%= raw json_escape(restaurant_structured_data.to_json) %>
   </script>
 
   <script type="application/ld+json">
-    <%= raw breadcrumb_structured_data.to_json %>
+    <%= raw json_escape(breadcrumb_structured_data.to_json) %>
   </script>
 <% end %>
 
@@ -730,6 +735,9 @@
           <div class="shop-show__infoHead">店舗詳細</div>
           <div class="shop-show__infoCell"><%= public_store_details_text || "未設定" %></div>
         </div>
+        <% if @shop.name_aliases.present? %>
+          <div class="shop-show__infoRow"><div class="shop-show__infoHead">別名・読み仮名</div><div class="shop-show__infoCell"><%= safe_join(@shop.name_aliases.lines.map(&:strip), "、") %></div></div>
+        <% end %>
 
         <div class="shop-show__infoRow">
           <div class="shop-show__infoHead">最終確認日</div>

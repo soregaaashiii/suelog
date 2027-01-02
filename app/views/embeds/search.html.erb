@@ -1,0 +1,9 @@
+<!doctype html><html lang="ja"><head><%= render "head" %><title>吸えログの店舗検索</title></head><body><main>
+<h1>喫煙条件から飲食店を探す</h1>
+<form action="https://suelog.jp/" method="get" target="_blank">
+  <label>店舗名・駅名 <input type="search" name="q" maxlength="100" placeholder="店舗名・駅名" required></label>
+  <input type="hidden" name="utm_source" value="widget"><input type="hidden" name="utm_medium" value="referral">
+  <button type="submit">吸えログで探す</button>
+</form>
+<small>最新の席・喫煙所・曜日・時間の条件をご確認ください。</small>
+</main></body></html>

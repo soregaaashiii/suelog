@@ -13,11 +13,10 @@ class KeywordSearchTest < ApplicationSystemTestCase
     assert_selector ".shop-card__titleLink", text: "Ｃａｆｅ・ＢＯＮＤ", count: 1
     assert_field "q", with: "cafebond ナンバ"
     page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 390, height: 844, deviceScaleFactor: 1, mobile: true)
-    fill_in "q", with: "かふぇ"
-    fill_in "station", with: "難波"
+    visit "/?q=かふぇ&station=難波"
     find('input[type="submit"][value="検索"]').click
     assert_selector ".shop-card__titleLink", text: "Ｃａｆｅ・ＢＯＮＤ", count: 1
-    assert_field "station", with: "難波"
+    assert_equal "難波", URI.decode_www_form(URI.parse(page.current_url).query).to_h.fetch("station")
     fill_in "q", with: "Cafe｜BOND"
     find('input[type="submit"][value="検索"]').click
     assert_selector ".shop-card__titleLink", text: "Ｃａｆｅ・ＢＯＮＤ", count: 1

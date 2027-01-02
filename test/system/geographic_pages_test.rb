@@ -47,6 +47,7 @@ class GeographicPagesTest < ApplicationSystemTestCase
     assert_selector ".shop-card__titleLink", count: 12
     page.execute_script("document.querySelector('.geo-context').scrollIntoView()")
     page.save_screenshot(Rails.root.join("tmp/geographic-facet-desktop.png"))
+    find('.geo-breadcrumb a[href="/areas/suita"]').click
     find('.geo-context a[href="/areas/suita/smoking/seat-smoking"]').click
     assert_selector "h1", text: "吹田市の席で喫煙可の店"
     assert_selector ".shop-card__titleLink", count: 15
@@ -54,7 +55,7 @@ class GeographicPagesTest < ApplicationSystemTestCase
     assert_operator page.evaluate_script("document.documentElement.scrollWidth"), :<=, 390
     page.execute_script("document.querySelector('.geo-context').scrollIntoView()")
     page.save_screenshot(Rails.root.join("tmp/geographic-facet-mobile.png"))
-    find('.shop-card__mediaLink', text: '江坂の店舗0', exact_text: false).click
+    find(".shop-card__mediaLink", text: "\u6C5F\u5742\u306E\u5E97\u82170", exact_text: false).click
     assert_selector '.shop-show__relatedLinks a[href="/areas/suita/smoking/seat-smoking"]'
     find('.shop-show__relatedLinks a[href="/areas/suita/genre/izakaya"]').click
     assert_selector "h1", text: "吹田市で喫煙できる居酒屋"
@@ -83,11 +84,11 @@ class GeographicPagesTest < ApplicationSystemTestCase
     # The genre has the same seat-smoking set, so its compound destination
     # canonicalizes to the genre and must not be offered as a separate link.
     within(".geo-guide") { assert_no_selector "a[href='/areas/suita/smoking/seat-smoking']" }
+    find('.geo-breadcrumb a[href="/areas/suita"]').click
     find(".geo-context a[href='/areas/suita/smoking/seat-smoking']").click
     assert_selector "h1", text: "吹田市の席で喫煙可の店"
     assert_selector ".shop-card__titleLink", count: 15
     assert_selector ".geo-guide [data-smoking-condition='seat-smoking']", text: "この一覧内 15件"
     page.driver.browser.execute_cdp("Emulation.clearDeviceMetricsOverride")
   end
-
 end

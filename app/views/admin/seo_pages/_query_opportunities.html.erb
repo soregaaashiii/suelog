@@ -11,7 +11,11 @@
         <td><% row[:paths].each do |path| %><div><%= link_to path, path, target: "_blank", rel: "noopener noreferrer" %></div><% end %>
           <% if row[:paths_truncated] %><p>ほか<%= row[:path_count] - row[:paths].size %>URL（掲載URLの多いクエリは先頭6件を表示）</p><% end %>
           <% if row[:page_comparison] %><p>同じクエリに複数URL。検索意図と役割分担を確認</p><% end %>
+          <% if row[:near_top] %><p>4〜20位：掲載内容・タイトル・関連導線の改善候補</p><% end %>
+          <% if row[:candidate_unobserved] %><p>取得した掲載先と専用ページが異なります。検索意図との一致を確認（不一致の確定ではありません）</p><% end %>
           <% if row[:candidate_path] %><p><%= row[:candidate_state] ? "専用ページの掲載判定：#{SeoPageCatalog::STATUSES.fetch(row[:candidate_state])}" : "未対応の専用ページ候補" %><br><code><%= row[:candidate_path] %></code></p><% end %>
+          <% if row[:candidate_reason] %><p>判定理由：<%= SeoPageCatalog::REASONS.fetch(row[:candidate_reason], row[:candidate_reason]) %></p><% end %>
+          <% if row[:candidate_state] %><%= link_to "専用ページの設定・履歴を確認", admin_edit_seo_page_path(page_path: row[:candidate_path]) %><% end %>
         </td>
       </tr><% end %>
     </tbody></table></div>

@@ -1,0 +1,9 @@
+<h1>店舗情報の確認・更新候補</h1>
+<p>公開中で、喫煙条件が不明・利用者未確認、または確認日が未登録・1年以上前の店舗です。古いことだけを理由に閉店や禁煙とは判定しません。</p>
+<p><%= link_to "検索実績のある店舗の改善候補", admin_seo_pages_path(kind: "shop", performance: "actionable", sort: "priority") %> ／ <%= link_to "未対応の通報", admin_shop_reports_path(status: "pending") %></p>
+<p>検索実績は既存GSC管理で確認してください。ここでは確認日がない店舗、古い店舗の順に50件ずつ表示します。全件の閲覧・アクセス集計は実行しません。</p>
+<ul><% @review_shops.each do |shop| %><li><%= link_to shop.name, edit_admin_shop_path(shop) %> ／ <%= shop.nearest_station %> ／ 最終確認：<%= shop.last_confirmed_on || "未登録" %>
+  <% if shop.smoking_unverified? %> ／ 利用者未確認<% end %>
+  <% if shop.smoking_area.blank? || shop.smoking_area == "unknown" || shop.smoking_type.blank? || shop.smoking_type == "unknown" %> ／ 喫煙条件に不明項目<% end %>
+</li><% end %></ul>
+<nav aria-label="ページ送り"><% if @page > 1 %><%= link_to "前へ", freshness_admin_shops_path(page: @page - 1) %><% end %> <% if @has_next %><%= link_to "次へ", freshness_admin_shops_path(page: @page + 1) %><% end %></nav>
