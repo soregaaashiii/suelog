@@ -52,9 +52,10 @@ class ShopsControllerRecommendationsTest < ActiveSupport::TestCase
         confirmed: index % 4 == 0 ? nil : Date.current,
         open: index.even?, created_at: stamp + Rational(index % 5, 1_000_000))
       insert_clicks(candidate, index % 3)
+      Shop.where(id: candidate.id).update_all(smoking_area: nil) if index.zero?
     end
     methods = %i[nearby_shops_for same_genre_shops_for popular_shops_for]
-    ["all_smoking", "unknown"].each do |smoking|
+    ["all_smoking", "unknown", "separated"].each do |smoking|
       origin.smoking_area = smoking
       prior = ShopsController.new
       original = RecommendationCandidateProjection.method(:columns_for)

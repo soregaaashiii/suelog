@@ -16,7 +16,7 @@ class RecommendationCandidateProjection
     smoking_match = if shop.smoking_area.blank? || shop.smoking_area == "unknown"
       "TRUE"
     else
-      "COALESCE(shops.smoking_area = #{Integer(Shop.smoking_areas.fetch(shop.smoking_area))}, FALSE)"
+      "COALESCE(shops.smoking_area, 0) = #{Integer(Shop.smoking_areas.fetch(shop.smoking_area))}"
     end
     [ :id, Arel.sql("#{genre_match} AS genre_matches"), Arel.sql("#{smoking_match} AS smoking_matches"),
       :last_confirmed_on, Arel.sql("EXTRACT(EPOCH FROM shops.created_at)::double precision AS created_at"),
