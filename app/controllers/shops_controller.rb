@@ -234,8 +234,7 @@ class ShopsController < ApplicationController
     if shop.latitude.present? && shop.longitude.present?
       rows = geocoded_recommendation_rows_for(shop).select do |row|
         recommendation_smoking_matches?(row, shop) &&
-          ((genre_value.present? && row.fetch("genre").to_s == genre_value) ||
-            (genre_other_value.present? && row.fetch("genre_other").to_s == genre_other_value))
+          recommendation_genre_matches?(row, genre_value, genre_other_value)
       end
       ranked_shops = rank_geocoded_rows(rows, open_shop_ids: current_open_shop_ids)
     else
@@ -378,15 +377,16 @@ class ShopsController < ApplicationController
       if longitude - lng_delta >= -180 && longitude + lng_delta <= 180
         scope = scope.where(longitude: (longitude - lng_delta)..(longitude + lng_delta))
       end
-      scope = scope.select(:id, :genre, :genre_other, :smoking_area, :last_confirmed_on, :created_at, :latitude, :longitude)
-      result = Shop.connection.select_all(scope.to_sql)
-      columns = result.columns.each_with_index.to_h.freeze
-      latitude_index, longitude_index = columns.fetch("latitude"), columns.fetch("longitude")
-      calculator = RecommendationDistance.new(latitude, longitude)
-      result.rows.filter_map do |values|
-        distance = calculator.between(values.fetch(latitude_index), values.fetch(longitude_index))
-        GeocodedRecommendationRow.new(values, distance, columns) if distance <= 5.0
-      end.sort_by { |row| row.fetch("distance") }
+      scope = scope.select(*RecommendationCandidateProjection.columns_for(shop, connection: Shop.connection))
+      RecommendationCandidateCache.fetch(scope.to_sql, context: [latitude, longitude], connection: Shop.connection) do |result|
+        columns = result.columns.each_with_index.to_h.freeze
+        latitude_index, longitude_index = columns.fetch("latitude"), columns.fetch("longitude")
+        calculator = RecommendationDistance.new(latitude, longitude)
+        result.rows.filter_map do |values|
+          distance = calculator.between(values.fetch(latitude_index), values.fetch(longitude_index))
+          GeocodedRecommendationRow.new(values, distance, columns) if distance <= 5.0
+        end.sort_by { |row| row.fetch("distance") }
+      end
     end
   end
 
@@ -408,7 +408,16 @@ class ShopsController < ApplicationController
     end.first(6).map { |row| RecommendationRankedShop.new(id: row.fetch("id").to_i) }
   end
 
+  def recommendation_genre_matches?(row, genre_value, genre_other_value)
+    return row.fetch("genre_matches") if row.respond_to?(:columns) && row.columns.key?("genre_matches")
+
+    (genre_value.present? && row.fetch("genre").to_s == genre_value) ||
+      (genre_other_value.present? && row.fetch("genre_other").to_s == genre_other_value)
+  end
+
   def recommendation_smoking_matches?(row, shop)
+    return row.fetch("smoking_matches") if row.respond_to?(:columns) && row.columns.key?("smoking_matches")
+
     return true if shop.smoking_area.blank? || shop.smoking_area == "unknown"
 
     row.fetch("smoking_area").to_i == Shop.smoking_areas.fetch(shop.smoking_area)

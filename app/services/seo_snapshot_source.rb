@@ -91,6 +91,7 @@ class SeoSnapshotSource
       columns = ([:id, :approved, :on_hold, :keyword_station_text] + ShopDiscoveryConditions::COLUMNS).uniq
       rows = SeoSourceRows.new
       @approved_row_count = 0
+      @public_ids, @approved_ids = [], []
       cursor = nil
       loop do
         # Read the cursor from narrow public IDs, avoiding the broad OR scan
@@ -102,16 +103,34 @@ class SeoSnapshotSource
           row = columns.zip(values).to_h
           row[:seo_genre_tokens] = ShopGenreFilter.tokens(row[:genre], row[:genre_other])
           rows << row
-          @approved_row_count += 1 if row[:approved] && !row[:on_hold]
+          @public_ids << row.fetch(:id)
+          if row[:approved] && !row[:on_hold]
+            @approved_ids << row.fetch(:id)
+            @approved_row_count += 1
+          end
         end
         cursor = ids.last
         break if ids.size < BATCH_SIZE
       end
+      @public_ids.freeze
+      @approved_ids.freeze
       rows.seal
     rescue Exception
       rows&.close
       raise
     end
+  end
+
+  # Reuse IDs from the same fresh bounded read. An ID-only consumer must not
+  # deserialize every schedule/address from the private spool file again.
+  def public_ids
+    public_rows
+    @public_ids
+  end
+
+  def approved_ids
+    public_rows
+    @approved_ids
   end
 
   def approved_rows
@@ -132,7 +151,7 @@ class SeoSnapshotSource
       end
     end
     result = Hash.new { |hash, key| hash[key] = SeoIdSet.new }
-    approved_rows.lazy.map { |row| row.fetch(:id) }.each_slice(BATCH_SIZE) do |ids|
+    approved_ids.each_slice(BATCH_SIZE) do |ids|
       # A shop can reach an ancestor through several reviewed descendants.
       # Deduplicate just this bounded batch, not every shop/node pair globally.
       targets = Hash.new { |hash, id| hash[id] = Set.new }

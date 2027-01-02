@@ -1,0 +1,1 @@
+{"checks":["same_snapshot_hit","independent_connection_commit_visible","own_write_and_rollback_visible","mid_read_commit_not_cached_under_old_token","visibility_change_immediate"],"ruby":"3.2.2","local_database":true,"production_requests":0,"external_requests":0}

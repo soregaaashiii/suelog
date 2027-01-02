@@ -20,7 +20,7 @@ class PublicListingSignals
       PageView.where(is_bot: [false, nil], created_at: range).where.not(shop_id: nil)
         .group(:shop_id).count.each { |id, count| access[id] += count }
     end
-    ids = rows.map { |row| row.fetch(:id) }
+    ids = SeoSnapshot.builder.public_ids
     access = access.slice(*ids)
     clicks = click_counts(ids)
     # Empty approved-review tables must not issue one empty aggregation per
