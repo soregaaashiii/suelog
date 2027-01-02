@@ -9,6 +9,10 @@ class PublicAreaStatistics
     @directory = directory
   end
 
+  def available?
+    %w[region station].any? { |kind| @directory.published(kind).any? }
+  end
+
   def rows(kind:, metric: "all", limit: 20)
     raise ArgumentError unless %w[region station].include?(kind) && METRICS.key?(metric) && (1..20).cover?(limit)
     top = []
@@ -18,7 +22,7 @@ class PublicAreaStatistics
       count = metric == "all" ? data.fetch("count") : data.fetch("facets").dig(key, "count").to_i
       next unless count.positive?
       row = { label: entry.fetch("label"), path: @directory.path(entry), count: count }
-      index = top.bsearch_index { |other| ([-other[:count], other[:path]] <=> [-count, row[:path]]) >= 0 } || top.size
+      index = top.bsearch_index { |other| ([ -other[:count], other[:path] ] <=> [ -count, row[:path] ]) >= 0 } || top.size
       top.insert(index, row) if index < limit
       top.pop if top.size > limit
     end

@@ -193,3 +193,10 @@
 - 報告: `docs/seo_effectiveness_followup_2027-01-01.md`。証跡: `outputs/seo-intent-followup-2027-01-01/`。
 - 残存: 現行GSC権限/実績・Google実indexは未確認、保存CSVは比較基準に使えない。本番新規サイトマップ読取は20秒timeoutで再試行せず。既知の本番候補93,092/index8,953を今回再計測値と扱わない。
 - 次はレビュー/別途本番承認、その後の既存GSC取得設定確認と固定28日コホート比較。軽量カタログ永続分割・長期GSC保持・実アクセス下の待機は引き続き課題。
+
+
+## アクセス増加25施策の追加実装（2027-01-02・本番未反映）
+
+専用ブランチ feat/traffic-growth-completion で既存未公開 c5a44070 を再利用し、d18890f9の低メモリ/限定読取を保持して統合。店舗の全国地域・喫煙不確実性・schema、別名検索、既存統計からの公開データ、記事/鮮度の確認導線、承認付き簡易観測、共有/保存/埋込/PWA、対訳ガイド/選定OGPを追加。新しいSEOシステムや外部有料APIは追加しない。
+
+詳細・25項目の部分実装/外部設定待ち・テスト・公開差分は `traffic_growth_implementation_report.md`、再開状態は `traffic_growth_implementation_progress.md` を参照。本番migration/デプロイは依頼の別承認待ち。既定分類の掲載集合・canonicalは同一のローカル35店舗で一致、sitemap追加は新規主要3URLのみ。GSCの実取得・SEO流入増加は未実測。

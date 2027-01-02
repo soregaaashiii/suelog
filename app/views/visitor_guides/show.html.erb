@@ -1,0 +1,41 @@
+<% title = @english ? "Finding smoking-friendly restaurants in Japan | Suelog" : "喫煙できる店の探し方・喫煙条件の見方｜吸えログ" %>
+<% description = @english ? "Learn how to read Suelog's smoking labels, distinguish seating from smoking rooms, and check tobacco types, time limits and verification dates before visiting." : "吸えログの喫煙表示の見方を案内。席喫煙と喫煙所、紙巻きと加熱式、曜日・時間制限、情報の確認状況を確認してから店舗を選べます。" %>
+<% content_for :title, title %>
+<% content_for :meta_description, description %>
+<% content_for :head do %>
+  <link rel="alternate" hreflang="ja" href="https://suelog.jp/guide/smoking">
+  <link rel="alternate" hreflang="en" href="https://suelog.jp/en/guide/smoking">
+  <link rel="alternate" hreflang="x-default" href="https://suelog.jp/guide/smoking">
+<% end %>
+<article class="container" style="max-width:860px;padding-block:28px;line-height:1.9;overflow-wrap:anywhere;">
+  <nav aria-label="Language"><%= link_to "日本語", smoking_guide_path, lang: "ja", hreflang: "ja" %> / <%= link_to "English", english_smoking_guide_path, lang: "en", hreflang: "en" %></nav>
+  <h1><%= @english ? "How to find and check smoking-friendly restaurants" : "喫煙できる店の探し方・喫煙条件の見方" %></h1>
+  <p><%= @english ? "Suelog lists restaurant smoking information. Permission can depend on the seat, tobacco product, day and time. A smoking label alone does not mean you can smoke anywhere, at any time." : "吸えログは飲食店の喫煙情報を掲載しています。吸える席、たばこの種類、曜日や時間は店舗により異なります。「喫煙可」だけで、どこでもいつでも吸えるとは限りません。" %></p>
+  <h2><%= @english ? "1. Choose a place" : "1. 場所から探す" %></h2>
+  <p><%= @english ? "Use the area or station selector, or enter a restaurant name in the search. Restaurant and station names are currently listed in Japanese. The map can also use your location if you allow it. You can still search by area if you decline location access." : "エリア・駅を選ぶか、検索欄に店舗名を入力します。地図では許可した場合のみ現在地を使えます。許可しなくてもエリアから探せます。" %></p>
+  <p><%= link_to(@english ? "Search restaurants (Japanese)" : "店舗を検索する", root_path) %> · <%= link_to(@english ? "Open the map (Japanese)" : "地図で探す", map_path) %> · <%= link_to(@english ? "Browse areas and stations (Japanese)" : "地域・駅一覧", geographic_directory_path) %></p>
+  <h2><%= @english ? "2. Read the smoking labels" : "2. 喫煙表示を確認する" %></h2>
+  <dl>
+  <% entries = @english ? [
+    ["席で喫煙可 — Smoking at your seat", "Smoking is listed as permitted at some or all seats. Check the seat and tobacco restrictions on the restaurant page."],
+    ["喫煙所あり — Smoking room or designated smoking area", "This does not mean smoking is allowed at your table. Check the designated location and the restaurant's rules."],
+    ["紙・加熱式OK — Cigarettes and heated tobacco", "The listing includes both types. Check where and when each is permitted."],
+    ["加熱式のみ — Heated tobacco only", "Do not assume cigarettes or other products are allowed. Ask the restaurant which products it permits."],
+    ["公開情報確認済み — Public-source information", "The listing was based on public information; it is not a visitor confirmation."],
+    ["利用者確認済み — Visitor-confirmed information", "Check the confirmation date. This is not a guarantee that the rules are unchanged."]
+  ] : [
+    ["席で喫煙可", "一部または全部の席で喫煙できる情報があります。店舗ページで対象の席とたばこの種類を確認してください。"],
+    ["喫煙所あり", "食事の席で吸えるという意味ではありません。喫煙場所と店舗のルールを確認してください。"],
+    ["紙・加熱式OK", "紙巻きと加熱式の対応情報があります。それぞれの場所・時間制限も確認してください。"],
+    ["加熱式のみ", "紙巻きやその他の製品も吸えるとは限りません。利用できる製品は店舗へご確認ください。"],
+    ["公開情報確認済み", "公開情報を基にした掲載情報です。利用者が現地で確認したという意味ではありません。"],
+    ["利用者確認済み", "最終確認日をご確認ください。現在も同じ条件であることを保証する表示ではありません。"]
+  ] %>
+  <% entries.each do |label, detail| %><dt><strong><%= label %></strong></dt><dd style="margin:0 0 18px;"><%= detail %></dd><% end %>
+  </dl>
+  <h2><%= @english ? "3. Check before visiting" : "3. 来店前に確認する" %></h2>
+  <p><%= @english ? "Read the time and day restrictions, opening hours and last confirmation date. Opening hours and smoking hours are different. Missing information means unknown, not permission. Rules may change; confirm with the restaurant and follow its posted signs and staff instructions." : "曜日・時間の制限、営業時間、最終確認日を確認します。営業時間と喫煙可能時間は別です。情報が未登録の場合、喫煙可能と判断しないでください。変更される場合があるため、来店前に店舗へ確認し、店頭表示やスタッフの案内に従ってください。" %></p>
+  <h2><%= @english ? "4. Share an update" : "4. 変わっていたら情報を提供する" %></h2>
+  <p><%= @english ? "The restaurant page has a short report form (Japanese). Tell us what you observed and when. Reports go to a moderator and do not automatically change the listing." : "店舗ページの簡易報告から、確認した内容と日付を送れます。管理者が内容を確認するため、投稿だけで店舗の公開情報が自動的に変わることはありません。" %></p>
+</article>
+<script type="application/ld+json"><%= raw json_escape({"@context"=>"https://schema.org", "@type"=>"WebPage", "name"=>title, "description"=>description, "inLanguage"=>@public_language, "url"=>"https://suelog.jp#{request.path}"}.to_json) %></script>

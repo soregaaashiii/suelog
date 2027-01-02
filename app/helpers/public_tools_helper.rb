@@ -10,6 +10,14 @@ module PublicToolsHelper
   end
 
   def public_event_tracking_enabled?
-    !controller_path.start_with?("admin/") && AffiliateClicks::Traffic.eligible?(request, cookies)
+    return false if controller_path.start_with?("admin/")
+    reasons = AffiliateClicks::Traffic.reasons(request, cookies)
+    # Turbo retrieves normal HTML with fetch (destination=empty). This is not
+    # an affiliate redirect or an invalid user interaction. Explicit prefetch
+    # and bot/admin reasons remain excluded.
+    if request.get? && request.headers["Sec-Fetch-Dest"] == "empty" && request.headers["Accept"].to_s.include?("text/html")
+      reasons -= [ "non_navigation" ]
+    end
+    reasons.empty?
   end
 end

@@ -13,11 +13,17 @@ class ShopReportsController < ApplicationController
     @report = @shop.shop_reports.build(report_params)
     @report.status = :pending
 
-    key = "report-duplicate:#{Digest::SHA256.hexdigest([AffiliateClicks::Traffic.identity(request), @shop.id, @report.reason, @report.detail, @report.visited_on].join('|'))}"
+    key = "report-duplicate:#{Digest::SHA256.hexdigest([ AffiliateClicks::Traffic.identity(request), @shop.id, @report.reason, @report.detail, @report.visited_on ].join('|'))}"
     reserved = REPORT_LIMIT_STORE.write(key, true, unless_exist: true, expires_in: 10.minutes)
     return redirect_to shop_path(@shop), notice: "同じ内容を受信済みです。管理者の確認をお待ちください。" unless reserved
 
-    if @report.save
+    saved = begin
+      @report.save
+    rescue StandardError
+      REPORT_LIMIT_STORE.delete(key)
+      raise
+    end
+    if saved
       flash[:public_event] = "submit_smoking_report" if @report.observation?
       redirect_to shop_path(@shop), notice: "通報を送信しました（確認後に対応されます）"
     else

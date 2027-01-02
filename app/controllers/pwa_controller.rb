@@ -7,7 +7,7 @@ class PwaController < ApplicationController
   end
 
   def manifest
-    render "pwa/manifest", formats: [:json], layout: false
+    render "pwa/manifest", formats: [ :json ], layout: false
   end
 
   def service_worker

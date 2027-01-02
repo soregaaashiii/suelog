@@ -1,0 +1,23 @@
+<!doctype html><html lang="ja"><head><%= render "head" %><title><%= @shop.name %>の掲載情報</title></head><body><main>
+<h1><%= @variant == "badge" ? "吸えログ掲載：#{@shop.name}" : @shop.name %></h1>
+<% if @shop.advanced_smoking_schedules? %>
+  <% @shop.smoking_condition_rows.each do |condition| %>
+    <div><%= refine_smoking_badges(condition[:area], condition[:type]) %>
+      <%= @shop.smoking_seat_location_label(condition[:key]) %>
+      <% rule = @shop.smoking_condition_schedules.to_h[condition[:key]].to_h %>
+      <span><%= rule["mode"].present? ? @shop.smoking_condition_time_label(condition[:key]) : (@shop.smoking_hours_text.presence || "喫煙可能時間は詳細で確認") %></span>
+      <% if (note = @shop.smoking_situation_note(condition[:key])) %><p>状況により禁煙・要確認：<%= note %></p><% end %>
+    </div>
+  <% end %>
+<% else %>
+  <%= refine_shop_smoking_badges(@shop) %>
+  <% if @shop.smoking_hours_text.present? %><p><%= @shop.smoking_hours_text %></p><% end %>
+<% end %>
+<%= refine_verification_badge(@shop) %>
+<% unless @variant == "badge" %>
+  <p><%= @shop.nearest_station.presence || "最寄駅は未登録" %></p>
+  <small>情報更新：<%= @shop.updated_at.in_time_zone.strftime("%Y/%m/%d") %> ／ 最終確認：<%= @shop.last_confirmed_on || "未登録" %></small>
+<% end %>
+<p>席・曜日・時間による条件は詳細でご確認ください。</p>
+<a href="<%= "#{PublicSitemap::HOST}/shops/#{@shop.id}?utm_source=widget&utm_medium=referral" %>" target="_blank" rel="noopener">店舗の詳細を見る</a>
+</main></body></html>

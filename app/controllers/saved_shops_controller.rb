@@ -13,6 +13,6 @@ class SavedShopsController < ApplicationController
     ids = ids.map(&:to_i).uniq
     records = Shop.approved.where(id: ids).select(*Shop.public_display_columns).index_by(&:id)
     @shops = ids.filter_map { |id| records[id] }
-    render partial: "saved_shops/list", formats: [:html], content_type: "text/html", locals: { shops: @shops }
+    render partial: "saved_shops/list", formats: [ :html ], content_type: "text/html", locals: { shops: @shops }
   end
 end

@@ -1,0 +1,6 @@
+<!doctype html><html lang="ja"><head><%= render "head" %><title><%= @entry.fetch("label") %>の掲載店舗</title></head><body><main>
+<h1><%= @entry.fetch("label") %>の掲載店舗</h1>
+<p>吸えログの登録情報から一部を紹介します。喫煙条件が未確認の店舗も含みます。</p>
+<ul><% @shops.each do |shop| %><li><%= link_to shop.name, "#{PublicSitemap::HOST}/shops/#{shop.id}?utm_source=widget&utm_medium=referral", target: "_blank", rel: "noopener" %></li><% end %></ul>
+<%= link_to "地域全体の店舗・喫煙条件を見る", "#{PublicSitemap::HOST}#{@destination}?utm_source=widget&utm_medium=referral", target: "_blank", rel: "noopener" %>
+</main></body></html>

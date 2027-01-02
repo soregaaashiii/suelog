@@ -34,7 +34,8 @@ export default class extends Controller {
     if (!path) return
     const data = read()
     data.searches = [{ path, at: Date.now() }, ...data.searches.filter(row => row.path !== path)].slice(0, 10)
-    this.message(write(data) ? "検索条件をこのブラウザに保存しました。" : "このブラウザでは保存できません。")
+    if (!write(data)) { this.message("このブラウザでは保存できません。"); return }
+    this.message("検索条件をこのブラウザに保存しました。")
     this.track(event, "save_search")
   }
   shareUrl(method) {

@@ -1,0 +1,20 @@
+/guide/smoking
+/en/guide/smoking
+        2.29 real         1.15 user         0.71 sys
+           189546496  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               71334  page reclaims
+                3193  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                 313  messages sent
+                 394  messages received
+                  14  signals received
+                 823  voluntary context switches
+               23670  involuntary context switches
+          8053936830  instructions retired
+          2563703745  cycles elapsed
+           111658752  peak memory footprint

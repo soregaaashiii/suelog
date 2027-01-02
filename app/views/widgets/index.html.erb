@@ -1,0 +1,18 @@
+<div class="container" style="max-width:860px;padding-block:28px;overflow-wrap:anywhere">
+<% content_for :title, "掲載カード・検索窓を作る｜吸えログ" %>
+<h1>掲載カード・検索窓を作る</h1>
+<p>店舗公式サイトやブログで使えるカードです。確認状態は現在の登録情報を表示します。認定や終日喫煙の保証を示すものではありません。</p>
+<p>店舗ページの「この店舗の掲載カード」または地域ページの「この地域の掲載カード」から対象を選べます。指定がない場合は検索窓を作ります。</p>
+<% if @shop %><%= form_with url: widgets_path, method: :get do |form| %>
+  <%= form.hidden_field :shop_id, value: @shop.id %><%= form.label :variant, "形式" %><%= form.select :variant, [["店舗カード", "card"], ["掲載バッジ", "badge"]], selected: @variant %><%= form.submit "変更" %>
+<% end %><% end %>
+<h2>プレビュー</h2>
+<iframe src="<%= @embed_path %>" title="<%= @title %>のプレビュー" loading="lazy" style="width:100%;max-width:560px;height:320px;border:0"></iframe>
+<h2>埋め込みコード</h2>
+<div data-controller="clipboard">
+  <%= text_area_tag :embed_code, String.new(tag.iframe(src: "#{PublicSitemap::HOST}#{@embed_path}", title: @title, loading: "lazy", style: "width:100%;height:320px;border:0")), rows: 5, readonly: true, style: "width:100%;", data: { clipboard_target: "input" }, aria: { label: "埋め込みコード" } %>
+  <button type="button" data-action="clipboard#copy">コードをコピー</button><p role="status" data-clipboard-target="status"></p>
+</div>
+<p>追加の画像・広告・計測スクリプトは読みません。ウィジェット内のページを閲覧するだけではPVやアフィリエイトクリックを加算しません。詳細リンクの流入は既存のUTM計測を利用します。</p>
+
+</div>

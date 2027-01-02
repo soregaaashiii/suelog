@@ -20,6 +20,9 @@ class PublicShopFactsTest < ActiveSupport::TestCase
     shop.smoking_area = :all_smoking
     shop.smoking_hours_text = "15時以降のみ"
     assert_nil PublicShopFacts.smoking_allowed(shop)
+    shop.smoking_hours_text = nil
+    shop.public_store_details = "ランチは禁煙、夜のみ喫煙可"
+    assert_nil PublicShopFacts.smoking_allowed(shop)
     shop.on_hold = true
     shop.hold_reason = "became_non_smoking"
     assert_equal false, PublicShopFacts.smoking_allowed(shop)

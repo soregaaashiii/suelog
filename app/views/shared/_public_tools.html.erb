@@ -10,6 +10,8 @@
       <%= link_to "LINEで共有", "https://social-plugins.line.me/lineit/share?#{ { url: context[:url] + (context[:url].include?("?") ? "&" : "?") + "utm_source=line&utm_medium=social" }.to_query }", target: "_blank", rel: "noopener noreferrer", data: { turbo: false, turbo_prefetch: false, action: "public-tools#trackShare", method: "line" } %>
     </details>
     <%= link_to "保存・閲覧履歴", saved_shops_path %>
+    <% if context[:shop_id] %><%= link_to "この店舗の掲載カード", widgets_path(shop_id: context[:shop_id]), rel: "nofollow" %><% end %>
+    <% if @geographic_page && @geographic_page["kind"] == "region" %><%= link_to "この地域の掲載カード", widgets_path(area: @geographic_page.fetch("slug")), rel: "nofollow" %><% end %>
     <span role="status" data-public-tools-target="status"></span>
   </section>
   <%= render "shared/smoking_experience" if context[:shop_id] %>

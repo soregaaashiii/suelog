@@ -44,4 +44,14 @@ class SavedShopsAndPwaTest < ActionDispatch::IntegrationTest
     assert_equal "noindex", response.headers["X-Robots-Tag"]
     assert_includes response.body, "Never cache a page"
   end
+  test "normal Turbo HTML requests retain interaction tracking while prefetch and bots do not" do
+    headers = { "User-Agent" => "Mozilla/5.0 Chrome/138.0 Safari/537.36", "Accept" => "text/html", "Sec-Fetch-Dest" => "empty" }
+    get root_path, headers: headers
+    assert_select '[data-controller="public-tools"][data-public-tools-track-value="true"]'
+    get root_path, headers: headers.merge("X-Sec-Purpose" => "prefetch")
+    assert_select '[data-controller="public-tools"][data-public-tools-track-value="false"]'
+    get root_path, headers: headers.merge("User-Agent" => "Googlebot")
+    assert_select '[data-controller="public-tools"][data-public-tools-track-value="false"]'
+  end
+
 end

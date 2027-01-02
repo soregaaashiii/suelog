@@ -1,0 +1,13 @@
+
+Run options: --seed 31191
+
+# Running:
+
+Capybara starting Puma...
+* Version 7.2.0, codename: On The Corner
+* Min threads: 0, max threads: 4
+* Listening on http://127.0.0.1:50324
+.....
+
+Finished in 4.156867s, 1.2028 runs/s, 6.2547 assertions/s.
+5 runs, 26 assertions, 0 failures, 0 errors, 0 skips

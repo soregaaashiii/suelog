@@ -19,8 +19,9 @@ export function read(storage = null, now = Date.now(), origin = location.origin)
       const seen = new Set()
       result[key] = (Array.isArray(data[key]) ? data[key] : []).filter(row => {
         if (!Number.isSafeInteger(row?.id) || row.id < 1 || row.id > 999999999999 || !Number.isFinite(row.at) || seen.has(row.id)) return false
+        if (key !== "favorites" && !(row.at <= now && row.at >= now - MAX_AGE)) return false
         seen.add(row.id)
-        return key === "favorites" || (row.at <= now && row.at >= now - MAX_AGE)
+        return true
       }).slice(0, limit).map(({ id, at }) => ({ id, at }))
     }
     result.searches = (Array.isArray(data.searches) ? data.searches : []).filter(row =>

@@ -37,4 +37,16 @@ class PublicStatisticsTest < ActionDispatch::IntegrationTest
     get statistics_path(metric: "invented")
     assert_response :not_found
   end
+  test "empty statistics are consistently noindex and absent from sitemap and GSC inventory" do
+    Shop.update_all(approved: false)
+    Rails.cache.clear
+    get statistics_path, headers: { "User-Agent" => "SuelogTestBot" }
+    assert_response :success
+    assert_select 'meta[name="robots"][content="noindex,follow"]'
+    assert_not_includes PublicSitemap.new.pages, "https://suelog.jp/statistics"
+    row = SearchConsolePageCatalog.new.send(:extra_rows, ["/statistics"]).sole
+    assert_equal "noindex", row.fetch(:status)
+    assert_equal "no_published_statistics", row.fetch(:reason)
+  end
+
 end

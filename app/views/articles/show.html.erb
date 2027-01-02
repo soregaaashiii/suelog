@@ -15,6 +15,16 @@ meta_description =
 <% content_for :meta_description, meta_description %>
 <% content_for :canonical_url, article_url(@article) %>
 <% content_for :og_image, url_for(@article.eyecatch) if @article.eyecatch.attached? %>
+<% content_for :head do %>
+<script type="application/ld+json"><%= raw json_escape({
+  "@context" => "https://schema.org", "@type" => "Article", "headline" => @article.title,
+  "description" => meta_description, "mainEntityOfPage" => article_url(@article), "url" => article_url(@article),
+  "image" => (url_for(@article.eyecatch) if @article.eyecatch.attached?),
+  "datePublished" => @article.published_at&.iso8601, "dateModified" => @article.updated_at&.iso8601,
+  "inLanguage" => "ja", "publisher" => {"@type" => "Organization", "name" => "吸えログ", "url" => "https://suelog.jp/"}
+}.compact.to_json) %></script>
+<% end %>
+
 
 <%
 raw_article_body = @article_body_source = @article.body.to_s

@@ -23,6 +23,7 @@ class PublicShopFacts
     return false if shop.confirmed_non_smoking?
     return if shop.smoking_unverified? || shop.smoking_area != "all_smoking"
     return if shop.smoking_hours_text.present? || shop.smoking_condition_schedules.present? || shop.secondary_smoking_condition?
+    return if shop.smoking_hours_unset_with_restriction?
     true
   end
 
@@ -31,9 +32,9 @@ class PublicShopFacts
       value = shop.opening_hours_data[day]
       next [] unless value.is_a?(Hash) && !ActiveModel::Type::Boolean.new.cast(value["closed"])
       pairs = if ActiveModel::Type::Boolean.new.cast(value["break_enabled"])
-        [[value["open"], value["break_start"]], [value["break_end"], value["close"]]]
+        [ [ value["open"], value["break_start"] ], [ value["break_end"], value["close"] ] ]
       else
-        [[value["open"], value["close"]]]
+        [ [ value["open"], value["close"] ] ]
       end
       next [] unless pairs.flatten.all? { |time| time.to_s.match?(/\A(?:[01]\d|2[0-3]):[0-5]\d\z/) }
       pairs.map do |opens, closes|

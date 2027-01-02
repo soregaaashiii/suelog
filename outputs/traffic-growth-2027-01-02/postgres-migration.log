@@ -1,0 +1,5 @@
+== 20270102000100 AddNameAliasesToShops: migrating ============================
+-- add_column(:shops, :name_aliases, :text)
+   -> 0.0008s
+== 20270102000100 AddNameAliasesToShops: migrated (0.0009s) ===================
+

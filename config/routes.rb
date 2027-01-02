@@ -13,12 +13,18 @@ Rails.application.routes.draw do
           via: :all
   end
 
+  get "guide/smoking", to: "visitor_guides#show", defaults: { language: "ja" }, as: :smoking_guide
+  get "en/guide/smoking", to: "visitor_guides#show", defaults: { language: "en" }, as: :english_smoking_guide
   root "home#index"
   get "statistics", to: "statistics#index", as: :statistics
   get "saved", to: "saved_shops#index", as: :saved_shops
   post "saved/shops", to: "saved_shops#shops", as: :saved_shop_records
   get "manifest.json", to: "pwa#manifest", defaults: { format: :json }
   get "service-worker.js", to: "pwa#service_worker", defaults: { format: :js }
+  get "widgets", to: "widgets#index", as: :widgets
+  get "embed/shops/:id", to: "embeds#shop", as: :embed_shop, constraints: { id: /[1-9][0-9]{0,17}/ }
+  get "embed/areas/:slug", to: "embeds#area", as: :embed_area
+  get "embed/search", to: "embeds#search", as: :embed_search
   get ":market/smoking/paper", to: "shop_discovery#show", constraints: { market: /umeda|namba/ }
   get "areas/osaka/smoking/paper", to: "shop_discovery#show"
   get "chains/:chain", to: "shop_discovery#show"

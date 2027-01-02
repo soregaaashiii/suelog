@@ -36,7 +36,7 @@ class PublicSitemap
 
   def page_chunks
     chunks = SeoSnapshot.fetch(:sitemap_pages) do
-      paths = [root_path, map_path, articles_path, terms_path, privacy_path]
+      paths = [root_path, map_path, articles_path, terms_path, privacy_path, smoking_guide_path, english_smoking_guide_path]
       paths.concat(LegacySeoPages.new.published.map { |entry| entry[:path] })
       directory = GeographicDirectory.new
       paths << statistics_path if directory.published("region").any? || directory.published("station").any?

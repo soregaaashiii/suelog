@@ -16,3 +16,5 @@
     </table>
   </div>
 </section>
+
+<script type="application/ld+json"><%= raw json_escape({"@context" => "https://schema.org", "@type" => "ItemList", "name" => "掲載店舗の条件を比較", "itemListElement" => @shops.first(10).each_with_index.map { |shop, index| {"@type" => "ListItem", "position" => index + 1, "name" => shop.name, "url" => shop_url(shop)} }}.to_json) %></script>
